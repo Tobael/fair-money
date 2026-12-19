@@ -4,10 +4,13 @@ import { z } from 'zod';
 import { generateRandomBytes } from '../crypto.js';
 import { decodeBase64Url, encodeBase64Url } from '../encoding.js';
 import { decodeInvitePayload, encodeInvitePayload } from './invite-cbor.js';
+import { claimCapabilityScopeV2Schema } from './schemas.js';
 
 const LEGACY_AAD = new TextEncoder().encode('fair-money:v2:invite');
 const COMPACT_AAD = new TextEncoder().encode('fair-money:invite:1:aes-256-gcm:cbor');
 const COMPACT_PREFIX = '1.';
+const REUSABLE_PREFIX = '2.';
+const REUSABLE_AAD = new TextEncoder().encode('fair-money:invite:2:aes-256-gcm:cbor');
 const MAX_TOKEN_LENGTH = 16_384;
 const NONCE_LENGTH = 12;
 const base64Secret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -28,7 +31,7 @@ export const invitePayloadV2Schema = z.object({
     relayGroupCapability: base64Secret,
     groupSecret: base64Secret,
     relayCipherVersion: z.literal(1).optional(),
-    scope: z.enum(['targeted', 'any-unclaimed-slot']),
+    scope: claimCapabilityScopeV2Schema,
     participantId: z.string().uuid().regex(/^[0-9a-f-]+$/).optional(),
     capabilityId: z.string().uuid().regex(/^[0-9a-f-]+$/),
     claimSecret: base64Secret,
@@ -94,11 +97,12 @@ export function createInviteV2(
     if (!secureOrLoopback(base, ['https:'])) throw new Error('Join URL must use HTTPS');
     const key = generateRandomBytes(32);
     const nonce = generateRandomBytes(NONCE_LENGTH);
-    const ciphertext = gcm(key, nonce, COMPACT_AAD).encrypt(encodeInvitePayload(parsed));
+    const reusable = parsed.scope === 'any-unclaimed-slot-reusable';
+    const ciphertext = gcm(key, nonce, reusable ? REUSABLE_AAD : COMPACT_AAD).encrypt(encodeInvitePayload(parsed));
     const encrypted = new Uint8Array(nonce.length + ciphertext.length);
     encrypted.set(nonce);
     encrypted.set(ciphertext, nonce.length);
-    const token = COMPACT_PREFIX + encodeBase64Url(encrypted);
+    const token = (reusable ? REUSABLE_PREFIX : COMPACT_PREFIX) + encodeBase64Url(encrypted);
     if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
     const decryptionKey = encodeBase64Url(key);
     const url = new URL(`/invite/${encodeURIComponent(token)}`, base);
@@ -111,7 +115,8 @@ export function parseInviteV2(input: string): InvitePayloadV2 {
     try {
         const { token, key } = inviteParts(input.trim());
         if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
-        const compact = token.startsWith(COMPACT_PREFIX);
+        const reusable = token.startsWith(REUSABLE_PREFIX);
+        const compact = token.startsWith(COMPACT_PREFIX) || reusable;
         if (/^\d+\./.test(token) && !compact) throw new InviteParseError('unsupported-version');
         const encrypted = decodeBase64Url(compact ? token.slice(COMPACT_PREFIX.length) : token);
         if (encrypted.length < NONCE_LENGTH + 16) throw new Error('Invalid encrypted invite length');
@@ -123,11 +128,12 @@ export function parseInviteV2(input: string): InvitePayloadV2 {
         const plaintext = gcm(
             keyBytes,
             encrypted.slice(0, NONCE_LENGTH),
-            compact ? COMPACT_AAD : LEGACY_AAD,
+            reusable ? REUSABLE_AAD : compact ? COMPACT_AAD : LEGACY_AAD,
         ).decrypt(encrypted.slice(NONCE_LENGTH));
         const parsed = invitePayloadV2Schema.parse(compact
             ? decodeInvitePayload(plaintext)
             : JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plaintext)));
+        if (reusable !== (parsed.scope === 'any-unclaimed-slot-reusable')) throw new Error('Invalid invitation scope for format');
         if (!compact && parsed.relayCipherVersion !== undefined) throw new Error('Unsupported legacy invite field');
         return parsed;
     } catch (error) {

@@ -9,7 +9,7 @@ Fair Money relays are untrusted encrypted mailboxes. An operator can observe gro
 - A TLS-terminating reverse proxy supporting WebSocket upgrades
 - Persistent local storage for one SQLite database
 
-Public browser and native clients should use `wss://`. The reference Compose file binds the relay to loopback so clients cannot bypass the TLS proxy.
+Public browser and installed PWA clients should use `wss://`. The reference Compose file binds the relay to loopback so clients cannot bypass the TLS proxy.
 
 ## Start the relay
 

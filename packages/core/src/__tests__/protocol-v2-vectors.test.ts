@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalize, hash, sign, verify } from '../crypto.js';
 import { encodeBase64Url } from '../encoding.js';
 import { encodeInvitePayload } from '../protocol-v2/invite-cbor.js';
+import { reusableClaimProofMessageV2, reusableClaimSeedMatchesKeyV2, verifyReusableClaimProofV2 } from '../protocol-v2/reusable-claim.js';
 import { createRecordCipher } from '../sync/group-cipher.js';
 import {
     projectExpensesV2,
@@ -82,6 +83,14 @@ describe('protocol v2 compatibility vectors', () => {
         expect(Buffer.from(encodeInvitePayload(invite.payload)).toString('hex') === invite.plaintextHex).toBe(true);
         const key = encodeBase64Url(Buffer.from(invite.keyHex, 'hex'));
         expect(parseInviteV2(`${invite.token}#key=${key}`)).toEqual(invite.payload);
+        const reusable = fixture.reusableInvite;
+        expect(Buffer.from(encodeInvitePayload(reusable.payload)).toString('hex') === reusable.plaintextHex).toBe(true);
+        const reusableKey = encodeBase64Url(Buffer.from(reusable.keyHex, 'hex'));
+        expect(parseInviteV2(`${reusable.token}#key=${reusableKey}`)).toEqual(reusable.payload);
+        const proof = fixture.reusableClaimProof;
+        expect(new TextDecoder().decode(reusableClaimProofMessageV2(proof.binding))).toBe(proof.canonicalMessage);
+        expect(reusableClaimSeedMatchesKeyV2(reusable.payload.claimSecret, proof.proofPublicKey)).toBe(true);
+        expect(verifyReusableClaimProofV2(proof.binding, proof.proof, proof.proofPublicKey)).toBe(true);
         const relay = fixture.relayEnvelope;
         const cipher = createRecordCipher(relay.access);
         expect(Buffer.from(cipher.decrypt(Buffer.from(relay.ciphertextHex, 'hex'), relay.operationId)).toString('hex') === relay.plaintextHex).toBe(true);

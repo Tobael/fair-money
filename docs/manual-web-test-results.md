@@ -1,6 +1,6 @@
 # Manual web release results
 
-Complete this record against the deployed HTTPS application before initializing Tauri. Do not mark an item passed from automated tests alone.
+Complete this record against the deployed HTTPS application in browser and installed PWA contexts. Do not mark an item passed from automated tests alone.
 
 ## Release under test
 
@@ -31,7 +31,7 @@ Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing i
 | Identity persistence after reload | Pending | |
 | Targeted invite and replay rejection | Pending | |
 | Reissued targeted invite invalidates the old link | Pending | |
-| Generic invite slot selection and replay rejection | Pending | |
+| Reusable open invite slot selection, shared link and full group behavior | Pending | |
 | Compact invitation generation and opening earlier JSON invites | Pending | |
 | Expense custom distribution and editable shares | Pending | |
 | Expense correction and void convergence | Pending | |
@@ -44,10 +44,19 @@ Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing i
 | Device revocation | Pending | |
 | iOS messenger fragment preservation | Pending | |
 | Isolated-browser explanation | Pending | |
+| Existing member reopens a consumed invite | Pending | |
+| Reusable open invitation concurrency, new slots and explicit revocation | Pending | |
+| iOS Home Screen standalone installation | Pending | |
+| Android and desktop installation | Pending | |
+| Persistence API result in installed iOS app | Pending | |
+| PWA offline cold launch, editing and update | Pending | |
+| Installed iOS storage after more than seven days of non-use | Pending | |
+| Complete messenger link paste into installed app | Pending | |
+| Static-only service worker cache | Pending | |
 
 ## Go or no-go
 
-Tauri initialization is permitted only when targeted and generic invitations, corrections, transfer, and empty-relay recovery pass on physical devices and no unresolved failure threatens identity persistence or synchronization correctness.
+Release readiness requires verification of installed app behavior and persistent identities on physical devices as well as invitations, corrections, transfer and empty-relay recovery.
 
 Decision: **Pending**
 

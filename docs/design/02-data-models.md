@@ -46,15 +46,16 @@ Balances and expenses reference `ParticipantId`, never identity keys.
 ```ts
 interface ClaimCapability {
   capabilityId: CapabilityId;
-  scope: 'targeted' | 'any-unclaimed-slot';
+  scope: 'targeted' | 'any-unclaimed-slot' | 'any-unclaimed-slot-reusable';
   participantId?: ParticipantId;
   displayExpiresAt?: number;
   secretCommitment: string;
+  proofPublicKey?: string;
   status: 'active' | 'consumed' | 'revoked';
 }
 ```
 
-The link contains the secret. The signed issue operation contains its commitment, and an accepted claim proves possession of the secret within encrypted group history. A targeted capability fixes one participant ID. A generic capability permits the recipient to select an unclaimed slot. The claim binds the recipient's root public key and consumes the capability. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
+The encrypted link carries secret material. Targeted and historical generic capabilities commit to a 32-byte random secret that is disclosed in their single-use claim. Reusable open capabilities commit to a signing seed and include its corresponding ML-DSA-65 public key. Each new claimant signs a proof bound to the exact issue, group, slot and root identity. Reusable claims retain the active capability until explicit revocation. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
 
 ## Expenses
 
@@ -80,7 +81,7 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `ParticipantSlotRenamed` | Change participant display name |
 | `ClaimCapabilityIssued` | Authorize one targeted claim or one choice among any unclaimed slot |
 | `ClaimCapabilityRevoked` | Invalidate an unused capability |
-| `ParticipantSlotClaimed` | Bind a key and consume a capability |
+| `ParticipantSlotClaimed` | Bind a root to a slot and consume a single-use capability, or retain an active reusable capability |
 | `ParticipantSlotReset` | Auditable administrative reassignment |
 | `ParticipantSlotDisabled` | Remove future participation without rewriting history |
 | `ExpenseCreated` | Add an expense |

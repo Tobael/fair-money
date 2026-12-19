@@ -10,7 +10,7 @@ Fair Money is a privacy-first application for managing shared expenses. It uses 
 -   **🛡️ Tamper-Evident**: Uses signed, content-addressed operations to detect unauthorized history changes.
 -   **👤 No Accounts**: Identity is a cryptographic key pair generated locally.
 -   **⚡ Synchronization**: Exchanges encrypted operations across devices through a WebSocket relay.
--   **📱 Offline First**: Works fully offline; syncs when you reconnect.
+-   **📱 Offline First**: Install as a PWA for offline launch and durable local storage where supported; syncs when you reconnect.
 
 ## Documentation
 

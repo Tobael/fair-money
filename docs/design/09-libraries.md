@@ -6,7 +6,7 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 
 | Area | Choice | Reason |
 |---|---|---|
-| Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for web and Tauri hosts |
+| Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for browser and installed PWA |
 | Language | TypeScript | Shared browser, core, and relay implementation |
 | Validation | Zod | Strict runtime validation at trust boundaries |
 | Cryptography | Noble packages and Web Crypto | Ed25519 compatibility, ML-DSA-65 signatures, AES-GCM and platform randomness |
@@ -21,10 +21,8 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 
 | Area | Preferred choice | Notes |
 |---|---|---|
-| Native host | Tauri 2 | Wrap the same Vite/React frontend |
-| Native links | Tauri deep-link plugin | iOS Universal Links and Android App Links |
-| Native ledger | Tauri SQL plugin with SQLite | Must pass storage contract tests |
-| Native secrets | OS-backed store through a reviewed Tauri plugin | Keep root secrets out of normal SQL/preferences |
+| Installation and offline launch | Web app manifest, Service Worker, Cache API | Precache only production application files using a build-versioned cache |
+| Storage persistence | StorageManager | Request and report durable origin storage using the platform adapter |
 | Web operation set | IndexedDB through `OperationStorageV2` | Clean v2-only database; projection state is derived rather than authoritative |
 | Browser E2E | Playwright | Web join, persistence, offline, and sync flows |
 

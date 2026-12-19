@@ -17,7 +17,7 @@ The preceding architecture protects group data and authenticates operations loca
 | Malicious relay | Observe metadata; delay, omit, replay, reorder, or delete ciphertext |
 | Network attacker | Observe or alter traffic not protected by transport and message crypto |
 | Malicious participant | Create authorized operations, share secrets, and attempt conflicts |
-| Invite thief | Use a bearer claim secret before consumption or observed revocation |
+| Invite thief | Use a stolen invite to claim an eligible slot before single-use consumption or observed revocation |
 | Compromised device | Read locally accessible secrets and act as that device |
 | Resource attacker | Flood connections, groups, or oversized envelopes |
 | Opaque-content abuser | Store unrelated encrypted or encoded material that the relay cannot classify |
@@ -44,6 +44,6 @@ The preceding architecture protects group data and authenticates operations loca
 
 ## Mitigations
 
-Use TLS, encrypted payloads, scoped capabilities, strict schemas, quotas, local durable storage, reconnect anti-entropy, explicit missing-member UX, device revocation, short-lived single-use invites, minimal logs, dependency review, and adversarial/property testing.
+Use TLS, encrypted payloads, scoped capabilities, strict schemas, quotas, local durable storage, reconnect anti-entropy, explicit missing-member UX, device revocation, single-use targeted invitations, revocable reusable open group links with bound signature proofs, minimal logs, dependency review, and adversarial/property testing.
 
 Storage ceilings can themselves be exhausted by abusive clients. The relay combines per-source namespace/upload limits with proof-of-work admission for unknown namespaces, while authenticated operators can inspect opaque usage metadata and block namespaces without inspecting their contents. These controls raise cost and bound damage; they do not stop distributed resource attacks, so edge limits and disk alerts remain necessary.

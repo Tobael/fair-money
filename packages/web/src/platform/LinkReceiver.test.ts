@@ -4,6 +4,7 @@ import { inviteTokenFromUrl } from './LinkReceiver';
 describe('inviteTokenFromUrl', () => {
     it.each([
         ['https://join.example/join?token=abc-123', 'abc-123'],
+        ['https://join.example/join?token=ciphertext#key=secret_key', 'ciphertext#key=secret_key'],
         ['https://join.example/invite/abc-123', 'abc-123'],
         ['https://join.example/join/abc%20123', 'abc 123'],
         ['https://join.example/invite/ciphertext#key=secret_key', 'ciphertext#key=secret_key'],

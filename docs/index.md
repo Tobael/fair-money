@@ -18,7 +18,7 @@ Imagine planning a weekend trip with two friends. You create a group, add both f
 Follow this journey through the guides in order.
 
 1. [Create a group](flows/01-group-creation.md) — create your identity, choose a group name, and add participants.
-2. [Invite and join](flows/02-invitation-join.md) — share a single-use invitation and claim a participant's place in the group.
+2. [Invite and join](flows/02-invitation-join.md) — share a targeted invitation or reusable group link and claim a participant's place in the group.
 3. [Expenses and settlements](flows/03-adding-expense.md) — add and correct expenses, split costs, and record payments.
 4. [Work offline and sync](flows/04-synchronization.md) — understand when updates reach other members and what to do when history is missing.
 5. [Use multiple devices](design/11-multi-device-sync.md) — move your identity and groups to another device.
@@ -37,4 +37,4 @@ Start with the [design principles](design/00-overview.md) and continue through t
 
 ## Project status
 
-The web application is the complete client today. Native iOS, Android, and desktop hosts built with Tauri 2 are planned. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.
+Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.

@@ -80,10 +80,11 @@
         {
           "type": "object", "additionalProperties": false,
           "required": ["type", "capabilityId", "scope", "secretCommitment"],
-          "properties": { "type": { "const": "ClaimCapabilityIssued" }, "capabilityId": { "$ref": "#/$defs/id" }, "scope": { "enum": ["targeted", "any-unclaimed-slot"] }, "participantId": { "$ref": "#/$defs/id" }, "secretCommitment": { "$ref": "#/$defs/hash" }, "displayExpiresAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 } },
+          "properties": { "type": { "const": "ClaimCapabilityIssued" }, "capabilityId": { "$ref": "#/$defs/id" }, "scope": { "enum": ["targeted", "any-unclaimed-slot", "any-unclaimed-slot-reusable"] }, "participantId": { "$ref": "#/$defs/id" }, "secretCommitment": { "$ref": "#/$defs/hash" }, "proofPublicKey": { "$ref": "#/$defs/mlDsaPublicKey" }, "displayExpiresAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 } },
           "allOf": [
             { "if": { "properties": { "scope": { "const": "targeted" } } }, "then": { "required": ["participantId"] } },
-            { "if": { "properties": { "scope": { "const": "any-unclaimed-slot" } } }, "then": { "not": { "required": ["participantId"] } } }
+            { "if": { "properties": { "scope": { "enum": ["any-unclaimed-slot", "any-unclaimed-slot-reusable"] } } }, "then": { "not": { "required": ["participantId"] } } },
+            { "if": { "properties": { "scope": { "const": "any-unclaimed-slot-reusable" } } }, "then": { "required": ["proofPublicKey"] }, "else": { "not": { "required": ["proofPublicKey"] } } }
           ]
         },
         {
@@ -93,8 +94,12 @@
         },
         {
           "type": "object", "additionalProperties": false,
-          "required": ["type", "capabilityId", "participantId", "claimantRootPublicKey", "claimSecret"],
-          "properties": { "type": { "const": "ParticipantSlotClaimed" }, "capabilityId": { "$ref": "#/$defs/id" }, "participantId": { "$ref": "#/$defs/id" }, "claimantRootPublicKey": { "$ref": "#/$defs/publicKey" }, "claimSecret": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" } }
+          "required": ["type", "capabilityId", "participantId", "claimantRootPublicKey"],
+          "properties": { "type": { "const": "ParticipantSlotClaimed" }, "capabilityId": { "$ref": "#/$defs/id" }, "participantId": { "$ref": "#/$defs/id" }, "claimantRootPublicKey": { "$ref": "#/$defs/publicKey" }, "claimSecret": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, "issueOperationId": { "$ref": "#/$defs/hash" }, "claimProof": { "$ref": "#/$defs/mlDsaSignature" } },
+          "oneOf": [
+            { "required": ["claimSecret"], "not": { "anyOf": [{ "required": ["claimProof"] }, { "required": ["issueOperationId"] }] } },
+            { "required": ["claimProof", "issueOperationId"], "not": { "required": ["claimSecret"] } }
+          ]
         },
         {
           "type": "object", "additionalProperties": false,

@@ -27,7 +27,7 @@ describe('postAuthRoute', () => {
         expect(inviteTokenFromUrl(destination.href)).toBe('ciphertext#key=test-key');
     });
 
-    it.each(['targeted', 'any-unclaimed-slot'] as const)('decrypts a %s invite after onboarding and direct opening', (scope) => {
+    it.each(['targeted', 'any-unclaimed-slot', 'any-unclaimed-slot-reusable'] as const)('decrypts a %s invite after onboarding and direct opening', (scope) => {
         const payload: InvitePayloadV2 = {
             protocolVersion: 2,
             groupId: '018cc251-f400-7000-8000-000000000001',

@@ -6,7 +6,7 @@
 flowchart BT
     Unit[Unit and schema tests] --> Integration[Storage, crypto, and relay integration]
     Integration --> Property[Property and convergence tests]
-    Property --> E2E[Web and native end-to-end journeys]
+    Property --> E2E[Browser and PWA end-to-end journeys]
     E2E --> Compatibility[Cross-version protocol vectors]
 ```
 
@@ -19,10 +19,10 @@ flowchart BT
 | Authorization | Every operation type, revoked devices, consumed invites, causal edge cases |
 | Projections | Balances, corrections, voids, participant claims, deterministic conflicts |
 | Property tests | Delivery order, duplication, branches, conservation, convergence |
-| Storage contracts | In-memory, IndexedDB, and Tauri SQLite parity |
+| Storage contracts | In-memory and IndexedDB parity, durable storage outcome |
 | Relay | Pagination, idempotency, quotas, reconnects, unauthorized access, persistence |
 | Web E2E | Reload, offline use, invite fallback, isolated-browser warning, edits |
-| Native E2E | Cold/warm deep links, secure persistence, installed-app routing |
+| PWA E2E | Standalone install, cold offline start, updated bundles, identity persistence across restarts and long idle periods, invitation paste |
 
 ## Compatibility gate
 

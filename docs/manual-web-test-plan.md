@@ -1,6 +1,6 @@
 # Manual web release test plan
 
-Run this checklist on the deployed HTTPS web application before starting Tauri integration. Use two unrelated browser profiles or physical devices so IndexedDB and identities are genuinely isolated.
+Run this checklist on the deployed HTTPS web application for both browser and installed PWA contexts. Use two unrelated browser profiles or physical devices so IndexedDB and identities are genuinely isolated.
 
 ## Deployment smoke test
 
@@ -14,17 +14,20 @@ Run this checklist on the deployed HTTPS web application before starting Tauri i
 
 1. On device A, create a group and add named, unclaimed participants.
 2. Create a targeted invite for one participant and open it on device B.
-3. Confirm B sees only the targeted identity, claims it, and reaches the group.
+3. Confirm B sees only the targeted identity, claims it, and reaches the group. Verify the confirmation shows the deployment’s main URL and explains that future visits use the home page or app icon. Open the main URL and confirm the joined group appears.
 4. Reopen the same link in an isolated profile and confirm replay is rejected.
 5. Replace an unclaimed participant's invite and confirm the old link fails while the replacement succeeds.
-6. Confirm newly issued invites use the compact `1.` prefix. Open a retained, unused original JSON-format invite in the updated app and confirm its target is still correct.
+6. Confirm newly issued targeted invites use the compact `1.` prefix. Open a retained, unused original JSON-format invite in the updated app and confirm its target is still correct.
 
-## Generic invitation
+## Open group invitation
 
-1. Create at least two unclaimed participants and generate an open invite.
-2. Open it on device B and confirm only currently unclaimed identities appear.
-3. Claim one identity and confirm the other remains unclaimed.
-4. Reopen the link elsewhere and confirm the single-use capability cannot claim another identity.
+1. Create at least two unclaimed participants and generate one open group invite. Confirm the new compact prefix is `2.`. Share the same full URL through WhatsApp with two separate identities.
+2. Open it on device B and confirm only available identities appear. Claim one place and confirm the other remains unclaimed.
+3. Open the same link on a fresh device C and claim the other available place. Confirm both participants appear in the group. Reopen it with B and confirm the app offers to open the existing group without another claim.
+4. Open the link in a third unrelated context while the group is full. Confirm the message explains that no eligible spots are available. Add a new participant and verify the same link can claim that new place.
+5. Load the link on two devices while two spots are free. Claim different places concurrently and confirm both claims converge. Repeat by trying the same place and confirm only one identity becomes its owner and the other can choose a remaining place.
+6. Reset a claimed participant and confirm the old link cannot claim that reset place. Issue a new invite and verify reassignment preserves the participant history.
+7. Select Revoke all open invites even while the group is full. Add a new place and confirm the old open links are rejected as revoked. Open an earlier unused compact format-1 generic invite and confirm it still authorizes only one claim.
 
 ## Expenses and corrections
 
@@ -69,9 +72,19 @@ Run this checklist on the deployed HTTPS web application before starting Tauri i
 2. Open each link inside the messenger's embedded browser and confirm the complete fragment survives.
 3. Continue in the web application and confirm the isolated-browser warning is understandable.
 4. Verify that an identity created in Safari is not misleadingly claimed to exist inside an isolated embedded browser.
-5. Record which messengers strip fragments or force an external browser; these results drive Universal Link and landing-page behavior in Tauri.
+5. Record which messengers strip fragments or open a separate browser. Copy the complete URL and paste it into Join Group in the installed app, confirming that the expected local identity is shown.
 6. With a harmless synthetic fragment and a fresh browser session, confirm the invite path serves the web application directly, the marker never appears in an HTTP path or query, and it survives in the final browser URL. Perform this check before testing real invitation links.
+
+## Installable PWA and storage retention
+
+1. On a physical iPhone or iPad, open the deployed domain in Safari, use Share → Add to Home Screen, and enable Open as Web App if offered. Confirm the icon and standalone display. Repeat on Android and a supported desktop browser, including the in-app install button when available. Confirm onboarding and the dashboard recommend installation and that the installed app no longer displays the recommendation.
+2. Launch from the installed icon, create an identity or import an encrypted existing identity and group export. Confirm Settings reports the browser's storage persistence decision and lets the user retry the request. Record the actual result and OS version.
+3. Create a group and an expense. Allow the service worker to finish installing, close the app, enable airplane mode and reopen from the icon. Confirm the original identity and data remain accessible, including routes that were never opened online. Make a local expense correction and reload offline again.
+4. Reconnect and verify the correction reaches another member. Install a new web build and close all old Fair Money windows in the same context before reopening. Verify the app updates without losing keys or history.
+5. Keep the installed iOS app unused for more than seven days while Safari is used daily. Reopen the installed app offline and verify the identity and group history persist. Record the dates, whether persistence was granted, and the result separately from Safari and messenger browser tests.
+6. Copy a real invitation from WhatsApp or Telegram into the installed app and verify its fragment, claimant identity, and successful join. Revisit the link in the messenger context and verify the explanation of separate storage.
+7. Inspect service worker Cache Storage using a disposable test identity. Only build assets and a canonical index shell should be present. Verify that no invitation URL or relay response becomes a cache entry.
 
 ## Release evidence
 
-Record the web and relay commit, devices, OS/browser versions, relay host, pass/fail result, console errors, and screenshots for every failure in [the release-results record](manual-web-test-results.md). Do not begin Tauri deep-link work until targeted invites, generic selection, transfer, corrections, and empty-relay recovery pass on physical devices.
+Record the web and relay commit, devices, OS/browser versions, relay host, pass/fail result, console errors, and screenshots for every failure in [the release-results record](manual-web-test-results.md). Verify the installation, persistence, offline restart, invitations, transfer, corrections and empty-relay recovery on physical devices before release.

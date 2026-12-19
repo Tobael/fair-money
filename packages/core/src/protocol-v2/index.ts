@@ -20,7 +20,7 @@ export {
 } from './operation.js';
 
 export { validateOperationGraphV2 } from './graph.js';
-export { validateMembershipAuthorizationV2 } from './membership-authorization.js';
+export { validateMembershipAuthorizationV2, claimCapabilityEndedV2, claimPredatesResetV2 } from './membership-authorization.js';
 export {
     defaultExpenseEditPolicyV2,
     validateAuthorizationV2,
@@ -108,5 +108,6 @@ export {
     signIdentityDirectoryRecord, parseIdentityDirectoryRecord, projectIdentityDirectory,
     type IdentityDirectoryRecord, type IdentityDirectoryPayload,
 } from './identity-directory.js';
+export { reusableClaimSeedMatchesKeyV2 } from './reusable-claim.js';
 export { synchronizeGroupV2 } from './group-sync.js';
 export { IdentitySyncService, type IdentitySyncStorage, type SyncIdentity, type DeviceSigningUpgrade } from './identity-sync.js';

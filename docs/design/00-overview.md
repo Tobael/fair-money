@@ -12,7 +12,7 @@ The user journey starts with a person paying for a shared expense. Every layer o
 | Keep expenses private | Clients encrypt data before synchronization and verify signatures and authorization locally. |
 | Keep groups usable when a relay is unavailable | Relays are untrusted, independently self-hostable and replaceable. Members retain their history and republish it when connected. Missing-history clients explain that another complete member needs to come online. |
 | Use the same identity across devices | Intentional identity export and import, device enrollment and revocation provide portability. The target excludes social recovery ceremonies. |
-| Use Fair Money on any platform | The web application remains a complete client. Protocol and UI behavior are shared with planned Tauri hosts through storage, link, and lifecycle adapters. |
+| Use Fair Money on any platform | The complete React application runs in a browser or installed PWA, with shared storage, link and lifecycle adapters. |
 
 ## Reading the architecture
 

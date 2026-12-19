@@ -98,6 +98,6 @@ Revocation prevents future operations by that device according to causal authori
 ## Platform behavior
 
 - Web devices store identity material through the web adapter and may be lost when site data is cleared.
-- Tauri devices store private material through OS-backed facilities.
+- Installed PWAs store private material in their own browser-managed context and request persistent storage.
 - Device names and last-seen information are advisory metadata, not authorization proof.
 - No device is automatically trusted because it shares a display name.

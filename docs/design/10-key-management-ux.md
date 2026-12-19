@@ -14,13 +14,13 @@ flowchart TD
     Store --> Dashboard
 ```
 
-The current web client persists identities in IndexedDB. Embedded browsers can use separate storage. The planned native client will use app-owned secure storage and explain the browser isolation during link reception.
+The web client persists identities in IndexedDB and requests persistent storage. Install Fair Money to the Home Screen on iOS before creating or importing an identity there. Installed PWA and embedded-browser contexts may have separate storage. Settings report the browser’s storage persistence decision and explain encrypted backups.
 
 ## Invite opened
 
 The current join screen shows the targeted participant name or lets the recipient select an unclaimed slot. It requires explicit confirmation and reports a missing fragment key or unavailable group history. Showing relay operator details and advisory expiry is target work.
 
-Planned embedded-browser actions include opening or installing the native app, copying the code, and continuing with a browser-local identity.
+Onboarding recommends installing before creating an identity and allows copying the complete invitation directly. The join screen identifies the current local identity and allows the user to copy the complete link or import an existing encrypted identity. The post-join confirmation and dashboard display the deployment’s main URL, explain that the invitation is needed for the initial claim, and promote opening the installed app thereafter. The installation UI requests the browser’s native installation dialog when available and provides manual instructions otherwise. Already-consumed links instruct the recipient to return to their original identity or request a fresh invitation.
 
 ## Devices
 

@@ -4,23 +4,22 @@ An expense starts at the shared React interface. The core validates and signs th
 
 ## System context
 
-The diagram includes the planned Tauri hosts and app-link routing. The web client and selected relay are currently implemented.
+The same web client runs in a browser tab or as an installed standalone PWA.
 
 ```mermaid
 flowchart LR
     Messenger[Messenger or shared link] --> Link[HTTPS invite]
-    Link -->|app installed| Native[Tauri client]
-    Link -->|no app| Web[Web client]
-    Native --> Core[Shared TypeScript core]
+    Link --> Web[Browser client]
+    Link -->|copy and paste| PWA[Installed PWA]
+    PWA --> Core[Shared TypeScript core]
     Web --> Core
     Core --> Relay[Selected self-hosted relay]
     Relay --> Cipher[(Encrypted operations)]
     Core --> Service[v2 group service]
-    Service --> WebStore[(v2 operation-set IndexedDB)]
-    Core --> NativeStore[(SQLite and secure store)]
+    Service --> WebStore[(Context-local IndexedDB)]
 ```
 
-The HTTPS invite domain currently serves the web join page. The planned Universal Links and App Links will also route to an installed native client. The selected relay can be independently operated.
+The HTTPS invite domain serves the join page. Installed web apps may have a separate identity store from the browser. The service worker precaches the app shell and production assets, allowing offline startup with retained data. The selected relay can be independently operated.
 
 ## Client layers
 
@@ -38,8 +37,8 @@ flowchart TD
     App --> Protocol[Protocol v2]
     App --> Storage[Storage interfaces]
     App --> Transport[Transport interface]
+    UI --> Shell[Static service worker cache]
     Storage --> IndexedDB[Web IndexedDB]
-    Storage --> TauriDB[Tauri SQLite and secure store]
     Transport --> WebSocket[Relay WebSocket]
 ```
 
@@ -49,7 +48,7 @@ flowchart TD
 - Relays are availability helpers, not authorities.
 - Invite landing pages are routing helpers, not membership authorities.
 - Imported files, deep links, relay envelopes, and persisted records are untrusted until validated.
-- Native secure storage improves secret protection but does not make a compromised device trustworthy.
+- IndexedDB stores credentials in the selected web application context. The app requests persistent storage. The service worker cache holds only static application files. A compromised device or deliberate deletion of site data can still expose or destroy local credentials.
 
 ## Command lifecycle
 

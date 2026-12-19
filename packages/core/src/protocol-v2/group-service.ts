@@ -2,6 +2,7 @@ import type { SigningKeyPair } from '../types.js';
 import {
     authorizeDeviceCommandV2,
     claimParticipantSlotCommandV2,
+    claimReusableParticipantSlotCommandV2,
     correctExpenseCommandV2,
     createExpenseCommandV2,
     createGroupCommandV2,
@@ -144,9 +145,9 @@ export class GroupServiceV2 {
         const invite = parseInviteV2(inviteUrl);
         const participantId = invite.scope === 'targeted' ? invite.participantId : selectedParticipantId;
         if (!participantId) throw new Error('A participant slot must be selected for a generic invite');
-        return this.commit(invite.groupId, (history) => claimParticipantSlotCommandV2(
-            { history, actor }, invite.capabilityId, participantId, invite.claimSecret,
-        ));
+        return this.commit(invite.groupId, (history) => invite.scope === 'any-unclaimed-slot-reusable'
+            ? claimReusableParticipantSlotCommandV2({ history, actor }, invite, participantId)
+            : claimParticipantSlotCommandV2({ history, actor }, invite.capabilityId, participantId, invite.claimSecret));
     }
 
     async createExpense(

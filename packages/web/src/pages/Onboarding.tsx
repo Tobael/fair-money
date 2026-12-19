@@ -10,17 +10,35 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { IdentityFileImport } from '../components/IdentityFileImport';
+import { InstallInstructions } from '../components/InstallInstructions';
+import { applicationHomeUrl, isInstalledApplication, reloadApplication } from '../platform/BrowserPwa';
+import { inviteTokenFromUrl } from '../platform/LinkReceiver';
+import { BrowserTextSharing } from '../platform/BrowserTextSharing';
 
 export function Onboarding() {
-    const { createIdentity } = useApp();
+    const { createIdentity, protectStorage, persistenceWarning } = useApp();
     const { t } = useI18n();
     const navigate = useNavigate();
     const location = useLocation();
     const [name, setName] = useState('');
     const [step, setStep] = useState<'welcome' | 'name' | 'creating' | 'importing'>('welcome');
+    const [copyResult, setCopyResult] = useState<{ link: string; status: 'copied' | 'failed' } | null>(null);
+    const invitationUrl = applicationHomeUrl().slice(0, -1) + location.pathname + location.search + location.hash;
+    const copyStatus = copyResult?.link === invitationUrl ? copyResult.status : 'idle';
+    const hasInvite = Boolean(inviteTokenFromUrl(invitationUrl));
+
+    const copyInvite = async () => {
+        try {
+            await new BrowserTextSharing().copy(invitationUrl);
+            setCopyResult({ link: invitationUrl, status: 'copied' });
+        } catch {
+            setCopyResult({ link: invitationUrl, status: 'failed' });
+        }
+    };
 
     const handleCreate = () => {
         if (!name.trim()) return;
+        void protectStorage();
         setStep('creating');
         setTimeout(async () => {
             try {
@@ -36,7 +54,12 @@ export function Onboarding() {
         <div className="flex min-h-dvh flex-col bg-[#f7f9f7]">
             <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-8 sm:px-6">
             <div className="w-full animate-slide-up">
-                {step === 'welcome' && (
+                {persistenceWarning ? (
+                    <Card>
+                        <CardHeader><CardTitle>{t.pwa.storageTitle}</CardTitle><CardDescription>{t.pwa.storageOpenFailed}</CardDescription></CardHeader>
+                        <CardContent><Button onClick={reloadApplication}>{t.pwa.reload}</Button></CardContent>
+                    </Card>
+                ) : step === 'welcome' && (
                     <Card>
                         <CardHeader className="items-center text-center">
                             <BrandLogo width={52} height={52} />
@@ -44,6 +67,19 @@ export function Onboarding() {
                             <CardDescription className="max-w-sm">{t.onboarding.tagline}<br />{t.onboarding.taglineSub}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
+                            {hasInvite && !isInstalledApplication() && (
+                                <div className="space-y-2">
+                                    <p className="text-sm text-[#36513a]">{t.pwa.inviteHint}</p>
+                                    <Button variant="secondary" size="sm" onClick={() => void copyInvite()}>{copyStatus === 'copied' ? t.joinGroup.copied : t.groupDetail.copyInvite}</Button>
+                                    {copyStatus === 'failed' && (
+                                        <div className="space-y-1">
+                                            <p role="alert" className="text-xs text-red-700">{t.joinGroup.copyFailed}</p>
+                                            <Input readOnly value={invitationUrl} aria-label={t.joinGroup.inviteLabel} onFocus={(event) => event.currentTarget.select()} />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            <InstallInstructions />
                             <div className="grid gap-2 sm:grid-cols-3">
                             {[
                                 [ShieldCheck, t.onboarding.featureEncrypted],
@@ -59,6 +95,7 @@ export function Onboarding() {
                             <Button size="lg" className="w-full" onClick={() => setStep('name')}>
                                 {t.onboarding.getStarted}
                             </Button>
+                            <p className="text-sm text-[#716969]">{t.pwa.existingIdentityHint}</p>
                             <Button variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4 shrink-0" />{t.settings.importButton}</Button>
                         </CardContent>
                     </Card>

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n, supportedLocales, localeLabels } from '../i18n';
 import {
@@ -15,6 +16,8 @@ import { Alert } from '@/components/ui/alert';
 import { Download, KeyRound, Languages, Pencil, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';
 import { ConfirmationAction } from '../components/ConfirmationAction';
+import { InstallInstructions } from '../components/InstallInstructions';
+import { isInstalledApplication } from '../platform/BrowserPwa';
 
 function shortPublicKey(key: string): string {
     const encoded = key.slice(key.indexOf(':') + 1);
@@ -23,18 +26,19 @@ function shortPublicKey(key: string): string {
 
 export function Settings() {
     const {
-        identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked,
+        identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked, persistenceStatus, protectStorage,
         getAuthorizedDevicesV2, revokeDeviceV2,
         upgradeDeviceSigningKey,
         exportIdentityTransferV2, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
     const { t, locale, setLocale } = useI18n();
+    const { hash } = useLocation();
     const fileDownload = useMemo(() => new BrowserFileDownload(), []);
 
     // Export/Import state
     const [exportPassword, setExportPassword] = useState('');
     const [importPassword, setImportPassword] = useState('');
-    const [showExport, setShowExport] = useState(false);
+    const [showExport, setShowExport] = useState(hash === '#identity-transfer');
     const [showImport, setShowImport] = useState(false);
     const [isEditingName, setIsEditingName] = useState(false);
     const [editNameValue, setEditNameValue] = useState(identity?.displayName ?? '');
@@ -44,6 +48,10 @@ export function Settings() {
     const [relayUrl, setRelayUrl] = useState(preferredRelayUrl);
     const [authorizedDevices, setAuthorizedDevices] = useState<Map<string, { name: string; groups: GroupId[] }>>(new Map());
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (hash === '#identity-transfer') document.getElementById('identity-transfer')?.scrollIntoView();
+    }, [hash]);
 
     useEffect(() => {
         if (!identity || !groups) return;
@@ -178,6 +186,19 @@ export function Settings() {
                 </Alert>
             )}
 
+            <Card>
+                <CardHeader><CardTitle>{t.pwa.storageTitle}</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                    <p className="text-sm text-[#716969]">{isInstalledApplication() ? t.pwa.installedContext : t.pwa.browserContext}</p>
+                    <InstallInstructions showTransferLink={false} />
+                    <p className="text-sm font-medium" role="status">{persistenceStatus === 'best-effort' ? t.pwa.bestEffort : t.pwa[persistenceStatus]}</p>
+                    {persistenceStatus !== 'persistent' && persistenceStatus !== 'checking' && (
+                        <Button variant="secondary" size="sm" onClick={() => void protectStorage()}>{t.pwa.requestPersistence}</Button>
+                    )}
+                    <p className="text-sm text-[#716969]">{t.pwa.backupHint}</p>
+                </CardContent>
+            </Card>
+
             {/* Identity */}
             <Card className="animate-fade-in">
                 <CardHeader><CardTitle>{t.settings.identityTitle}</CardTitle></CardHeader>
@@ -288,7 +309,7 @@ export function Settings() {
             </Card>
 
             {/* Account Transfer */}
-            <Card className="animate-fade-in stagger-2">
+            <Card id="identity-transfer" className="animate-fade-in stagger-2 scroll-mt-24">
                 <CardHeader><CardTitle>{t.settings.transferTitle}</CardTitle><CardDescription>{t.settings.transferDescription}</CardDescription></CardHeader>
                 <CardContent className="space-y-3">
                     {!showExport ? (

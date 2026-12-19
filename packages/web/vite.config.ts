@@ -19,6 +19,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/node_modules/@noble/post-quantum/')) return 'post-quantum';
           if (id.includes('/node_modules/cborg/')) return 'invite-codec';
+          if (id.includes('/node_modules/zod/')) return 'validation';
         },
       },
     },

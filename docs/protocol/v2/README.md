@@ -63,7 +63,7 @@ The initial creator-only administrative policy is:
 
 - Only the creator root or its authorized devices may create, rename, disable, or reset slots.
 - Only the creator may issue or revoke claim capabilities.
-- A slot claim requires an active capability secret and a claimant root signature. A targeted capability fixes the slot; an `any-unclaimed-slot` capability permits one currently unclaimed slot selected in the claim.
+- A slot claim requires an active capability proof and a claimant root signature. A `targeted` capability fixes one slot. The historical `any-unclaimed-slot` capability permits one selected unclaimed slot and is consumed by a claim. A new `any-unclaimed-slot-reusable` capability permits multiple distinct identities to select available slots until the creator revokes it.
 - A reset removes the old key binding prospectively; it never changes historical expenses.
 - A reset invalidates all earlier claim capabilities for that slot; a replacement invite MUST use a capability issued after the reset.
 
@@ -75,16 +75,34 @@ Creator-only reset is provisional until the product owner explicitly confirms wh
 stateDiagram-v2
     [*] --> Active: ClaimCapabilityIssued
     Active --> Revoked: ClaimCapabilityRevoked
-    Active --> Consumed: ParticipantSlotClaimed
+    Active --> Consumed: Single-use claim
+    Active --> Active: Reusable claim
     Revoked --> [*]
     Consumed --> [*]
 ```
 
-The capability secret is 32 random bytes encoded as unpadded base64url in the invite. The signed issue operation stores `SHA-256(secretBytes)`, not the secret. Claim proof hashes the decoded secret and compares it in constant time.
+For a single-use invitation, the 32-byte random capability secret is encoded as unpadded base64url. The signed issue stores `SHA-256(secretBytes)` and the signed claim discloses the secret inside encrypted group history. Authorization compares the hashes in constant time. Historical single-use claims and issue operations retain their original format and meaning.
 
-An optional `displayExpiresAt` is advisory metadata for user interfaces and relay retention only. It MUST NOT determine ledger authorization: an offline protocol without a trusted clock cannot make wall-clock expiry deterministic, and `createdAt` is actor-controlled. The creator invalidates an unused invite with `ClaimCapabilityRevoked`. A future trusted-time design requires a separate protocol revision.
+For a reusable invitation, generate a dedicated ML-DSA-65 key pair from a random 32-byte seed. The encrypted invitation carries the seed in `claimSecret`. The signed issue has scope `any-unclaimed-slot-reusable`, `secretCommitment` equal to `SHA-256(seedBytes)`, and `proofPublicKey` equal to the explicitly tagged ML-DSA-65 public key. The seed remains outside the operation history.
 
-A claim MUST causally descend from its issue and MUST NOT causally descend from a revocation. A claim concurrent with a revocation may still win; reissuance cannot prevent a stolen old link used before revocation is observed. Concurrent valid claims for one slot are resolved by the lowest `(lamportClock, operationId)`. Losing claims remain in audit history but do not bind the slot.
+A reusable `ParticipantSlotClaimed` operation contains `issueOperationId` and `claimProof`, with no `claimSecret` field. `claimProof` is an ML-DSA-65 signature, encoded using the existing tagged signature format, on the RFC 8785 canonical JSON object with exactly these fields:
+
+| Field | Value |
+|---|---|
+| `domain` | `fair-money:v2:reusable-claim:ml-dsa-65:1` |
+| `groupId` | Group UUID |
+| `issueOperationId` | Exact signed issue operation ID |
+| `capabilityId` | Capability UUID |
+| `participantId` | Chosen slot UUID |
+| `claimantRootPublicKey` | Claimant's root public key |
+
+The claimant root also signs the complete claim operation as usual. Validators select the causal issue and verify the proof against its signed public key. Clients verify the invite seed commitment and its derived public key before offering a claim. The proof cannot be reused for a different group, issue, slot or claimant. ML-DSA-65 uses the existing signing implementation ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
+
+A reusable capability remains active even when every slot is claimed. It cannot authorize a claim without an eligible unclaimed slot. Later-created slots are eligible, and the same link becomes usable again. Slots explicitly reset after the issue require a new capability, including when the old capability is reusable. The creator may revoke the link at any time, including when the group is full. A root already controlling an active slot cannot claim an additional slot using a reusable capability. A causally repeated reusable capability ID is invalid.
+
+A claim MUST causally descend from its issue and MUST NOT causally descend from a revocation. A single-use capability also rejects claims following a causally known claim. A claim concurrent with a revocation may still win. For reusable claims of distinct slots by distinct roots, both valid claims are preserved. In deterministic replay, competing valid claims for one slot, or competing reusable claims by one root for different slots, are resolved in ascending `(lamportClock, operationId)` order. Losing claims remain in the signed history and leave the other slot available. Eligibility for issuance of a reusable capability and for operations causally following a reusable issue uses effective membership replay, including the consumption and revocation of older single-use capabilities in deterministic order. Operations without such a causal issue retain their historical v2 authorization rules. Reusable claims cannot bind a slot after a reset that sorts after the issuing operation in the replay order.
+
+An optional `displayExpiresAt` is advisory metadata. Authorization uses the signed history instead of wall-clock time. Persistent open invitations are bearer capabilities. Anyone holding the complete link can attempt to claim an eligible free spot using a new root identity. Group members retaining the link can share it, and revocation prevents future valid claims after it is causally known. Previously obtained group data and encryption access remain subject to group-key rotation limitations.
 
 ## Authorization
 
@@ -95,8 +113,8 @@ A claim MUST causally descend from its issue and MUST NOT causally descend from 
 | `ParticipantSlotRenamed` | Creator-authorized key; active slot exists |
 | `ParticipantSlotDisabled` | Creator-authorized key; creator slot cannot be disabled |
 | `ClaimCapabilityIssued` | Creator-authorized key; targeted slot or at least one generic candidate is unclaimed |
-| `ClaimCapabilityRevoked` | Creator-authorized key; capability is active in causal state |
-| `ParticipantSlotClaimed` | Claimant root key plus a valid targeted or generic capability proof |
+| `ClaimCapabilityRevoked` | Creator-authorized key; capability is active in causal state (reusable links can be revoked after claims) |
+| `ParticipantSlotClaimed` | Claimant root key plus a valid single-use secret or reusable signature proof |
 | `ParticipantSlotReset` | Creator-authorized key; target is claimed and not creator |
 | `ExpenseCreated` | Authorized device of an active claimed participant |
 | `ExpenseCorrected` | Any active claimed participant device, provisionally |
@@ -137,43 +155,43 @@ The retained group access selects the cipher version. Clients MUST reject unknow
 
 ## Encrypted invitation package
 
-The canonical invitation URL is `https://<join-domain>/invite/1.<ciphertext>#key=<decryption-key>`.
+The canonical invitation URL is `https://<join-domain>/invite/1.<ciphertext>#key=<decryption-key>` for single-use invitations and `https://<join-domain>/invite/2.<ciphertext>#key=<decryption-key>` for reusable open invitations.
 
 - `<ciphertext>` is unpadded base64url of a 12-byte nonce followed by AES-256-GCM ciphertext and its authentication tag.
 - `<decryption-key>` is an independent random 32-byte AES key encoded as 43-character unpadded base64url.
-- The prefix `1.` selects invitation format 1. Its AAD is the UTF-8 string `fair-money:invite:1:aes-256-gcm:cbor`.
+- The prefix `1.` selects invitation format 1. Its AAD is the UTF-8 string `fair-money:invite:1:aes-256-gcm:cbor`. The prefix `2.` selects reusable invitation format 2, using AAD `fair-money:invite:2:aes-256-gcm:cbor`. The scopes and formats are bound and validated together.
 - The decrypted bytes are a definite-length, deterministically encoded CBOR array (RFC 8949). UUIDs, hashes, and secrets are encoded as byte strings. The decoded logical payload MUST conform to `invite.schema.json`.
 - The join host receives the ciphertext path but browsers do not send the fragment key in HTTP requests.
 - Clients MUST preserve the fragment across cold start, warm start, copy/paste, and platform-link delivery.
 - A missing fragment, authentication failure, unknown field, insecure join URL, or non-HTTPS/WSS relay URL MUST fail closed.
 
-Invitation format 1 has exactly these array positions:
+Invitation formats 1 and 2 have exactly these array positions:
 
 | Index | Field | CBOR type |
 |---:|---|---|
 | 0 | Protocol version | Integer `2` |
-| 1 | Claim scope | `0` targeted, `1` generic |
+| 1 | Claim scope | `0` targeted, `1` single-use generic (format 1), `2` reusable generic (format 2) |
 | 2 | Group UUID | 16 bytes |
 | 3 | Relay URL | UTF-8 text |
 | 4 | Relay capability | 32 bytes |
 | 5 | Group secret | 32 bytes |
 | 6 | Capability UUID | 16 bytes |
-| 7 | Claim secret | 32 bytes |
+| 7 | Claim secret or reusable signing seed | 32 bytes |
 | 8 | Issue operation ID | 32 bytes |
 | 9 | Participant UUID | 16 bytes or null |
 | 10 | Advisory expiration | Positive safe integer or null |
 | 11 | Relay cipher version | Integer `1` or null |
 
-Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Unversioned invitation URLs remain readable with the original `fair-money:v2:invite` AAD and canonical JSON payload. An unversioned invitation has no relay cipher version. Unknown numeric prefixes produce an upgrade-required error and never attempt legacy decryption. Clients bound the encoded token to 16,384 characters.
+Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Unversioned invitation URLs remain readable with the original `fair-money:v2:invite` AAD and canonical JSON payload. An unversioned invitation has no relay cipher version and supports only the original single-use scopes. Unknown numeric prefixes produce an upgrade-required error and never attempt legacy decryption. Clients bound the encoded token to 16,384 characters.
 
-The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
+The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. For format 2, it also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
 
 Fragment removal by a messenger or copy operation makes the link unusable but does not reveal its contents. The landing page therefore also needs an explicit full-link/code copy fallback.
 
 ## Versioning
 
 - Protocol v2 signed objects use `protocolVersion: 2`; the signing suite, relay cipher version, identity-directory record version, and invitation encoding are independently selected and authenticated.
-- Historical v2 signed operations, legacy relay access, identity exports and previously shared unversioned v2 invite URLs remain readable. Changing a signature suite or group cipher for existing credentials requires an authenticated migration; clients MUST NOT silently alter them.
+- Historical v2 signed operations, single-use invitations, legacy relay access, identity exports and previously shared unversioned v2 invite URLs remain readable. The signed reusable scope and authenticated invitation format 2 are additive. Older clients must update before accepting reusable capability histories. Changing a signature suite or group cipher for existing credentials requires an authenticated migration; clients MUST NOT silently alter them.
 - This pre-release project has no v1 compatibility requirement. Protocol-v2 clients reject and do not migrate v1 history.
 - Superseded pre-release formats and implementations are deleted rather than maintained alongside v2.
 - Unsupported major versions MUST fail closed with an upgrade-required state.

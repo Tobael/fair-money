@@ -17,15 +17,25 @@ export const expenseDataV2Schema = z.object({
     category: z.string().max(100).optional(),
 }).strict();
 
+export const claimCapabilityScopeV2Schema = z.enum(['targeted', 'any-unclaimed-slot', 'any-unclaimed-slot-reusable']);
+export type ClaimCapabilityScopeV2 = z.infer<typeof claimCapabilityScopeV2Schema>;
+const reusableProofPublicKey = signingPublicKeySchema.refine((value) => signingSuiteForKey(value) === 'ml-dsa-65');
+const reusableProofSignature = signingSignatureSchema.refine((value) => signingSuiteForKey(value) === 'ml-dsa-65');
+
 export const operationPayloadV2Schema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('GroupCreated'), groupName: name, creatorParticipantId: lowercaseUuid, creatorDisplayName: name, expenseEditPolicy: z.enum(['collaborative', 'creator-only', 'expense-author']).optional() }).strict(),
     z.object({ type: z.literal('ParticipantSlotCreated'), participantId: lowercaseUuid, displayName: name }).strict(),
     z.object({ type: z.literal('ParticipantSlotRenamed'), participantId: lowercaseUuid, displayName: name }).strict(),
     z.object({ type: z.literal('ParticipantSlotDisabled'), participantId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),
     z.object({ type: z.literal('ParticipantSlotReset'), participantId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),
-    z.object({ type: z.literal('ClaimCapabilityIssued'), capabilityId: lowercaseUuid, scope: z.enum(['targeted', 'any-unclaimed-slot']), participantId: lowercaseUuid.optional(), secretCommitment: hash, displayExpiresAt: positiveSafeInteger.optional() }).strict(),
+    z.object({ type: z.literal('ClaimCapabilityIssued'), capabilityId: lowercaseUuid, scope: claimCapabilityScopeV2Schema, participantId: lowercaseUuid.optional(), secretCommitment: hash, proofPublicKey: reusableProofPublicKey.optional(), displayExpiresAt: positiveSafeInteger.optional() }).strict()
+        .refine((payload) => (payload.scope === 'any-unclaimed-slot-reusable') === (payload.proofPublicKey !== undefined), 'Reusable capabilities require an ML-DSA-65 proof key'),
     z.object({ type: z.literal('ClaimCapabilityRevoked'), capabilityId: lowercaseUuid }).strict(),
-    z.object({ type: z.literal('ParticipantSlotClaimed'), capabilityId: lowercaseUuid, participantId: lowercaseUuid, claimantRootPublicKey: publicKey, claimSecret: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict(),
+    z.object({ type: z.literal('ParticipantSlotClaimed'), capabilityId: lowercaseUuid, participantId: lowercaseUuid, claimantRootPublicKey: publicKey, claimSecret: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(), issueOperationId: hash.optional(), claimProof: reusableProofSignature.optional() }).strict()
+        .refine((payload) => payload.claimSecret !== undefined
+            ? payload.claimProof === undefined && payload.issueOperationId === undefined
+            : payload.claimProof !== undefined && payload.issueOperationId !== undefined,
+        'A claim requires exactly one supported proof format'),
     z.object({ type: z.literal('ExpenseCreated'), expenseId: lowercaseUuid, expense: expenseDataV2Schema }).strict(),
     z.object({ type: z.literal('ExpenseCorrected'), expenseId: lowercaseUuid, expense: expenseDataV2Schema, reason: z.string().min(1).max(500) }).strict(),
     z.object({ type: z.literal('ExpenseVoided'), expenseId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),

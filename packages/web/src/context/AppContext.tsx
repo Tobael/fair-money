@@ -3,10 +3,10 @@ import { createContext, useContext, useState, useCallback, useEffect, useMemo, u
 import type { ReactNode } from 'react';
 import {
     createRootIdentity,
+    claimCapabilityEndedV2,
     createDeviceIdentity,
     parseInviteV2,
     groupAccessFromInviteV2,
-    hash,
     type GroupId,
     type SigningKeyPair,
     type DeviceIdentity,
@@ -17,7 +17,6 @@ import {
     synchronizeGroupV2,
     type GroupStateV2,
     type GroupAccessV2,
-    type InvitePayloadV2,
     type ExpenseDataV2,
 } from '@splitledger/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
@@ -25,6 +24,8 @@ import { BrowserDeviceInfo } from '../platform/BrowserDeviceInfo';
 import { BrowserRelaySettings } from '../platform/BrowserRelaySettings';
 import { BrowserSyncLifecycle } from '../platform/BrowserSyncLifecycle';
 import { exportIdentitySnapshot, importIdentitySnapshot } from '../utils/identity-transfer';
+import type { InvitePreview } from '../utils/invite-claim';
+import { requestPersistentStorage, type PersistenceStatus } from '../platform/BrowserPersistentStorage';
 
 // ─── Types ───
 
@@ -63,8 +64,9 @@ interface AppContextValue {
     getGroupStateV2: (groupId: GroupId) => Promise<GroupStateV2 | null>;
     createParticipantSlotV2: (groupId: GroupId, displayName: string) => Promise<void>;
     createOrReplaceInviteV2: (groupId: GroupId, participantId: string) => Promise<string>;
-    createOrReplaceGenericInviteV2: (groupId: GroupId) => Promise<string>;
-    prepareInviteV2: (inviteLink: string) => Promise<{ invite: InvitePayloadV2; state: GroupStateV2 | null }>;
+    createGenericInviteV2: (groupId: GroupId) => Promise<string>;
+    revokeOpenInvitesV2: (groupId: GroupId) => Promise<void>;
+    prepareInviteV2: (inviteLink: string) => Promise<InvitePreview>;
     claimInviteV2: (inviteLink: string, participantId?: string) => Promise<GroupId>;
     createExpenseV2: (groupId: GroupId, expense: ExpenseDataV2) => Promise<void>;
     correctExpenseV2: (groupId: GroupId, expenseId: string, expense: ExpenseDataV2, reason: string) => Promise<void>;
@@ -87,6 +89,8 @@ interface AppContextValue {
     createGroup: (name: string, currency: string) => Promise<GroupId>;
     lastUpdate: number;
     persistenceWarning: string | null;
+    persistenceStatus: PersistenceStatus;
+    protectStorage: () => Promise<void>;
     preferredRelayUrl: string;
     setPreferredRelayUrl: (url: string) => void;
     deleteIdentity: () => Promise<void>;
@@ -96,13 +100,6 @@ export type { IdentityState };
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function base64UrlToBytes(value: string): Uint8Array {
-    let base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4 !== 0) base64 += '=';
-    const binary = atob(base64);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
 // ─── Provider ───
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -111,6 +108,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [identityReady, setIdentityReady] = useState(false);
     const [currentDeviceRevoked, setCurrentDeviceRevoked] = useState(false);
     const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null);
+    const [persistenceStatus, setPersistenceStatus] = useState<PersistenceStatus>('checking');
+    const protectStorage = useCallback(async () => {
+        setPersistenceStatus(await requestPersistentStorage());
+    }, []);
+    useEffect(() => { void requestPersistentStorage().then(setPersistenceStatus); }, []);
     const [groups, setGroups] = useState<GroupSummary[]>([]);
     const [lastUpdate, setLastUpdate] = useState(0);
     const [syncStatus, setSyncStatus] = useState<SyncStatus>('disconnected');
@@ -129,7 +131,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const identitySyncService = useMemo(() => identity ? new IdentitySyncService(operationStorageV2, identity) : null, [identity, operationStorageV2]);
     const transferInProgress = useRef(false);
 
-    const performGroupSyncV2 = useCallback(async (access: GroupAccessV2): Promise<GroupStateV2 | null> => {
+    const performGroupSyncV2 = useCallback(async (access: GroupAccessV2) => {
         setSyncStatus('connecting');
         try {
             const result = await synchronizeGroupV2(groupServiceV2, access);
@@ -140,7 +142,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 return next;
             });
             setSyncStatus('connected');
-            return result.state;
+            return result;
         } catch (error) {
             setSyncStatus('disconnected');
             throw error;
@@ -326,6 +328,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [deviceInfo, persistIdentity, preferredRelayUrl, operationStorageV2]);
 
     const importIdentityFromJson = useCallback(async (jsonPayload: string) => {
+        void protectStorage();
         transferInProgress.current = true;
         let newIdentity: IdentityState;
         try {
@@ -341,7 +344,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         // Activate the new session only after lifting the import gate, so its initial sync runs.
         setIdentity(newIdentity);
-    }, [deviceInfo, operationStorageV2, refreshGroups]);
+    }, [deviceInfo, operationStorageV2, refreshGroups, protectStorage]);
 
     const upgradeDeviceSigningKey = useCallback(async () => {
         if (!identity || !identitySyncService) throw new Error('Identity not ready');
@@ -428,7 +431,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return issued.invite.url;
     }, [groupServiceV2, identity, operationStorageV2, relaySettings, synchronizeIdentityV2, identitySyncService]);
 
-    const createOrReplaceGenericInviteV2 = useCallback(async (groupId: GroupId) => {
+    const createGenericInviteV2 = useCallback(async (groupId: GroupId) => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
         const [state, access] = await Promise.all([
@@ -439,14 +442,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!Object.values(state.participants).some(({ status }) => status === 'unclaimed')) {
             throw new Error('A generic invite requires an unclaimed participant slot');
         }
-        for (const capability of Object.values(state.capabilities)) {
-            if (capability.scope === 'any-unclaimed-slot' && capability.status === 'active') {
-                await groupServiceV2.revokeInvite(groupId, identity.device.deviceKeyPair, capability.capabilityId);
-            }
-        }
         const issued = await groupServiceV2.issueInviteForGroup(groupId, {
             actor: identity.device.deviceKeyPair,
-            scope: 'any-unclaimed-slot',
+            scope: 'any-unclaimed-slot-reusable',
             joinBaseUrl: relaySettings.joinBaseUrl(),
             relayUrl: access.relayUrl,
             relayGroupCapability: access.relayGroupCapability,
@@ -458,46 +456,56 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return issued.invite.url;
     }, [groupServiceV2, identity, operationStorageV2, relaySettings, synchronizeIdentityV2, identitySyncService]);
 
-    const prepareInviteV2 = useCallback(async (inviteLink: string) => {
+    const revokeOpenInvitesV2 = useCallback(async (groupId: GroupId) => {
+        if (!identity) throw new Error('Identity not ready');
+        if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
+        const history = await groupServiceV2.getOperations(groupId);
+        const seen = new Set<string>();
+        try {
+            for (const { payload } of history) {
+                if (payload.type !== 'ClaimCapabilityIssued' || seen.has(payload.capabilityId)) continue;
+                seen.add(payload.capabilityId);
+                if (payload.scope !== 'targeted' && !claimCapabilityEndedV2(history, payload.capabilityId, payload.scope === 'any-unclaimed-slot-reusable')) {
+                    await groupServiceV2.revokeInvite(groupId, identity.device.deviceKeyPair, payload.capabilityId);
+                }
+            }
+        } finally {
+            setLastUpdate(Date.now());
+            void synchronizeIdentityV2();
+        }
+    }, [groupServiceV2, identity, identitySyncService, synchronizeIdentityV2]);
+
+    const loadInviteHistory = useCallback(async (inviteLink: string) => {
         const invite = parseInviteV2(inviteLink);
         const access = groupAccessFromInviteV2(invite);
         await operationStorageV2.storeGroupAccess(access);
-        const state = await syncGroupV2(access);
-        if (!state) return { invite, state: null };
-
-        const issue = await operationStorageV2.getOperation(invite.issueOperationId);
-        if (!issue || issue.groupId !== invite.groupId || issue.payload.type !== 'ClaimCapabilityIssued') {
-            throw new Error('Invite issue operation is unavailable');
+        const result = await syncGroupV2(access);
+        if (result.waitingForHistory || !result.state) {
+            const { InviteJoinError } = await import('../utils/invite-claim');
+            throw new InviteJoinError('waitingForMember');
         }
-        const expectedCommitment = hash(base64UrlToBytes(invite.claimSecret));
-        if (issue.payload.capabilityId !== invite.capabilityId
-            || issue.payload.scope !== invite.scope
-            || issue.payload.participantId !== invite.participantId
-            || issue.payload.secretCommitment !== expectedCommitment) {
-            throw new Error('Invite does not match its signed capability');
-        }
-        return { invite, state };
+        return invite;
     }, [operationStorageV2, syncGroupV2]);
+
+    const prepareInviteV2 = useCallback(async (inviteLink: string) => {
+        if (!identity) throw new Error('Identity not ready');
+        const invite = await loadInviteHistory(inviteLink);
+        const { inspectInviteClaim } = await import('../utils/invite-claim');
+        return inspectInviteClaim(await groupServiceV2.getOperations(invite.groupId), invite, identity.rootKeyPair.publicKey);
+    }, [identity, groupServiceV2, loadInviteHistory]);
 
     const claimInviteV2 = useCallback(async (inviteLink: string, participantId?: string): Promise<GroupId> => {
         if (!identity) throw new Error('Identity not ready');
-        if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
-        const { invite, state } = await prepareInviteV2(inviteLink);
-        if (!state) throw new Error('Group history is not currently available');
-        await groupServiceV2.claimInvite(identity.rootKeyPair, inviteLink, participantId);
-        await groupServiceV2.authorizeDevice(
-            invite.groupId,
-            identity.rootKeyPair,
-            identity.device.deviceKeyPair.publicKey,
-            identity.device.deviceName,
-        );
-        const access = await operationStorageV2.getGroupAccess(invite.groupId);
-        if (!access) throw new Error('Local group access is unavailable');
+        const { completeInviteClaim, InviteJoinError } = await import('../utils/invite-claim');
+        if (await identitySyncService?.isRevoked()) throw new InviteJoinError('deviceRevoked');
+        const invite = await loadInviteHistory(inviteLink);
+        await completeInviteClaim(groupServiceV2, invite, inviteLink, identity.rootKeyPair,
+            identity.device.deviceKeyPair.publicKey, identity.device.deviceName, participantId);
         await identitySyncService?.shareGroup(invite.groupId);
         await refreshGroups();
         void synchronizeIdentityV2();
         return invite.groupId as GroupId;
-    }, [groupServiceV2, identity, operationStorageV2, prepareInviteV2, refreshGroups, identitySyncService, synchronizeIdentityV2]);
+    }, [groupServiceV2, identity, loadInviteHistory, refreshGroups, identitySyncService, synchronizeIdentityV2]);
 
     const publishGroupV2 = useCallback(async () => {
         await refreshGroups();
@@ -626,7 +634,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getGroupStateV2,
         createParticipantSlotV2,
         createOrReplaceInviteV2,
-        createOrReplaceGenericInviteV2,
+        createGenericInviteV2,
+        revokeOpenInvitesV2,
         prepareInviteV2,
         claimInviteV2,
         createExpenseV2,
@@ -647,6 +656,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         createGroup,
         lastUpdate,
         persistenceWarning,
+        persistenceStatus,
+        protectStorage,
         preferredRelayUrl,
         setPreferredRelayUrl,
         deleteIdentity,

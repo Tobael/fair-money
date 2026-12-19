@@ -10,7 +10,7 @@ ML-DSA-65 signs the complete domain-separated canonical operation. SHA-256 opera
 
 New group and directory namespaces pin relay cipher version 1 in access material. AES-256-GCM authenticates the version, group ID and record ID. Legacy namespaces continue to use their existing cipher format; neither an incoming envelope nor an invitation may change retained access. Relays remain opaque caches and require no new storage or API to transport the new signatures or ciphertext.
 
-The canonical invitation uses version-prefixed, encrypted CBOR with native byte strings for UUIDs, hashes and secrets. Its key is the same independent 32-byte random AES key in the URL fragment. Existing encrypted JSON invitations remain readable. Upgraded clients can participate in groups containing both signing suites. A client with the earlier runtime must reload or update before consuming new formats.
+The canonical invitation uses version-prefixed, encrypted CBOR with native byte strings for UUIDs, hashes and secrets. Its key is the same independent 32-byte random AES key in the URL fragment. Existing encrypted JSON and compact format-1 invitations remain readable. Format 2 pins the reusable capability scope and an independent authenticated context. A reusable invitation carries a 32-byte ML-DSA-65 signing seed; claims prove possession of it using a signature bound to the group, exact issue, slot and root. Prior raw-secret claim formats remain single-use. Upgraded clients can participate in groups containing both signing suites. A client with the earlier runtime must reload or update before consuming new formats.
 
 Wire formats and authenticated contexts are specified in [the protocol draft](../protocol/v2/README.md).
 

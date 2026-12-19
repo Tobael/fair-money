@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteParseError, type GroupStateV2, type InvitePayloadV2 } from '@splitledger/core';
+import { InviteParseError } from '@splitledger/core';
+import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
+import { IdentityFileImport } from '../components/IdentityFileImport';
+import { BrowserTextSharing } from '../platform/BrowserTextSharing';
+import { isInstalledApplication } from '../platform/BrowserPwa';
 
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
@@ -14,24 +18,27 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export function JoinGroup() {
-    const { prepareInviteV2, claimInviteV2 } = useApp();
+    const { identity, prepareInviteV2, claimInviteV2 } = useApp();
     const { t } = useI18n();
     const navigate = useNavigate();
     const [inviteLink, setInviteLink] = useState('');
-    const [preview, setPreview] = useState<{ link: string; invite: InvitePayloadV2; state: GroupStateV2 } | null>(null);
+    const [preview, setPreview] = useState<(InvitePreview & { link: string }) | null>(null);
     const [selectedParticipantId, setSelectedParticipantId] = useState('');
     const [joining, setJoining] = useState(false);
     const [status, setStatus] = useState('');
     const [error, setError] = useState('');
+    const [importing, setImporting] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
         const receive = (url: string) => {
             const token = inviteTokenFromUrl(url);
             if (token) {
-                setInviteLink(token);
+                setInviteLink(new URL(url).pathname.startsWith('/invite/') ? url : token);
                 setPreview(null);
                 setSelectedParticipantId('');
                 setError('');
+                setCopied(false);
             }
         };
         void browserLinkReceiver.getInitialUrl().then((url) => {
@@ -49,33 +56,53 @@ export function JoinGroup() {
             if (!preview || preview.link !== link) {
                 setStatus(t.joinGroup.syncing);
                 const prepared = await prepareInviteV2(link);
-                if (!prepared.state) {
-                    setError(t.joinGroup.waitingForMember);
-                    return;
-                }
-                setPreview({ link, invite: prepared.invite, state: prepared.state });
-                setSelectedParticipantId(prepared.invite.participantId ?? '');
+                setPreview({ ...prepared, link });
+                setSelectedParticipantId(prepared.status === 'ready' && prepared.participants.length === 1
+                    ? prepared.participants[0].participantId : '');
                 return;
             }
-            if (preview.invite.scope === 'any-unclaimed-slot' && !selectedParticipantId) return;
+            if (preview.status === 'ready' && !selectedParticipantId) return;
             setStatus(t.joinGroup.joining);
             const groupId = await claimInviteV2(
                 preview.link,
-                preview.invite.scope === 'any-unclaimed-slot' ? selectedParticipantId : undefined,
+                selectedParticipantId || undefined,
             );
-            navigate(`/group/${groupId}`);
+            navigate(`/group/${groupId}`, { replace: true, state: { fromInvite: true } });
         } catch (caught) {
+            setPreview(null);
+            setSelectedParticipantId('');
             if (caught instanceof InviteParseError) {
                 setError(caught.reason === 'missing-key' ? t.joinGroup.missingInviteKey
                     : caught.reason === 'unsupported-version' ? t.joinGroup.unsupportedInviteVersion : t.joinGroup.invalidInvite);
+            } else if (caught instanceof InviteJoinError) {
+                setError(t.joinGroup[caught.reason]);
             } else {
-                setError(caught instanceof Error ? caught.message : 'Failed to join group');
+                setError(t.joinGroup.joinFailed);
             }
         } finally {
             setJoining(false);
             setStatus('');
         }
     };
+
+    const copyLink = async () => {
+        try {
+            await new BrowserTextSharing().copy(inviteLink);
+            setCopied(true);
+        } catch {
+            setError(t.joinGroup.copyFailed);
+        }
+    };
+
+    if (importing) return <div className="mx-auto max-w-lg space-y-3">
+        <Alert>{t.settings.importWarning}</Alert>
+        <IdentityFileImport onCancel={() => setImporting(false)} onImported={() => {
+            setImporting(false);
+            setPreview(null);
+            setSelectedParticipantId('');
+            setError('');
+        }} />
+    </div>;
 
     return (
         <div className="mx-auto max-w-lg">
@@ -100,26 +127,35 @@ export function JoinGroup() {
                             setPreview(null);
                             setSelectedParticipantId('');
                             setError('');
+                            setCopied(false);
                         }}
-                        autoFocus
+                        disabled={joining}
                     />
+                    {inviteLink && <Button variant="ghost" size="sm" onClick={() => void copyLink()}>{copied ? t.joinGroup.copied : t.groupDetail.copyInvite}</Button>}
+                    {!isInstalledApplication() && <p className="text-xs leading-relaxed text-[#716969]">{t.joinGroup.installedAppHint}</p>}
+                </div>
+                <div className="rounded-lg bg-[#004502]/5 p-3 text-sm">
+                    <p>{t.joinGroup.currentIdentity} <strong>{identity?.displayName}</strong></p>
+                    <p className="mt-1 text-xs text-[#716969]">{t.joinGroup.identityHint}</p>
+                    <Button variant="ghost" size="sm" disabled={joining} onClick={() => setImporting(true)}>{t.settings.importButton}</Button>
                 </div>
 
-                {preview?.invite.scope === 'targeted' && preview.invite.participantId && (
+                {preview && <p className="text-sm font-semibold">{preview.groupName}</p>}
+                {preview?.status === 'already-member' && (
+                    <Alert>{t.joinGroup.alreadyMember} <strong>{preview.participant.displayName}</strong></Alert>
+                )}
+                {preview?.status === 'ready' && preview.participants.length === 1 && (
                     <div>
                         <Label>{t.joinGroup.invitedAs}</Label>
-                        <div className="rounded-lg bg-[#004502]/5 px-3 py-2 font-medium">{preview.state.participants[preview.invite.participantId]?.displayName}</div>
+                        <div className="rounded-lg bg-[#004502]/5 px-3 py-2 font-medium">{preview.participants[0].displayName}</div>
                     </div>
                 )}
-
-                {preview?.invite.scope === 'any-unclaimed-slot' && (
+                {preview?.status === 'ready' && preview.participants.length > 1 && (
                     <div>
                         <Label htmlFor="participant-choice">{t.joinGroup.chooseParticipant}</Label>
-                        <select id="participant-choice" className="h-10 w-full rounded-lg border border-[#004502]/15 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#004502]/30" value={selectedParticipantId} onChange={(event) => setSelectedParticipantId(event.target.value)}>
+                        <select id="participant-choice" disabled={joining} className="h-10 w-full rounded-lg border border-[#004502]/15 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#004502]/30" value={selectedParticipantId} onChange={(event) => setSelectedParticipantId(event.target.value)}>
                             <option value="">{t.joinGroup.chooseParticipantPlaceholder}</option>
-                            {Object.values(preview.state.participants)
-                                .filter(({ status }) => status === 'unclaimed')
-                                .map((participant) => <option key={participant.participantId} value={participant.participantId}>{participant.displayName}</option>)}
+                            {preview.participants.map((participant) => <option key={participant.participantId} value={participant.participantId}>{participant.displayName}</option>)}
                         </select>
                     </div>
                 )}
@@ -131,9 +167,9 @@ export function JoinGroup() {
                     <Button
                         className="flex-1"
                         onClick={() => void loadOrClaim()}
-                        disabled={!inviteLink.trim() || joining || Boolean(preview?.invite.scope === 'any-unclaimed-slot' && !selectedParticipantId)}
+                        disabled={!inviteLink.trim() || joining || Boolean(preview?.status === 'ready' && !selectedParticipantId)}
                     >
-                        {joining ? (status || t.joinGroup.joining) : preview ? t.joinGroup.joinButton : t.joinGroup.loadInvite}
+                        {joining ? (status || t.joinGroup.joining) : preview?.status === 'already-member' ? t.joinGroup.openGroup : preview ? t.joinGroup.joinButton : t.joinGroup.loadInvite}
                     </Button>
                 </div>
                 </CardContent>

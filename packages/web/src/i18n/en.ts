@@ -40,7 +40,8 @@ export interface Translations {
     };
     dashboard: {
         title: string;
-        subtitle: string;
+        returnHint: string;
+        inviteHint: string;
         joinGroup: string;
         newGroup: string;
         noGroupsTitle: string;
@@ -75,6 +76,21 @@ export interface Translations {
         invitedAs: string;
         chooseParticipant: string;
         chooseParticipantPlaceholder: string;
+        inviteConsumed: string;
+        inviteRevoked: string;
+        participantUnavailable: string;
+        noOpenSlots: string;
+        deviceRevoked: string;
+        joinFailed: string;
+        copyFailed: string;
+        copied: string;
+        currentIdentity: string;
+        identityHint: string;
+        installedAppHint: string;
+        alreadyMember: string;
+        openGroup: string;
+        joinedTitle: string;
+        understood: string;
     };
     groupDetail: {
         backToGroups: string;
@@ -119,8 +135,13 @@ export interface Translations {
         confirmDisableParticipant: string;
         confirmResetParticipant: string;
         createGenericInvite: string;
-        replaceGenericInvite: string;
+        revokeOpenInvites: string;
+        openInviteGroupFull: string;
+        revokeOpenInvitesFailed: string;
         genericInviteHelp: string;
+        confirmReplaceInvite: string;
+        confirmRevokeOpenInvites: string;
+        inviteFailed: string;
         participantClaimed: string;
         participantUnclaimed: string;
         settlementFailed: string;
@@ -152,6 +173,30 @@ export interface Translations {
         saving: string;
         saveButton: string;
         correctionReason: string;
+    };
+    pwa: {
+        title: string;
+        installedTitle: string;
+        installNow: string;
+        installBenefits: string;
+        launchInstalled: string;
+        iosInstall: string;
+        otherInstall: string;
+        installFirst: string;
+        transferExistingIdentity: string;
+        existingIdentityHint: string;
+        inviteHint: string;
+        storageTitle: string;
+        installedContext: string;
+        browserContext: string;
+        storageOpenFailed: string;
+        reload: string;
+        checking: string;
+        persistent: string;
+        bestEffort: string;
+        unavailable: string;
+        requestPersistence: string;
+        backupHint: string;
     };
     settings: {
         title: string;
@@ -257,7 +302,8 @@ const en: Translations = {
     },
     dashboard: {
         title: 'Your Groups',
-        subtitle: 'Manage shared expenses',
+        returnHint: 'You can always find all groups for your current identity at',
+        inviteHint: 'An invitation is only needed the first time you join a group. Afterwards, open the home page or the app icon.',
         joinGroup: 'Join Group',
         newGroup: 'New Group',
         noGroupsTitle: 'No groups yet',
@@ -292,6 +338,21 @@ const en: Translations = {
         invitedAs: 'You were invited as',
         chooseParticipant: 'Choose your participant identity',
         chooseParticipantPlaceholder: 'Select a participant',
+        inviteConsumed: 'This single-use invitation has already been used. If you have already joined, open Fair Money with your original identity or import its backup. Otherwise, ask the sender for a new link.',
+        inviteRevoked: 'The sender revoked or replaced this invitation. Ask for the latest link.',
+        participantUnavailable: 'The participant slot is no longer available for this invitation. If you already joined, use your original identity. Otherwise, ask the creator for a new invitation.',
+        noOpenSlots: 'There are no eligible free participant slots at the moment. Ask the group creator to add your spot or issue a new invitation for a reassigned slot. If you already joined, use your original identity.',
+        deviceRevoked: 'This device was revoked. Import your identity on an authorized device.',
+        joinFailed: 'The group could not be joined right now. Check your connection and load the invitation again.',
+        copyFailed: 'Could not copy the link. Copy the full text manually.',
+        copied: 'Link copied',
+        currentIdentity: 'Current identity',
+        identityHint: 'Already using Fair Money elsewhere? Import the identity from your usual app or browser before joining.',
+        installedAppHint: 'If you use the installed Fair Money app, copy this full link and paste it into Join Group there. Messenger browsers can have separate storage.',
+        alreadyMember: 'You already belong to this group as',
+        openGroup: 'Open group',
+        joinedTitle: 'You are a member of this group!',
+        understood: 'Got it',
     },
     groupDetail: {
         backToGroups: 'Groups',
@@ -335,9 +396,14 @@ const en: Translations = {
         resetParticipant: 'Reassign lost identity',
         confirmDisableParticipant: 'Disable this participant? Existing expenses remain in the history, but the participant cannot be used for new expenses.',
         confirmResetParticipant: 'Reset this claimed participant identity? This does not recover its key. It removes the current identity binding and allows a new person or device to claim the same participant and balances.',
-        createGenericInvite: 'Create open invite',
-        replaceGenericInvite: 'Replace open invite',
-        genericInviteHelp: 'The recipient chooses one currently unclaimed participant.',
+        createGenericInvite: 'Create open group invite',
+        revokeOpenInvites: 'Revoke all open invites',
+        openInviteGroupFull: 'All participant slots are currently claimed. Existing open invitations can be used again for newly added slots until you revoke them.',
+        revokeOpenInvitesFailed: 'Could not revoke all open invitations. Reload the group and try again.',
+        genericInviteHelp: 'Share one open invitation with your group chat. Each new identity can claim one available participant slot. The link stays valid until revoked and also works for newly added slots. Share it with the intended group only.',
+        confirmReplaceInvite: 'Replace this invitation? All earlier links for this participant will stop working.',
+        confirmRevokeOpenInvites: 'Revoke all outstanding open invitations? The shared links will stop authorizing new claims.',
+        inviteFailed: 'Could not create the invitation. Reload the group and try again.',
         participantClaimed: 'Joined',
         participantUnclaimed: 'Not joined',
         settlementFailed: 'Unable to record settlement',
@@ -370,6 +436,30 @@ const en: Translations = {
         saving: 'Saving…',
         saveButton: 'Save changes',
         correctionReason: 'Expense edited',
+    },
+    pwa: {
+        title: 'Install Fair Money — recommended',
+        installedTitle: 'Fair Money is installed',
+        installNow: 'Install now',
+        installBenefits: 'Open Fair Money directly from your Home Screen, even offline. Installation helps keep your identity and groups available locally, especially on iPhone and iPad.',
+        launchInstalled: 'Open Fair Money from its new app icon to access all your groups.',
+        iosInstall: 'On iPhone or iPad, open Fair Money in Safari, choose Share → Add to Home Screen and enable Open as Web App if offered.',
+        otherInstall: 'On Android and desktop, use Install app or Add to Home Screen in your browser menu if available.',
+        installFirst: 'We recommend installing first and then creating or importing your identity in the app.',
+        transferExistingIdentity: 'Before switching to the installed app, save an encrypted identity and group export in Settings → Account Transfer. Import it in the installed app if your groups are missing there.',
+        existingIdentityHint: 'Used Fair Money before? Open your usual app or import your encrypted identity and group export to continue with the same identity.',
+        inviteHint: 'If you install Fair Money now, copy this invitation first and paste it into Join Group in the installed app. If you already use Fair Money, continue with your existing identity.',
+        storageTitle: 'Local storage',
+        installedContext: 'You are using the installed Fair Money web app.',
+        browserContext: 'You are using Fair Money in a browser tab or embedded browser.',
+        storageOpenFailed: 'Fair Money could not open your identity or group storage. Reload the app and check whether your usual browser or installed app can access your identity.',
+        reload: 'Reload app',
+        checking: 'Checking storage protection…',
+        persistent: 'Persistent storage granted by this browser.',
+        bestEffort: 'The browser has not granted persistent storage. It may remove local data to free space.',
+        unavailable: 'This browser could not confirm persistent storage.',
+        requestPersistence: 'Request persistent storage',
+        backupHint: 'Keep an encrypted identity and group export. Removing the app, clearing site data or losing the device can remove your local keys.',
     },
     settings: {
         title: 'Settings',

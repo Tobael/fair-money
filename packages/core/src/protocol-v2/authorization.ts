@@ -1,15 +1,9 @@
-import { validateMembershipAuthorizationV2 } from './membership-authorization.js';
+import { validateMembershipAuthorizationV2, projectSlotsV2, type SlotStateV2 } from './membership-authorization.js';
 import type { SignedOperationV2 } from './schemas.js';
 
 export type ExpenseEditPolicyV2 = 'collaborative' | 'creator-only' | 'expense-author';
 
 export const defaultExpenseEditPolicyV2: ExpenseEditPolicyV2 = 'collaborative';
-
-interface ParticipantAuthorizationState {
-    participantId: string;
-    disabled: boolean;
-    rootPublicKey?: string;
-}
 
 function compareOperations(a: SignedOperationV2, b: SignedOperationV2): number {
     return a.lamportClock - b.lamportClock || a.operationId.localeCompare(b.operationId);
@@ -31,32 +25,6 @@ function ancestorsFor(
     return [...found.values()].sort(compareOperations);
 }
 
-function participantState(causal: readonly SignedOperationV2[]): Map<string, ParticipantAuthorizationState> {
-    const participants = new Map<string, ParticipantAuthorizationState>();
-    for (const operation of causal) {
-        const payload = operation.payload;
-        if (payload.type === 'GroupCreated') {
-            participants.set(payload.creatorParticipantId, {
-                participantId: payload.creatorParticipantId,
-                disabled: false,
-                rootPublicKey: operation.actorPublicKey,
-            });
-        } else if (payload.type === 'ParticipantSlotCreated') {
-            participants.set(payload.participantId, { participantId: payload.participantId, disabled: false });
-        } else if (payload.type === 'ParticipantSlotDisabled') {
-            const participant = participants.get(payload.participantId);
-            if (participant) participant.disabled = true;
-        } else if (payload.type === 'ParticipantSlotReset') {
-            const participant = participants.get(payload.participantId);
-            if (participant) delete participant.rootPublicKey;
-        } else if (payload.type === 'ParticipantSlotClaimed') {
-            const participant = participants.get(payload.participantId);
-            if (participant && !participant.rootPublicKey) participant.rootPublicKey = payload.claimantRootPublicKey;
-        }
-    }
-    return participants;
-}
-
 function activeDeviceOwner(actor: string, causal: readonly SignedOperationV2[]): string | undefined {
     const authorizations = causal.filter(({ payload }) =>
         payload.type === 'DeviceAuthorized' && payload.devicePublicKey === actor);
@@ -73,8 +41,8 @@ function activeDeviceOwner(actor: string, causal: readonly SignedOperationV2[]):
 function activeActorParticipant(
     operation: SignedOperationV2,
     causal: readonly SignedOperationV2[],
-    participants: ReadonlyMap<string, ParticipantAuthorizationState>,
-): ParticipantAuthorizationState {
+    participants: ReadonlyMap<string, SlotStateV2>,
+): SlotStateV2 {
     const owner = activeDeviceOwner(operation.actorPublicKey, causal);
     const participant = [...participants.values()].find((candidate) =>
         !candidate.disabled && candidate.rootPublicKey === owner);
@@ -84,7 +52,7 @@ function activeActorParticipant(
 
 function assertExpenseDataParticipants(
     expense: { amountMinorUnits: number; paidBy: string; splits: Record<string, number> },
-    participants: ReadonlyMap<string, ParticipantAuthorizationState>,
+    participants: ReadonlyMap<string, SlotStateV2>,
 ): void {
     const referenced = new Set([expense.paidBy, ...Object.keys(expense.splits)]);
     for (const participantId of referenced) {
@@ -98,8 +66,8 @@ function assertExpenseDataParticipants(
 function expenseCreatorParticipant(
     expenseId: string,
     causal: readonly SignedOperationV2[],
-    participants: ReadonlyMap<string, ParticipantAuthorizationState>,
-): ParticipantAuthorizationState | undefined {
+    participants: ReadonlyMap<string, SlotStateV2>,
+): SlotStateV2 | undefined {
     const created = causal.find(({ payload }) =>
         payload.type === 'ExpenseCreated' && payload.expenseId === expenseId);
     if (!created) return undefined;
@@ -119,7 +87,7 @@ function assertExpenseAuthorized(
 ): void {
     const payload = operation.payload;
     if (!['ExpenseCreated', 'ExpenseCorrected', 'ExpenseVoided', 'SettlementCreated'].includes(payload.type)) return;
-    const participants = participantState(causal);
+    const participants = projectSlotsV2(causal);
     const actor = activeActorParticipant(operation, causal, participants);
 
     if (payload.type === 'SettlementCreated') {

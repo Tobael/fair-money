@@ -3,9 +3,11 @@ import { v4 as uuidv4 } from 'uuid';
 import { generateRandomBytes, hash, signingSuiteForKey } from '../crypto.js';
 import type { SigningKeyPair } from '../types.js';
 import { validateAuthorizationV2, type ExpenseEditPolicyV2 } from './authorization.js';
-import { createInviteV2, type EncryptedInviteV2 } from './invite.js';
+import { createInviteV2, type EncryptedInviteV2, type InvitePayloadV2 } from './invite.js';
+import { decodeBase64Url } from '../encoding.js';
+import { generateReusableClaimKeyV2, signReusableClaimProofV2 } from './reusable-claim.js';
 import { signOperationV2 } from './operation.js';
-import type { ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
+import type { ClaimCapabilityScopeV2, ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
 
 export interface CommandContextV2 {
     history: readonly unknown[];
@@ -40,7 +42,7 @@ function append(
 export interface IssueClaimCapabilityCommandV2 {
     history: readonly unknown[];
     actor: SigningKeyPair;
-    scope?: 'targeted' | 'any-unclaimed-slot';
+    scope?: ClaimCapabilityScopeV2;
     participantId?: string;
     capabilityId?: string;
     displayExpiresAt?: number;
@@ -123,8 +125,8 @@ export function issueClaimCapabilityCommandV2(
     if ((scope === 'targeted') !== Boolean(command.participantId)) {
         throw new Error('Targeted claim capabilities require exactly one participant ID');
     }
-    const secretBytes = generateRandomBytes(32);
-    const claimSecret = base64UrlEncode(secretBytes);
+    const reusableKey = scope === 'any-unclaimed-slot-reusable' ? generateReusableClaimKeyV2() : undefined;
+    const claimSecret = reusableKey?.claimSecret ?? base64UrlEncode(generateRandomBytes(32));
     const operation = appendCommandV2({
         history: command.history,
         actor: command.actor,
@@ -134,7 +136,8 @@ export function issueClaimCapabilityCommandV2(
             capabilityId: command.capabilityId ?? uuidv4(),
             scope,
             participantId: command.participantId,
-            secretCommitment: hash(secretBytes),
+            secretCommitment: hash(decodeBase64Url(claimSecret)),
+            ...(reusableKey ? { proofPublicKey: reusableKey.proofPublicKey } : {}),
             displayExpiresAt: command.displayExpiresAt,
         },
     });
@@ -233,6 +236,22 @@ export function claimParticipantSlotCommandV2(
     return append(context, {
         type: 'ParticipantSlotClaimed', capabilityId, participantId,
         claimantRootPublicKey: context.actor.publicKey, claimSecret,
+    });
+}
+
+export function claimReusableParticipantSlotCommandV2(
+    context: CommandContextV2,
+    invite: InvitePayloadV2,
+    participantId: string,
+): SignedOperationV2 {
+    const binding = {
+        groupId: invite.groupId, issueOperationId: invite.issueOperationId,
+        capabilityId: invite.capabilityId, participantId, claimantRootPublicKey: context.actor.publicKey,
+    };
+    return append(context, {
+        type: 'ParticipantSlotClaimed', capabilityId: invite.capabilityId, participantId,
+        claimantRootPublicKey: context.actor.publicKey, issueOperationId: invite.issueOperationId,
+        claimProof: signReusableClaimProofV2(binding, invite.claimSecret),
     });
 }
 

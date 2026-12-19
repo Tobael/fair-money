@@ -12,7 +12,7 @@
     "relayGroupCapability": { "$ref": "#/$defs/secret" },
     "groupSecret": { "$ref": "#/$defs/secret" },
     "relayCipherVersion": { "const": 1 },
-    "scope": { "enum": ["targeted", "any-unclaimed-slot"] },
+    "scope": { "enum": ["targeted", "any-unclaimed-slot", "any-unclaimed-slot-reusable"] },
     "participantId": { "$ref": "#/$defs/id" },
     "capabilityId": { "$ref": "#/$defs/id" },
     "claimSecret": { "$ref": "#/$defs/secret" },
@@ -21,7 +21,7 @@
   },
   "allOf": [
     { "if": { "properties": { "scope": { "const": "targeted" } } }, "then": { "required": ["participantId"] } },
-    { "if": { "properties": { "scope": { "const": "any-unclaimed-slot" } } }, "then": { "not": { "required": ["participantId"] } } }
+    { "if": { "properties": { "scope": { "enum": ["any-unclaimed-slot", "any-unclaimed-slot-reusable"] } } }, "then": { "not": { "required": ["participantId"] } } }
   ],
   "$defs": {
     "id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f-]+$" },

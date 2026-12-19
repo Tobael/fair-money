@@ -12,15 +12,15 @@ The web client now has platform adapters, durable local history, protocol-v2 par
 flowchart TD
     Web[Web and protocol v2 foundation] --> Migration[Complete cryptographic migration]
     Migration --> Checks[Deploy and verify web on physical devices]
-    Checks --> Native[Add Tauri hosts]
-    Native --> Release[Release readiness and external review]
+    Checks --> PWA[Verify installed PWA and storage retention]
+    PWA --> Release[Release readiness and external review]
 ```
 
 | Stage | Outcome |
 |---|---|
 | Complete protocol and crypto migration | Authenticated credential rotation, retirement of old signing suites, recipient key distribution, and group-key epochs. See [cryptographic agility](15-cryptographic-agility.md). |
 | Verify the web release | Deploy the invitation and crypto fixes and complete the [physical-device checklist](../manual-web-test-plan.md), including WhatsApp links, offline behavior, transfer, and empty-relay recovery. |
-| Add native hosts | Ship the same React UI through Tauri 2, add OS-backed storage, and route invitations through iOS Universal Links and Android App Links with an HTTPS fallback. |
+| Verify installed PWA | Install the standalone web app on iOS and Android, verify persistent storage and offline launch, and test transferring the identity and complete invite URL across browser contexts. |
 | Prepare for release | Finalize license and governance, operator documentation, platform CI releases, and external cryptographic and protocol review. |
 
 The [implementation plan's migration phases](14-product-rearchitecture-plan.md#11-migration-phases) specify exit criteria for each slice. The complete web client must remain usable at every stage.

@@ -1,7 +1,8 @@
 import {
     validateAuthorizationV2,
 } from './authorization.js';
-import type { ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
+import { claimPredatesResetV2 } from './membership-authorization.js';
+import type { ClaimCapabilityScopeV2, ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
 
 export interface ProjectionOperationV2 {
     operationId: string;
@@ -41,9 +42,10 @@ export interface ParticipantStateV2 {
 
 export interface CapabilityStateV2 {
     capabilityId: string;
-    scope: 'targeted' | 'any-unclaimed-slot';
+    scope: ClaimCapabilityScopeV2;
     participantId?: string;
     secretCommitment: string;
+    proofPublicKey?: string;
     displayExpiresAt?: number;
     status: 'active' | 'consumed' | 'revoked';
 }
@@ -177,6 +179,8 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         },
     };
     const capabilities: Record<string, CapabilityStateV2> = {};
+    const issues = new Map<string, SignedOperationV2>();
+    const resets = new Map<string, SignedOperationV2>();
     const devices: Record<string, DeviceStateV2> = {};
     const settlements: Record<string, SettlementStateV2> = {};
 
@@ -200,12 +204,15 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
                 participant.status = 'unclaimed';
                 delete participant.claimedRootPublicKey;
             }
+            resets.set(payload.participantId, operation);
         } else if (payload.type === 'ClaimCapabilityIssued' && !capabilities[payload.capabilityId]) {
+            issues.set(payload.capabilityId, operation);
             capabilities[payload.capabilityId] = {
                 capabilityId: payload.capabilityId,
                 scope: payload.scope,
                 participantId: payload.participantId,
                 secretCommitment: payload.secretCommitment,
+                ...(payload.proofPublicKey ? { proofPublicKey: payload.proofPublicKey } : {}),
                 displayExpiresAt: payload.displayExpiresAt,
                 status: 'active',
             };
@@ -215,11 +222,18 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         } else if (payload.type === 'ParticipantSlotClaimed') {
             const participant = participants[payload.participantId];
             const capability = capabilities[payload.capabilityId];
-            if (participant?.status === 'unclaimed' && capability?.status === 'active') {
-                participant.status = 'claimed';
-                participant.claimedRootPublicKey = payload.claimantRootPublicKey;
-                capability.status = 'consumed';
-            }
+            if (participant?.status !== 'unclaimed' || capability?.status !== 'active') continue;
+            const reusable = capability.scope === 'any-unclaimed-slot-reusable';
+            if (reusable) {
+                const issue = issues.get(payload.capabilityId)!;
+                const reset = resets.get(payload.participantId);
+                if (payload.issueOperationId !== issue.operationId || (reset && claimPredatesResetV2(issue, reset))
+                    || Object.values(participants).some((candidate) => candidate.status === 'claimed'
+                        && candidate.claimedRootPublicKey === payload.claimantRootPublicKey)) continue;
+            } else if (payload.claimProof !== undefined) continue;
+            participant.status = 'claimed';
+            participant.claimedRootPublicKey = payload.claimantRootPublicKey;
+            if (!reusable) capability.status = 'consumed';
         } else if (payload.type === 'DeviceAuthorized' && !devices[payload.devicePublicKey]) {
             devices[payload.devicePublicKey] = {
                 devicePublicKey: payload.devicePublicKey,

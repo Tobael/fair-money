@@ -50,6 +50,16 @@ describe('protocol v2 encrypted invitations', () => {
         expect(parseInviteV2(invite.url)).toEqual(value);
     });
 
+    it('uses the authenticated format 2 prefix for reusable open invites', () => {
+        const { participantId: _participant, ...generic } = payload;
+        const value = { ...generic, scope: 'any-unclaimed-slot-reusable' as const };
+        const invite = createInviteV2(value, 'https://join.example');
+        expect(invite.token.startsWith('2.')).toBe(true);
+        expect(invite.url.length).toBeLessThan(430);
+        expect(parseInviteV2(invite.url)).toEqual(value);
+        expect(() => parseInviteV2(`1.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
+    });
+
     it('keeps the decryption key and plaintext fields out of the server request path', () => {
         const invite = createInviteV2(payload, 'https://join.example');
         const url = new URL(invite.url);
@@ -72,7 +82,8 @@ describe('protocol v2 encrypted invitations', () => {
         expect(() => parseInviteV2(`${invite.token}#key=${invite.decryptionKey.slice(0, -1)}`)).toThrow('tampered');
         expect(() => parseInviteV2('not a link')).toThrow(InviteParseError);
         expect(() => parseInviteV2(`${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
-        expect(() => parseInviteV2(`2.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
+        expect(() => parseInviteV2(`2.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
+        expect(() => parseInviteV2(`3.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
     });
 
     it('rejects insecure join and relay URLs', () => {

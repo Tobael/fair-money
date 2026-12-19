@@ -57,6 +57,50 @@ describe('identity discovery through the real relay', () => {
         }
     }, 20_000);
 
+    it('allows independent identities to claim different slots using one reusable invite through the encrypted relay', async () => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `reusable-invite-${crypto.randomUUID()}.db`), admissionDifficultyBits: 8, pageSize: 2 });
+        try {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            const address = relay.address();
+            const url = `ws://${address.host === '0.0.0.0' ? '127.0.0.1' : address.host}:${address.port}`;
+            const creator = createRootIdentity('Alice');
+            const bob = createRootIdentity('Bob');
+            const charlie = createRootIdentity('Charlie');
+            const creatorGroups = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const bobGroups = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const charlieGroups = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const { groupId } = await creatorGroups.createGroup({ creator: creator.rootKeyPair, groupName: 'Trip', creatorDisplayName: 'Alice' });
+            const bobId = crypto.randomUUID();
+            const charlieId = crypto.randomUUID();
+            await creatorGroups.createParticipantSlot(groupId, creator.rootKeyPair, 'Bob', bobId);
+            await creatorGroups.createParticipantSlot(groupId, creator.rootKeyPair, 'Charlie', charlieId);
+            const access = createGroupAccessV2(groupId, url);
+            const issued = await creatorGroups.issueInviteForGroup(groupId, {
+                ...access, actor: creator.rootKeyPair, scope: 'any-unclaimed-slot-reusable', joinBaseUrl: 'https://join.example',
+            });
+            const invite = parseInviteV2(issued.invite.url);
+            const receivedAccess = groupAccessFromInviteV2(invite);
+            await synchronizeGroupV2(creatorGroups, access);
+            await Promise.all([synchronizeGroupV2(bobGroups, receivedAccess), synchronizeGroupV2(charlieGroups, receivedAccess)]);
+            await Promise.all([
+                bobGroups.claimInvite(bob.rootKeyPair, issued.invite.url, bobId),
+                charlieGroups.claimInvite(charlie.rootKeyPair, issued.invite.url, charlieId),
+            ]);
+            await Promise.all([synchronizeGroupV2(bobGroups, receivedAccess), synchronizeGroupV2(charlieGroups, receivedAccess)]);
+            const synced = await synchronizeGroupV2(creatorGroups, access);
+            expect(synced.state?.participants[bobId]?.claimedRootPublicKey).toBe(bob.rootKeyPair.publicKey);
+            expect(synced.state?.participants[charlieId]?.claimedRootPublicKey).toBe(charlie.rootKeyPair.publicKey);
+            expect(synced.state?.capabilities[invite.capabilityId]?.status).toBe('active');
+            await creatorGroups.revokeInvite(groupId, creator.rootKeyPair, invite.capabilityId);
+            await synchronizeGroupV2(creatorGroups, access);
+            expect((await synchronizeGroupV2(bobGroups, receivedAccess)).state?.capabilities[invite.capabilityId]?.status).toBe('revoked');
+        } finally {
+            await relay.close();
+            vi.unstubAllGlobals();
+        }
+    }, 20_000);
+
     it('discovers a later group, converges after edits, and propagates revocation using encrypted paginated transport', async () => {
         vi.stubGlobal('WebSocket', WebSocket);
         const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `identity-sync-${crypto.randomUUID()}.db`), admissionDifficultyBits: 8, pageSize: 2 });

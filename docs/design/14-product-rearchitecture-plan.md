@@ -4,7 +4,7 @@
 >
 > Last updated: 2026-12-19
 
-This document tracks the intended architecture, completed migration slices and remaining decisions. The [roadmap](08-roadmap.md) summarizes the sequence. Tauri will host the shared React frontend after the web protocol and platform boundaries stabilize.
+This document tracks the intended architecture, completed migration slices and remaining decisions. The [roadmap](08-roadmap.md) summarizes the sequence. The same React frontend is an installable PWA for iOS, Android, and desktop, with durable local storage and offline launch as priorities.
 
 The application has never been deployed to production. Backward compatibility with v1 code, development storage, APIs, or signed history is explicitly not required. Delete superseded implementations and tests as soon as their v2 replacement is connected; do not add or retain migration shims.
 
@@ -13,66 +13,52 @@ The application has never been deployed to production. Backward compatibility wi
 Fair Money is intended to be an open-source, privacy-first expense and debt tracker with:
 
 - A fully functional web application.
-- Native iOS, Android, and desktop applications built from the same React frontend, preferably with Tauri 2.
+- An installable PWA for iOS, Android, and desktop using the same React frontend.
 - End-to-end encrypted group data.
 - Offline operation and later synchronization.
 - Relay servers that anybody can self-host.
 - Groups whose participants can be created before those people join.
-- Both targeted invitations for a specific participant identity/slot and generic invitations whose recipient chooses a currently unclaimed slot.
+- Both targeted single-use invitations for a specific participant identity/slot and reusable open group invitations whose recipients choose eligible unclaimed slots.
 - A way for the group creator to revoke and reissue a lost invitation for an unclaimed identity.
 - Immutable, auditable editing and voiding of expenses/debts.
 - No social identity-recovery ceremony.
 
-The product must not require a central account service. A canonical static link domain may be used to support iOS Universal Links, but it must not store invite contents or prevent use of a self-hosted relay.
+The product must not require a central account service. A canonical HTTPS invitation domain may be used for shared links, but it must not store invite contents or prevent use of a self-hosted relay.
 
-## 2. Why a native application is needed
+## 2. Installed web application and storage durability
 
-Links opened from Messenger, WhatsApp, and similar applications may run inside an embedded iOS browser. That browser can have storage isolated from Safari and from other embedded browsers. Consequently, a web identity stored in `localStorage` or IndexedDB is not reliably available when an invite is opened.
+Links received in WhatsApp, Telegram, or other messengers may open a browser context with separate IndexedDB and local storage. A Safari identity is therefore not guaranteed to be present in a messenger browser or in the installed app. Users should install Fair Money to their Home Screen, then create or import their identity in that context and use it consistently.
 
-No web framework can make unrelated iOS browser containers share storage. The solution is an installed application with:
+On iOS, a standalone Home Screen web app has a separate storage context and its first-party domain is exempt from WebKit's seven-day tracking-prevention storage removal rule. WebKit can grant persistent storage based on the app's installation and other heuristics. The app requests persistence and exposes the outcome in Settings. Explicit site-data clearing, app removal, or device loss can still remove the keys, so encrypted identity and group exports remain important. See [WebKit's Home Screen exemption](https://webkit.org/blog/11338/), [storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/), and [Apple's installation instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios).
 
-- App-owned persistent identity storage.
-- iOS Universal Links and Android App Links.
-- A normal HTTPS fallback for users without the app.
-
-Tauri does not replace the web application. It packages the existing web frontend and supplies native capabilities.
+The manifest targets standalone display and a stable root start URL. The production build precaches the versioned static application shell and every lazy route bundle with a service worker. It uses a canonical shell entry for invitation navigation and keeps only build assets in Cache Storage. Group history, identity credentials, and relay access remain in IndexedDB. Cache updates wait for existing clients to close before activating; reopening the web app loads the new bundle. The relay continues to synchronize encrypted operations when the app is online.
 
 ```mermaid
 flowchart TD
-    React[Shared React application]
-    React --> Web[Web build]
-    Web --> IndexedDB[IndexedDB ledger storage]
-    Web --> BrowserIdentity[Browser identity storage]
-    React --> Tauri[Tauri build]
-    Tauri --> Mobile[iOS and Android]
-    Tauri --> Desktop[macOS, Windows, and Linux]
-    Tauri --> SQLite[SQLite ledger storage]
-    Tauri --> SecureStore[OS-backed secret storage]
-    Tauri --> DeepLinks[Universal and App Links]
+    React[React application] --> Browser[Browser tab]
+    React --> PWA[Installed PWA]
+    Browser --> BrowserStore[(Browser IndexedDB)]
+    PWA --> AppStore[(App IndexedDB)]
+    Browser --> Shell[Service worker shell cache]
+    PWA --> Shell
+    Browser --> Relay[Selected encrypted relay]
+    PWA --> Relay
 ```
+
+The storage and cache instances are scoped to the browser or installed application context. Installation and automatic retention are subject to platform behavior. Physical iOS installation, offline restart, updates, and persistence over time still require the [manual release checks](../manual-web-test-plan.md).
 
 ## 3. Target repository architecture
 
-The eventual package boundaries should be:
+The package boundaries remain shared across browser and installed web app modes.
 
 ```mermaid
 flowchart LR
-    Protocol[protocol: schemas and authorization]
-    Core[core: projections and commands]
-    WebStorage[storage-web: IndexedDB]
-    TauriStorage[storage-tauri: SQL and secrets]
-    Relay[relay: encrypted transport]
-    UI[web: shared React UI]
-    Native[src-tauri: native host]
-    UI --> Core
-    Core --> Protocol
-    UI --> WebStorage
-    Native --> UI
-    Native --> TauriStorage
-    Core --> Relay
+    UI[web: React UI and PWA] --> Core[core: projection and commands]
+    Core --> Protocol[protocol: schemas and authorization]
+    UI --> WebStorage[IndexedDB and platform adapters]
+    UI --> Shell[Static service worker cache]
+    Core --> Relay[relay: encrypted transport]
 ```
-
-This can be reached incrementally. Do not move files merely to match this tree before interfaces and tests exist.
 
 ### Required platform interfaces
 
@@ -97,31 +83,25 @@ interface LinkReceiver {
 }
 ```
 
-Browser and Tauri implementations must pass the same contract tests.
+Browser storage implementations must pass the existing contract tests, and browser and standalone PWA sessions must produce identical protocol state.
 
-## 4. Invitation and deep-link architecture
+## 4. Invitation and link architecture
 
 Use a normal HTTPS link as the canonical invitation:
 
 `https://join.fairmoney.example/invite/<opaque-or-encrypted-token>`
 
-When the application is installed, the operating system opens that URL in Fair Money. Otherwise it opens the web join page.
+The link opens Fair Money through the web join route. If it opens outside the installed PWA, the recipient can copy the full URL and paste it into Join Group in the installed app. Automatic HTTPS link routing into a PWA varies by platform.
 
 The join-domain server should be static. The token may contain or resolve encrypted metadata including the selected relay URL. It must not require the canonical Fair Money relay.
 
-Protocol v2 issues `https://join.example/invite/1.<ciphertext>#key=<decryption-key>`. The path contains AES-256-GCM encrypted CBOR and the fragment contains its random key. URL fragments are not sent in HTTP requests, so the static join host cannot decrypt the relay URL, group secret, participant slot, or claim capability. Applications must preserve the complete URL, including its fragment. Previously issued unversioned encrypted JSON URLs remain readable.
+Protocol v2 issues `https://join.example/invite/1.<ciphertext>#key=<decryption-key>` for single-use invitations and `https://join.example/invite/2.<ciphertext>#key=<decryption-key>` for reusable open group invitations. The path contains AES-256-GCM encrypted CBOR and the fragment contains its random key. URL fragments are not sent in HTTP requests, so the static join host cannot decrypt the relay URL, group secret, participant slot, or claim capability. Applications must preserve the complete URL, including its fragment. Previously issued unversioned encrypted JSON URLs remain readable.
 
-An invite carries an opaque group capability, relay URL, claim capability, expiration, and authentication data. A targeted invite also carries its fixed participant-slot ID. A generic invite carries no fixed slot; after loading current group history, the recipient chooses one still-unclaimed slot and binds the single-use capability to that choice in the signed claim operation.
+An invite carries an opaque group capability, relay URL, claim capability, expiration, and authentication data. A targeted invite also carries its fixed participant-slot ID. An open group invite carries no fixed slot; after loading current group history, each new root identity chooses one eligible unclaimed slot. The signed claim includes a proof bound to that identity and slot. The reusable signing seed stays in the encrypted link.
 
-The landing page must offer:
+The join and onboarding pages explain isolated storage and how to continue with the intended identity. The recipient can copy the full link, continue locally or import an encrypted identity backup. The installation instructions direct iOS users to Safari and Add to Home Screen.
 
-- Open in Fair Money.
-- Install the native application.
-- Copy the invitation code.
-- Continue in the web application.
-- A warning that an embedded browser may have an isolated identity.
-
-A custom scheme such as `fairmoney://invite/...` may be a secondary fallback, not the primary link. HTTPS Universal Links/App Links are domain-verified and provide the correct no-app fallback.
+Before showing available participant slots, the client validates the signed invitation issue, checks consumption, revocation and eligible participant slots, and reports missing history separately. An identity that already owns a claimed participant can reopen the group and finish incomplete device authorization without another claim. New open links are independent reusable capabilities. All outstanding open links can be explicitly revoked by the creator even when the group is full.
 
 ## 5. Participant-slot membership model
 
@@ -143,12 +123,12 @@ Expenses reference `participantId`, never a root public key. This allows the cre
 
 1. The creator creates an unclaimed participant slot.
 2. The creator issues a single-use claim capability for that slot, with optional advisory expiry metadata.
-3. The recipient opens the invite in the native or web client.
+3. The recipient opens the invite in the web client or installed PWA.
 4. The recipient sees the identity/slot the invite targets.
 5. The recipient confirms the choice and binds their locally generated root public key to the slot.
 6. The claim capability becomes consumed and cannot be replayed.
 
-For a generic invite, the creator issues a capability with `any-unclaimed-slot` scope. After loading and validating group history, the recipient chooses one currently unclaimed participant slot. The signed claim names that slot. The first valid claim consumes the capability regardless of which slot was selected, and concurrent claims resolve deterministically.
+For a new open group invite, the creator issues an `any-unclaimed-slot-reusable` capability with a dedicated ML-DSA-65 public key. Each new identity selects an eligible unclaimed slot and signs a bound proof with the seed in the invitation. The link authorizes further claims until revoked. Distinct slots and identities converge under concurrent claims; a root cannot take multiple active places with a reusable invite. Later-created slots are eligible, while explicitly reset slots require a fresh capability. Earlier `any-unclaimed-slot` invitations keep their single-use semantics.
 
 The creator must never generate or retain another participant's private key.
 
@@ -210,10 +190,10 @@ The active protocol-v2 runtime now provides:
 
 Current validation baseline:
 
-- 86 core tests pass, including protocol vectors, legacy compatibility, compact invites, mixed signing suites and overlapping relay admission challenges.
-- 30 relay tests pass, including targeted and generic claims, encrypted identity discovery, admission, pagination, edit and revocation integration.
-- 50 web tests pass, including offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery and device-wide revocation.
-- The Node.js 24 web and relay containers built and passed a local health check. An isolated Chromium smoke test created a new identity from a compact invitation, preserved its fragment through onboarding, claimed a group created with an Ed25519 root, and converged through the relay. The physical-device checklist remains pending.
+- 95 core tests pass, including protocol vectors, legacy compatibility, compact invites, mixed signing suites, overlapping relay admission challenges, reusable capability authentication and concurrent claims.
+- 31 relay tests pass, including targeted, historical generic and concurrent reusable claims, encrypted identity discovery, admission, pagination, edit and revocation integration.
+- 72 web tests cover reusable invitation preview and completion, offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery, device-wide revocation, storage persistence decisions, static offline caching, and invitation preflight and retry.
+- The previous Node.js 24 web and relay containers built and passed a local health check. An isolated Chromium smoke test created a new identity from a compact invitation, preserved its fragment through onboarding, claimed a group created with an Ed25519 root, and converged through the relay. The PWA production build was also tested in a separate Chromium profile: an identity and group survived a full offline browser restart, lazy settings and invitation routes loaded, and the cache contained only static files. The physical-device checklist remains pending.
 - Full workspace lint passes.
 - Full production build passes.
 - `better-sqlite3` is upgraded to 12.11.1 for Node 26 compatibility.
@@ -267,13 +247,13 @@ Future changes must preserve these invariants:
 
 1. Relay operators cannot read group contents.
 2. Private identity keys never appear in invite links or relay data.
-3. A participant claim capability is scoped to one group and one successful claim. A targeted capability fixes the slot; a generic capability lets its bearer choose an unclaimed slot.
-4. Claims after a causally known revocation or consumption are invalid. Concurrent claims resolve deterministically. Wall-clock expiry is advisory because offline peers have no trusted deterministic clock.
+3. A participant claim capability is scoped to one group. Targeted and historical generic capabilities are single-use; a reusable open group capability permits one eligible active slot per new claimant root until revoked.
+4. Claims after a causally known revocation or single-use consumption are invalid. Concurrent claims resolve deterministically. Wall-clock expiry is advisory because offline peers have no trusted deterministic clock.
 5. Reissuing an invite does not change historical participant IDs or balances.
 6. All network data is schema-validated before domain processing.
 7. All operations are authenticated and authorization is deterministic.
 8. A malicious relay can delay or omit operations but cannot forge valid ones.
-9. Web and native clients derive identical state from the same valid operation set.
+9. Browser and standalone web clients derive identical state from the same valid operation set.
 10. Secrets are never written to normal logs.
 
 ## 11. Migration phases
@@ -298,7 +278,7 @@ Exit criterion: clean CI and a reproducible baseline before protocol migration.
 - [x] Add an IndexedDB adapter contract test covering entries, ordering, state, identities, isolation, and deletion.
 - [x] Move active identity persistence from `localStorage` to the identity storage interface; the temporary legacy-identity migration was subsequently deleted.
 - [x] Replace the combined v1 ledger/identity IndexedDB adapter with a dedicated identity-only store and contract test.
-- Add parity/contract tests for future Tauri storage implementations.
+- [x] Request persistent browser storage and expose the outcome; add tests for granted, denied and unsupported storage persistence.
 - [x] Extract invitation reception behind `LinkReceiver` and support canonical `/invite/<token>` web routes.
 - [x] Preserve the invitation fragment key when returning from identity creation or import to the web join route; cover the redirect and link extraction with regression tests. On 2026-12-19, the earlier deployed onboarding bundle still omitted the fragment. The fix is included in the stability-testing candidate; physical iOS browser verification remains pending.
 - [x] Distinguish a missing invitation fragment key from an unverifiable encrypted invitation, offer full-link paste instructions, and test targeted and generic encrypted invites through the web onboarding redirect.
@@ -343,7 +323,7 @@ Exit criterion: two independent implementations could produce identical hashes a
 - [x] Add one validated command that atomically returns the signed capability issue and its matching encrypted invite URL.
 - [x] Implement creator-defined participant slots.
 - [x] Implement targeted, revocable, single-use invitation links.
-- [x] Implement generic, revocable, single-use invitation capabilities and creator-side links that let the recipient choose one currently unclaimed participant slot.
+- [x] Preserve the original generic single-use format and add reusable, revocable open group links with a bound ML-DSA-65 proof and an independently authenticated compact invitation format 2.
 - [x] Connect targeted confirmation, generic-invite slot selection, signed claiming, device authorization, and missing-history handling to the active join UI.
 - [x] Connect v2 expense creation, participant-ID splits, immutable corrections, voids, projection, balances, and relay republication to the active web UI.
 - [x] Delete the legacy ledger construction and correction fallback from the active expense editor; it now accepts only protocol-v2 groups and uses localized save states.
@@ -389,27 +369,20 @@ Exit criterion: complete local group lifecycle and property tests pass without n
 
 Exit criterion: web clients on separate devices can use either the project relay or a clean self-hosted relay and converge deterministically.
 
-### Phase F — Add Tauri without removing web
+### Phase F — Installable PWA and physical-device verification
 
-Before beginning this phase, deploy the v2 web application and complete [the manual web release test plan](../manual-web-test-plan.md) on separate browser profiles and physical devices.
-
-- [x] Prepare the pre-Tauri web deployment: external relay build configuration, standalone web image, v2 container health check, gated deployment workflow, release builds, and manual test checklist.
+- [x] Prepare the web deployment: external relay build configuration, standalone web image, v2 container health check, gated deployment workflow, release builds, and manual test checklist.
 - [x] Establish shadcn/ui and Tailwind CSS as the shared component foundation; migrate pages incrementally while keeping the web build deployable.
-- [x] Split web routes and identity-transfer utilities into on-demand production chunks so secondary workflows do not inflate the initial application bundle.
-- [x] Remove the unsafe full identity package QR and its oversized scanner dependency; retain password-encrypted file transfer until compact relay-mediated pairing exists.
-- Deploy the reviewed commit to the test environment and record the physical-device results.
+- [x] Split web routes and identity-transfer utilities into on-demand production chunks.
+- [x] Remove the full identity package QR and retain password-encrypted file transfer until compact relay-mediated pairing exists.
+- [x] Add an installable standalone manifest, app icons and a versioned production service worker cache for offline launch, including lazy routes. Keep service worker and shell HTTP responses revalidatable.
+- [x] Request persistent storage, expose the browser's decision, and explain installation, identity import and storage isolation. Promote installation during onboarding, after joining, on the dashboard and in Settings. Present the main URL for subsequent visits and invoke the browser installation dialog where available.
+- [x] Diagnose consumed, revoked and unavailable invitations before claim confirmation. Permit an existing member to reopen a group and finish device authorization; support reusable open invites and explicit revocation even after the group is full.
+- Deploy the reviewed commit to the test environment and record the [physical-device results](../manual-web-test-results.md).
+- Test installation, cold and warm starts, offline reload and updates, long-idle storage retention, and embedded messenger browsers on physical devices.
+- Add a compact, single-use, end-to-end encrypted relay pairing flow for device-transfer QR codes with only a locator and decryption key in the QR.
 
-- Initialize Tauri 2 around the existing Vite/React build.
-- Add iOS, Android, and desktop targets incrementally.
-- Implement SQLite and native secure identity storage adapters.
-- Add Tauri deep-link reception.
-- Add a compact, single-use, end-to-end encrypted relay pairing flow for device-transfer QR codes; the QR must contain only a locator and decryption key, never the identity package itself.
-- Configure iOS Universal Links with an AASA file.
-- Configure Android App Links with `assetlinks.json`.
-- Add the static web landing/fallback experience.
-- Test cold start, warm start, installed/uninstalled app, and embedded messenger browsers on physical devices.
-
-Exit criterion: the same invite opens the installed app with its existing identity or the full web application when the app is absent.
+Exit criterion: browser and installed PWA sessions preserve identities and retained groups through normal restarts and offline launches. Full invitations work without installation and when pasted into the installed app. Record persistence results on physical iOS and Android devices.
 
 ### Phase G — Open-source and release readiness
 
@@ -424,13 +397,15 @@ Exit criterion: the same invite opens the installed app with its existing identi
 
 Every major flow should cover:
 
-| Scenario | Web | Tauri iOS | Tauri Android | Desktop |
+| Scenario | Browser | iOS PWA | Android PWA | Desktop PWA |
 |---|---:|---:|---:|---:|
 | Create identity and reload | Yes | Yes | Yes | Yes |
 | Create group with unclaimed slots | Yes | Yes | Yes | Yes |
 | Open invite without installed app | Yes | N/A | N/A | Yes |
-| Universal/App Link cold start | N/A | Yes | Yes | Yes |
-| Link while app is running | N/A | Yes | Yes | Yes |
+| Cold offline launch and local data reload | Yes | Yes | Yes | Yes |
+| Paste full invitation into installed app | Yes | Yes | Yes | Yes |
+| Persistence after prolonged non-use | Yes | Yes | Yes | Yes |
+| Receive invite while app is running | Yes | Yes | Yes | Yes |
 | Embedded messenger browser fallback | Yes | Yes | Yes | N/A |
 | Claim targeted slot once | Yes | Yes | Yes | Yes |
 | Choose and claim an unclaimed slot from a generic invite | Yes | Yes | Yes | Yes |
@@ -458,9 +433,9 @@ Do not silently decide these:
 1. Read this document before changing platform or protocol code.
 2. Inspect `git status` and preserve unrelated changes in the worktree.
 3. Run core tests and the full build to confirm the recorded baseline.
-4. Continue from the remaining cryptographic migration and physical web release checks before introducing native hosts.
+4. Continue the cryptographic migration and physical-device checks of web and installed PWA behavior.
 5. Keep the development web build green and preserve the specified protocol-v2 compatibility boundary.
-6. Avoid a big-bang Tauri or Rust rewrite.
+6. Avoid a big-bang Rust or protocol rewrite.
 7. Record protocol decisions as design documents/ADRs and update this status section after each completed vertical slice.
 
 ## Proxy integration security (2026-11-25)

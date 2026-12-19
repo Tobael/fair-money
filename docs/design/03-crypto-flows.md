@@ -1,6 +1,6 @@
 # Cryptographic flows
 
-To synchronize a shared expense securely, the client authenticates its author and protects its contents while they pass through the relay. The signing key proves the origin of the operation, the group encryption key protects its contents, and the invitation's claim secret grants permission to claim one slot. These keys have distinct purposes.
+To synchronize a shared expense securely, the client authenticates its author and protects its contents while they pass through the relay. The signing key proves the origin of the operation, the group encryption key protects its contents, and the invitation capability grants permission to claim an eligible participant slot, once for targeted invitations or by multiple roots for reusable open links. These keys have distinct purposes.
 
 ## Primitives
 
@@ -30,7 +30,7 @@ sequenceDiagram
     Client->>SecureStore: Store private material
 ```
 
-The web adapter persists keys in browser storage. Planned Tauri hosts will use OS-backed secret storage.
+Keys are persisted in the browser or installed PWA’s IndexedDB store. The client requests persistent storage and supports encrypted identity backup.
 
 ## Operation signing
 
@@ -41,7 +41,7 @@ The web adapter persists keys in browser storage. Planned Tauri hosts will use O
 5. Sign the canonical operation with the authorized ML-DSA-65 device key and the domain prefix. Historical Ed25519 credentials sign the existing domain-prefixed operation ID.
 6. Persist before attempting network publication.
 
-## Targeted participant claim
+## Participant claims
 
 ```mermaid
 sequenceDiagram
@@ -50,21 +50,22 @@ sequenceDiagram
     participant RecipientClient
     participant Relay
     Creator->>CreatorClient: Issue targeted or generic invite
-    CreatorClient->>CreatorClient: Generate capability secret and commitment
+    CreatorClient->>CreatorClient: Generate scoped capability material
     CreatorClient->>Relay: Publish encrypted issue operation
     CreatorClient-->>RecipientClient: Share HTTPS invite with secret
     RecipientClient->>RecipientClient: Generate or load identity
     RecipientClient->>RecipientClient: Verify scope and select allowed slot
-    RecipientClient->>Relay: Publish signed claim proof
+    RecipientClient->>RecipientClient: Sign claim and reusable proof if required
+    RecipientClient->>Relay: Publish encrypted signed claim
 ```
 
-The private capability secret is not written to relay-readable metadata. Reissuance revokes old active capabilities before issuing another.
+Single-use claims reveal their secret only inside encrypted group history. Reusable claims use a dedicated ML-DSA-65 public verification key and a bound signature proof, with the signing seed retained in the encrypted invitation. The creator can revoke reusable links without disturbing accepted participant bindings. Replacing a targeted invitation revokes its outstanding predecessor.
 
 ## Relay encryption
 
 Each operation is encrypted with a group key and a fresh random nonce. New relay namespaces bind the envelope version, group UUID and record ID as authenticated context. Existing access records retain the original cipher format so earlier relay ciphertext and local state remain usable.
 
-Each group receives independent random `groupSecret` and `relayGroupCapability` values. Platform storage persists them separately from the signed operation set. They must never be derived from the public group ID. Browser storage provides persistence but weaker isolation; a future Tauri adapter places this material behind native secure storage.
+Each group receives independent random `groupSecret` and `relayGroupCapability` values. Platform storage persists them separately from the signed operation set. They must never be derived from the public group ID. Persistent storage reduces automatic eviction when granted, while the browser context remains the security boundary.
 
 ## No social recovery
 

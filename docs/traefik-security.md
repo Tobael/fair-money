@@ -8,8 +8,8 @@ peer, rate-limits requests using `CF-Connecting-IP`, and applies the shared
 security headers. The websecure entry point applies the global noindex header.
 
 The separate relay hostname uses the Cloudflare-verified `public-api`
-middleware and protocol limits. Native clients, WebSockets, and app-link
-association files remain accessible without an interactive challenge.
+middleware and protocol limits. WebSocket connections, installation metadata, the service worker and
+invitation routes remain accessible without an interactive challenge.
 
 ## Invitation fragment handling
 

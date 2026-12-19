@@ -7,7 +7,7 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 Fair Money has no version tags in its Git history. This changelog groups the pre-release development commits into dated milestones, using commit diffs and source history where the commit messages were ambiguous. Dates identify development changes rather than formal releases.
 
-## December 19, 2026 — Invitation reliability, cryptographic agility and documentation
+## December 19, 2026 — Invitation reliability, installable web app and cryptographic agility
 
 This milestone is a candidate for stability testing. Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
 
@@ -17,10 +17,13 @@ This milestone is a candidate for stability testing. Physical messenger and brow
 - A device signing-key upgrade that atomically authorizes the successor device, revokes the existing device, and preserves the root identity and local group history.
 - Versioned AES-256-GCM relay envelopes for newly created namespaces, binding the group ID and operation ID as authenticated data.
 - Deterministic interoperability fixtures for compact invitations, the versioned relay envelope, and ML-DSA operations.
+- Installable PWA with standalone display, app icons and static versioned offline cache. Storage persistence requests and status are available in Settings, along with installation and identity backup guidance. New arrivals see the main URL after joining and on the dashboard. The onboarding and installation prompts recommend installing the app and support the browser installation dialog where available.
 - Docusaurus documentation portal with a guided user journey, architecture walkthrough, local search, Mermaid diagrams, and this reconstructed changelog.
 
 ### Changed
 
+- The product targets browser and installed PWA contexts, with Home Screen installation as the iOS distribution path.
+- Open group invitations can be shared in a chat and authorize multiple distinct identities to claim eligible places. New reusable links use authenticated compact format 2 and a bound ML-DSA-65 capability proof without publishing the reusable signing seed. The creator can revoke open links even when all places are occupied. Earlier single-use invitations retain their signed meaning.
 - New invitations use compact CBOR encrypted with AES-256-GCM. Representative targeted and generic links measure 417 and 395 characters, compared with 805 and 745 characters using the previous format. Previously issued protocol-v2 JSON links remain readable.
 - Settings report the active identity and device signing algorithms. New device enrollments can use ML-DSA-65 under an existing Ed25519 root.
 - The Fair Money web route was switched to direct, rate-limited Traefik routing with the Cloudflare peer check retained. Its dedicated Anubis container was removed on December 19.
@@ -30,7 +33,8 @@ This milestone is a candidate for stability testing. Physical messenger and brow
 ### Fixed
 
 - The invitation fragment is preserved when a new user completes onboarding or imports an identity. A missing decryption key now has its own localized error, with instructions to paste the original complete link.
-- The join field disables capitalization, autocorrection, and spell-checking for invite references.
+- The join field disables capitalization, autocorrection, and spell-checking for invite references. It shows the full URL and identifies the current local identity.
+- Revoked, consumed, unavailable-slot and missing-history invitations are diagnosed before confirmation and localized. Reopening an invitation with an existing group identity resumes device authorization if needed instead of consuming it again.
 - Overlapping relay namespace admission challenges are coalesced so duplicate history responses cannot interfere with the publication read barrier.
 
 Root credential rotation, ML-KEM key distribution, and group-key epochs remain planned. See [Cryptographic agility](design/15-cryptographic-agility.md).
@@ -92,7 +96,7 @@ Root credential rotation, ML-KEM key distribution, and group-key epochs remain p
 - A concurrent operation graph with signed, content-addressed operations, deterministic validation and projection, along with canonical encoding and conflict test vectors.
 - Stable participant slots, including unclaimed participants, targeted and generic single-use invitations, signed claims and revocation.
 - Immutable expense corrections and voids, multi-currency balances, settlement operations, and participant administration.
-- Durable IndexedDB operation-set storage and separate group-access material. Browser and native platform boundaries support the planned shared Tauri client architecture.
+- Durable IndexedDB operation-set storage and separate group-access material. Browser platform boundaries support the shared web client architecture.
 - Independently self-hostable relays with opaque namespace capabilities, operation-ID deduplication, cursor pagination, and encrypted set exchange.
 
 ### Removed and fixed

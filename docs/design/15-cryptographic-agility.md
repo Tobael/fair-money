@@ -1,5 +1,7 @@
 # Cryptographic agility and key migration
 
+As signing algorithms evolve, existing members still need to verify their accepted group history and retain their participant slots, expenses, and balances. The cryptographic migration extends the protocol with versioned signing and encryption formats. The [changelog](../changelog.md) identifies which changes are awaiting deployment, and the remaining migration steps are described below.
+
 ## Current implementation
 
 The protocol retains its participant-slot model and signed operation graph. New identities and their new devices use ML-DSA-65 (FIPS 204) through the pinned Noble implementation. The operation includes an authenticated signing-suite field for ML-DSA; Ed25519 operations retain their original canonical bytes and signature verification. The identity directory uses version 2 for ML-DSA records and retains version 1 for Ed25519. The same projection and authorization rules apply to both schemes.

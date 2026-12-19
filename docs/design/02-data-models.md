@@ -1,6 +1,6 @@
 # Protocol-v2 data models
 
-These are the current protocol-v2 models. The pre-release v1 implementation has been superseded. The normative schema and interoperability fixtures are in the [protocol specification](../protocol/v2/README.md).
+Consider the trip expense from the [user guide](../flows/03-adding-expense.md). The payer and other participants have stable IDs, the amount uses integer minor units, and the expense becomes a signed operation. These models let independently stored histories converge while preserving the relationships between participants, expenses, and corrections. The normative schema and interoperability fixtures are in the [protocol specification](../protocol/v2/README.md).
 
 Protocol-v2 persistence stores only validated signed operations. `GroupServiceV2` validates a complete local/remote operation union before persistence and derives `GroupStateV2` on demand; projected group state is not an authoritative stored record.
 
@@ -94,4 +94,4 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 
 Group state is a projection and is never synchronized as authority. Cached projections may be discarded and rebuilt from validated operations.
 
-The TypeScript v2 implementation exposes a complete derived state containing group metadata, participant slots, claim capabilities, devices, effective expenses, settlements, per-currency balances, and the current DAG frontier. Resetting a slot invalidates capabilities issued before that reset; revoked device keys cannot be enrolled again.
+The TypeScript v2 implementation exposes a complete derived state containing group metadata, participant slots, claim capabilities, devices, effective expenses, settlements, per-currency balances, and the current DAG frontier. Resetting a slot invalidates capabilities issued before that reset; revoked device keys cannot be enrolled again. The [cryptographic flows](03-crypto-flows.md) protect the operations that produce this state.

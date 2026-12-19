@@ -1,27 +1,26 @@
 # Implementation roadmap
 
-The detailed checklist and current status live in [the re-architecture plan](14-product-rearchitecture-plan.md). This document summarizes sequencing.
+Fair Money's development follows a sequence that preserves a complete web application throughout. The [changelog](../changelog.md) records completed development milestones, and the [implementation plan](14-product-rearchitecture-plan.md) contains the detailed checklist and unresolved design decisions.
+
+## Foundation implemented
+
+The web client now has platform adapters, durable local history, protocol-v2 participant slots and claims, immutable expense corrections, deterministic projection, and a self-hostable encrypted relay. Tests cover offline concurrency, invitation handling, relay recovery, and device transfer. The latest invitation and cryptographic changes are implemented locally and await integration and deployment.
+
+## What comes next
 
 ```mermaid
-flowchart LR
-    A[Stabilize baseline] --> B[Platform adapters]
-    B --> C[Specify protocol v2]
-    C --> D[Implement local protocol]
-    D --> E[Harden relay sync]
-    E --> Security[Crypto migration and web release checks]
-    Security --> F[Add Tauri hosts]
-    F --> G[Open-source release]
+flowchart TD
+    Web[Web and protocol v2 foundation] --> Migration[Complete cryptographic migration]
+    Migration --> Checks[Deploy and verify web on physical devices]
+    Checks --> Native[Add Tauri hosts]
+    Native --> Release[Release readiness and external review]
 ```
 
-| Phase | Outcome |
+| Stage | Outcome |
 |---|---|
-| A | Tests, lint, build, documentation, ingress validation, and logging baseline are clean |
-| B | Web uses durable IndexedDB and platform-neutral storage/link interfaces |
-| C | Canonical protocol-v2 schemas, authorization rules, operation DAG, and vectors are approved |
-| D | Participant slots, targeted and generic claims, corrections, and deterministic projections work locally |
-| E | Self-hosted relays exchange authenticated opaque operations and concurrent clients converge |
-| Before F | Complete the remaining cryptographic migration and physical web release checks |
-| F | Same React app ships through Tauri with secure storage and Universal/App Links |
-| G | License, governance, operator documentation, CI releases, and external security review are ready |
+| Complete protocol and crypto migration | Authenticated credential rotation, retirement of old signing suites, recipient key distribution, and group-key epochs. See [cryptographic agility](15-cryptographic-agility.md). |
+| Verify the web release | Deploy the invitation and crypto fixes and complete the [physical-device checklist](../manual-web-test-plan.md), including WhatsApp links, offline behavior, transfer, and empty-relay recovery. |
+| Add native hosts | Ship the same React UI through Tauri 2, add OS-backed storage, and route invitations through iOS Universal Links and Android App Links with an HTTPS fallback. |
+| Prepare for release | Finalize license and governance, operator documentation, platform CI releases, and external cryptographic and protocol review. |
 
-The web client must remain usable at every phase. Tauri and Rust are not prerequisites for correcting the protocol.
+The [implementation plan's migration phases](14-product-rearchitecture-plan.md#11-migration-phases) specify exit criteria for each slice. The complete web client must remain usable at every stage.

@@ -1,4 +1,17 @@
-# Multi-device identity
+# Use multiple devices
+
+If you started the trip on your phone, you can continue with the same identity and groups on another browser or device. Your participant slot and existing balances follow the identity.
+
+## Transfer your identity and groups
+
+1. On the device that has your groups, open **Settings** and select **Export identity and groups**.
+2. Set a password and save the encrypted identity file. Transfer it securely to your other device.
+3. On the receiving device, choose the identity import option during onboarding or in **Settings**. Select the file and enter its password.
+4. Open your groups. The receiving device creates its own device key and can use the transferred history offline. Later group updates and newly joined groups synchronize when both the directory and group relays are reachable.
+
+Import replaces the receiving browser's existing identity and local groups. Keep the encrypted file and its password somewhere you can access if your device is lost. For an older access-only export, use the [specialized recovery instructions](../identity-export-recovery.md).
+
+## How device identity works
 
 One person may authorize multiple device keys under one root identity. Participant slots bind to the root identity, while ordinary operations are signed by authorized devices.
 

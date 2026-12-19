@@ -1,5 +1,7 @@
 # Cryptographic flows
 
+To synchronize a shared expense securely, the client authenticates its author and protects its contents while they pass through the relay. The signing key proves the origin of the operation, the group encryption key protects its contents, and the invitation's claim secret grants permission to claim one slot. These keys have distinct purposes.
+
 ## Primitives
 
 | Purpose | Primitive |
@@ -11,6 +13,8 @@
 | Group-key derivation | HKDF-SHA-256 |
 | Randomness | Platform cryptographic random source |
 | Invitation encoding | Versioned CBOR (RFC 8949), AES-256-GCM |
+
+ML-DSA-65 and compact invitations are part of the unreleased cryptographic changes described in the [changelog](../changelog.md). The [migration design](15-cryptographic-agility.md) explains how earlier signing and envelope formats remain readable.
 
 Canonical encoding must be versioned and covered by cross-platform test vectors. JSON property order must not implicitly define signed bytes.
 
@@ -26,7 +30,7 @@ sequenceDiagram
     Client->>SecureStore: Store private material
 ```
 
-The web adapter uses the strongest browser storage available but must explain its weaker isolation. Tauri uses OS-backed secret storage.
+The web adapter persists keys in browser storage. Planned Tauri hosts will use OS-backed secret storage.
 
 ## Operation signing
 

@@ -1,4 +1,17 @@
-# Synchronization flow
+# Work offline and sync
+
+After the group history has reached your device, you can continue recording expenses when connectivity drops, for example while traveling. Changes are saved locally. When connections return, Fair Money exchanges the retained history with other members through the relay.
+
+## What to do when a connection fails
+
+| Situation | What to do |
+|---|---|
+| You're offline or the relay is unavailable | Continue using groups whose history is stored on your device. Fair Money retries the updates when connectivity returns. |
+| Another device has yet to show an expense | Bring both devices online and allow synchronization to finish. |
+| A group is waiting for history | Ask a member who has the missing history to come online. Fair Money can then retrieve it. |
+| The relay has lost its copy or been replaced | A connected member with a sufficiently complete local history can republish the encrypted operations. |
+
+## What happens internally
 
 ```mermaid
 sequenceDiagram
@@ -14,7 +27,7 @@ sequenceDiagram
     B->>B: Merge operation set and rebuild projection
 ```
 
-Clients exchange operation sets rather than a supposedly linear chain. Concurrent branches are normal. Relay delivery order is not trusted and duplicate publication is harmless.
+Clients exchange operation sets. Concurrent branches are normal. Relay delivery order is untrusted and duplicate publication is harmless. See the [synchronization protocol](../design/05-sync-protocol.md) for the full exchange and convergence rules.
 
 ## Failure behavior
 

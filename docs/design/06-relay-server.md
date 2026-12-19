@@ -1,6 +1,6 @@
 # Relay server
 
-The relay is a self-hostable encrypted rendezvous cache and real-time notification service. It is neither a group authority nor required durable group storage.
+When group members reconnect at different times, the relay stores encrypted operations temporarily so each device can retrieve the other members' updates. The relay is a self-hostable rendezvous cache and real-time notification service. Clients retain durable group history and determine operation authority locally.
 
 ## Responsibilities
 

@@ -1,39 +1,40 @@
 ---
 slug: /
 title: Fair Money documentation
-sidebar_label: Overview
-description: Learn how to use, self-host, and develop Fair Money, the offline-first expense tracker.
+sidebar_label: Start here
+description: Learn how to share expenses with Fair Money, understand its design, and operate or develop it.
 ---
 
 # Fair Money documentation
 
-Fair Money is a privacy-first expense tracker for groups and shared trips. Members can record expenses, correct entries, settle balances, and synchronize their groups across devices. Group data is encrypted on the client and changes form a signed, tamper-evident operation history.
+Fair Money helps groups track shared expenses, split costs, and settle balances, even when some members are offline. Each member keeps a local, signed, tamper-evident operation history. Clients encrypt updates before sending them through a self-hostable relay.
 
-The web application is the complete client today. Native iOS, Android, and desktop hosts built with Tauri 2 are planned. Fair Money is pre-release and the cryptographic protocol still requires external review.
+[Open Fair Money](https://money.betz.coffee) · [What's new](changelog.md)
 
-## Start here
+## Follow a shared trip
 
-| If you want to… | Read |
-|---|---|
-| Create a group and share an invitation | [Group creation](flows/01-group-creation.md) and [Joining a group](flows/02-invitation-join.md) |
-| Understand expenses and balances | [Adding and editing expenses](flows/03-adding-expense.md) and [Synchronization](flows/04-synchronization.md) |
-| Use your identity on another device | [Multi-device identity](design/11-multi-device-sync.md) |
-| Run your own relay | [Self-hosting a relay](relay-self-hosting.md) |
-| Understand the protocol | [Architecture](design/01-architecture.md) and [Protocol v2 specification](protocol/v2/README.md) |
-| Evaluate security and privacy | [Threat model](design/07-threat-model.md) and [Cryptographic agility](design/15-cryptographic-agility.md) |
-| Contribute to development | [Development](development.md) and [Re-architecture plan](design/14-product-rearchitecture-plan.md) |
-| See what has changed | [Changelog](changelog.md) |
+Imagine planning a weekend trip with two friends. You create a group, add both friends, and record the accommodation payment. One friend joins immediately via an invitation; the other joins later and sees their existing share. While traveling, each of you can record expenses offline. When your devices reconnect, the group history and balances converge. At the end, record the payments that settle each balance.
 
-## Architecture at a glance
+Follow this journey through the guides in order.
 
-```mermaid
-flowchart LR
-    A[Member device A] -->|Encrypted operations| R[Self-hostable relay]
-    B[Member device B] -->|Encrypted operations| R
-    A --> LA[(Local history)]
-    B --> LB[(Local history)]
-```
+1. [Create a group](flows/01-group-creation.md) — create your identity, choose a group name, and add participants.
+2. [Invite and join](flows/02-invitation-join.md) — share a single-use invitation and claim a participant's place in the group.
+3. [Expenses and settlements](flows/03-adding-expense.md) — add and correct expenses, split costs, and record payments.
+4. [Work offline and sync](flows/04-synchronization.md) — understand when updates reach other members and what to do when history is missing.
+5. [Use multiple devices](design/11-multi-device-sync.md) — move your identity and groups to another device.
 
-Each member retains local validated history. A relay enables asynchronous synchronization and can be rebuilt from a sufficiently complete online member. It cannot read valid encrypted group data without the group key, and it can delay, omit, replay, or reorder ciphertext. The [threat model](design/07-threat-model.md) explains the remaining limitations.
+## Follow the design
 
-The documentation describes the repository's current implementation and marks planned capabilities and unreleased changes in the [roadmap](design/08-roadmap.md) and [changelog](changelog.md).
+The same journey explains the design choices. Participants need stable IDs so expenses can include people before they join. Offline members need an immutable, signed operation history that supports concurrent changes. Encryption allows a relay to exchange updates without reading them.
+
+Start with the [design principles](design/00-overview.md) and continue through the architecture, data model, cryptographic flows, validation, synchronization, relay, and security chapters. The [protocol v2 specification](protocol/v2/README.md) provides the exact wire formats and interoperability fixtures.
+
+## Run and develop Fair Money
+
+- **Self-host** — [run your own relay](relay-self-hosting.md), configure its ingress, and understand storage limits.
+- **Develop** — [start the application locally](development.md), see the [roadmap](design/08-roadmap.md), and consult the implementation plan.
+- **Reference** — find the [protocol specification](protocol/v2/README.md), implementation details, testing documents, and specialized recovery instructions in the sidebar.
+
+## Project status
+
+The web application is the complete client today. Native iOS, Android, and desktop hosts built with Tauri 2 are planned. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies unreleased changes, and the [roadmap](design/08-roadmap.md) explains what comes next.

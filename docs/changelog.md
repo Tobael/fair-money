@@ -17,7 +17,7 @@ The application changes in this section are implemented in the development workt
 - A device signing-key upgrade that atomically authorizes the successor device, revokes the existing device, and preserves the root identity and local group history.
 - Versioned AES-256-GCM relay envelopes for newly created namespaces, binding the group ID and operation ID as authenticated data.
 - Deterministic interoperability fixtures for compact invitations, the versioned relay envelope, and ML-DSA operations.
-- Docusaurus documentation portal, local search, Mermaid diagrams, and this reconstructed changelog.
+- Docusaurus documentation portal with a guided user journey, architecture walkthrough, local search, Mermaid diagrams, and this reconstructed changelog.
 
 ### Changed
 

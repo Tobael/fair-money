@@ -1,19 +1,21 @@
-# Design overview
+# Design principles
 
-Fair Money is an offline-first, end-to-end encrypted expense tracker. The browser remains a complete client; Tauri adds native mobile and desktop hosts for durable storage, secure secret handling, and operating-system link routing.
+The user journey starts with a person paying for a shared expense. Every layer of Fair Money follows from the requirement to record that expense accurately, even when some participants have no network connection or have yet to join.
 
-## Design principles
+## From product requirements to architecture
 
-1. Signed, tamper-evident operations are immutable; corrections and voids reference earlier operations.
-2. Stable participant IDs exist independently of cryptographic identities.
-3. Relays are untrusted, replaceable, self-hostable, and disposable; they are rendezvous caches rather than durable group authorities.
-4. All clients deterministically derive the same state from the same valid operation set.
-5. Offline concurrent writes are expected and explicitly represented.
-6. Protocol and UI behavior are platform-independent; storage and link delivery use adapters.
-7. The web experience remains functional without installing an application.
-8. Social recovery is not part of the target product.
-9. Any member retaining the required history can repopulate a relay by coming online; missing-history clients explain that dependency to the user.
+| Requirement | Design decision |
+|---|---|
+| Add people before they join | Stable participant slots exist independently of cryptographic identities. |
+| Correct an expense without losing history | Signed operations are immutable. Corrections and voids reference earlier operations. |
+| Make changes on different devices while offline | Operations explicitly represent causal relationships and concurrent changes. Clients deterministically derive state from a valid operation set. |
+| Keep expenses private | Clients encrypt data before synchronization and verify signatures and authorization locally. |
+| Keep groups usable when a relay is unavailable | Relays are untrusted, independently self-hostable and replaceable. Members retain their history and republish it when connected. Missing-history clients explain that another complete member needs to come online. |
+| Use the same identity across devices | Intentional identity export and import, device enrollment and revocation provide portability. The target excludes social recovery ceremonies. |
+| Use Fair Money on any platform | The web application remains a complete client. Protocol and UI behavior are shared with planned Tauri hosts through storage, link, and lifecycle adapters. |
 
 ## Reading the architecture
 
-Start with the [system architecture](01-architecture.md). The [protocol v2 specification](../protocol/v2/README.md) is the normative reference for wire formats, authorization and conflict rules. The [threat model](07-threat-model.md) describes the security boundaries and the [re-architecture plan](14-product-rearchitecture-plan.md) tracks implemented and planned capabilities.
+The [system architecture](01-architecture.md) introduces the client and relay. Follow it through the [data model](02-data-models.md), [cryptographic flows](03-crypto-flows.md), and [operation validation](04-ledger-validation.md) to understand how an expense becomes authenticated local history. The [synchronization protocol](05-sync-protocol.md) explains how that history reaches other devices, and the [relay design](06-relay-server.md) explains what happens on the server.
+
+The [threat model](07-threat-model.md) and [cryptographic agility](15-cryptographic-agility.md) describe security assumptions and planned improvements. For exact formats and rules, use the [protocol v2 specification](../protocol/v2/README.md).

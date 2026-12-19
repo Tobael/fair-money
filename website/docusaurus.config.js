@@ -41,11 +41,14 @@ const config = {
     }],
   ],
   themeConfig: {
+    docs: { sidebar: { autoCollapseCategories: true, hideable: true } },
     navbar: {
       title: 'Fair Money',
       logo: { alt: 'Fair Money', src: 'img/logo.svg' },
       items: [
-        { type: 'docSidebar', sidebarId: 'documentation', label: 'Docs', position: 'left' },
+        { to: '/', label: 'Guide', position: 'left', exact: true },
+        { to: '/design/00-overview', label: 'Architecture', position: 'left' },
+        { to: '/relay-self-hosting', label: 'Self-host', position: 'left' },
         { to: '/changelog', label: 'Changelog', position: 'left' },
         { href: 'https://money.betz.coffee', label: 'Open app', position: 'right' },
         { href: 'https://github.com/Tobael/split-ledger', label: 'GitHub', position: 'right' },

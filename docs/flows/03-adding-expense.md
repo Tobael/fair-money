@@ -1,4 +1,29 @@
-# Expense creation and editing
+# Expenses and settlements
+
+With participants in the group, record what each person paid and how the cost should be shared. A participant can be included before they join.
+
+## Add an expense
+
+1. Open the group and select **Add expense**.
+2. Enter a description, amount, and currency. Choose the person who paid.
+3. Select the participants sharing the cost, and choose an equal or custom split.
+4. Save the expense. The group immediately recomputes the balances in that currency.
+
+For example, one person paying EUR 120 for three participants with equal shares has paid EUR 40 for each person. The other two each owe that payer EUR 40.
+
+For a custom split, the form divides the remaining amount evenly among included participants whose shares have not been edited. Manually entered shares stay fixed while other shares adjust. Excluded participants have zero shares. If the remaining fields cannot absorb the difference, the form requires the split total to match the expense amount before saving.
+
+## Editing
+
+Use **Edit expense** to correct an entry, or **Remove** to void it. The group view shows totals by currency, with newest-first, oldest-first, and payer-grouped views.
+
+An edit creates one immutable `ExpenseCorrected` operation with complete replacement data. A deletion creates `ExpenseVoided`. Balances and totals use the deterministic effective expense.
+
+## Settle balances
+
+The group shows suggested payments per currency. After a payment has been made, the paying participant can choose **Mark as Paid** and confirm the settlement. Settlement operations adjust balances separately from the original expense totals.
+
+## What happens internally
 
 ```mermaid
 sequenceDiagram
@@ -16,13 +41,7 @@ sequenceDiagram
     Core->>Relay: Publish encrypted operation
 ```
 
-Participants may be claimed or unclaimed active slots. Expenses use stable participant IDs.
-
-For a custom split, the form divides the remaining amount evenly among included participants whose shares have not been edited. Manually entered shares stay fixed while other shares adjust. Excluded participants have zero shares. If the remaining fields cannot absorb the difference, the form requires the user to bring the split total back to the expense amount before saving.
-
-## Editing
-
-An edit creates one immutable `ExpenseCorrected` operation with complete replacement data. A deletion creates `ExpenseVoided`. Balances and totals use the deterministic effective expense. The group view shows totals by currency and sorts expenses by their original creation time, newest first by default. It also offers oldest first and grouping by payer.
+The [operation validation rules](../design/04-ledger-validation.md) describe how all devices calculate the same effective expense and balances from the signed history.
 
 ## Invariants
 

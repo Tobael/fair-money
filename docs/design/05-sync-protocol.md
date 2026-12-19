@@ -1,6 +1,6 @@
 # Synchronization protocol
 
-Synchronization exchanges encrypted, content-addressed operations and converges by set union after local validation.
+Two trip participants may record different expenses while offline. Synchronization exchanges their encrypted, content-addressed operations, validates both histories, and converges by set union. Each device derives the same balances once it has the same valid operations.
 
 ## Lifecycle
 

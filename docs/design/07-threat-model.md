@@ -1,5 +1,7 @@
 # Threat model
 
+The preceding architecture protects group data and authenticates operations locally. Its security boundaries depend on the keys held by participants, the integrity of their devices, and the ability to exchange encrypted history. A malicious relay can delay, omit, replay, or reorder ciphertext even when it cannot forge valid operations.
+
 ## Protected assets
 
 - Expense descriptions, amounts, participants, and history.
@@ -15,7 +17,7 @@
 | Malicious relay | Observe metadata; delay, omit, replay, reorder, or delete ciphertext |
 | Network attacker | Observe or alter traffic not protected by transport and message crypto |
 | Malicious participant | Create authorized operations, share secrets, and attempt conflicts |
-| Invite thief | Use a bearer claim secret before revocation or expiry |
+| Invite thief | Use a bearer claim secret before consumption or observed revocation |
 | Compromised device | Read locally accessible secrets and act as that device |
 | Resource attacker | Flood connections, groups, or oversized envelopes |
 | Opaque-content abuser | Store unrelated encrypted or encoded material that the relay cannot classify |

@@ -1,5 +1,7 @@
 # Architecture
 
+An expense starts at the shared React interface. The core validates and signs the operation, persists it on the device, derives the updated balances, and publishes ciphertext when connectivity is available. The following layers implement that lifecycle.
+
 ## System context
 
 The diagram includes the planned Tauri hosts and app-link routing. The web client and selected relay are currently implemented.
@@ -66,4 +68,4 @@ sequenceDiagram
     Core->>Relay: Publish encrypted operation
 ```
 
-Local success does not depend on relay availability. Synchronization retries later.
+Local success does not depend on relay availability. Synchronization retries later. The [data model](02-data-models.md) describes the operation that travels through these layers, and [cryptographic flows](03-crypto-flows.md) describe how the client authenticates it.

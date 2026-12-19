@@ -16,7 +16,7 @@ Fair Money is a privacy-first application for managing shared expenses. It uses 
 
 Visit the [Fair Money documentation site](https://tobael.github.io/split-ledger/) for user guides, self-hosting instructions, architecture, protocol and security documentation, the development roadmap, and changelog.
 
-The Markdown sources live in [docs](docs/index.md). Read the [changelog](docs/changelog.md) for historical development milestones and unreleased changes. The project is pre-release and awaits external cryptographic and protocol review.
+The Markdown sources live in [docs](docs/index.md) on main alongside the application. Read the [changelog](docs/changelog.md) for development milestones. The project is pre-release and awaits external cryptographic and protocol review.
 
 ## Quick Start (Development)
 

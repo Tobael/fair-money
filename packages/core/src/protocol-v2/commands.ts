@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 
-import { generateRandomBytes, hash } from '../crypto.js';
-import type { Ed25519KeyPair } from '../types.js';
+import { generateRandomBytes, hash, signingSuiteForKey } from '../crypto.js';
+import type { SigningKeyPair } from '../types.js';
 import { validateAuthorizationV2, type ExpenseEditPolicyV2 } from './authorization.js';
 import { createInviteV2, type EncryptedInviteV2 } from './invite.js';
 import { signOperationV2 } from './operation.js';
@@ -9,14 +9,14 @@ import type { ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './sch
 
 export interface CommandContextV2 {
     history: readonly unknown[];
-    actor: Ed25519KeyPair;
+    actor: SigningKeyPair;
     createdAt?: number;
 }
 
 export interface CreateGroupCommandV2 {
     groupName: string;
     creatorDisplayName: string;
-    creator: Ed25519KeyPair;
+    creator: SigningKeyPair;
     groupId?: string;
     creatorParticipantId?: string;
     expenseEditPolicy?: ExpenseEditPolicyV2;
@@ -25,7 +25,7 @@ export interface CreateGroupCommandV2 {
 
 export interface AppendCommandV2 {
     history: readonly unknown[];
-    actor: Ed25519KeyPair;
+    actor: SigningKeyPair;
     payload: Exclude<OperationPayloadV2, { type: 'GroupCreated' }>;
     createdAt?: number;
 }
@@ -39,7 +39,7 @@ function append(
 
 export interface IssueClaimCapabilityCommandV2 {
     history: readonly unknown[];
-    actor: Ed25519KeyPair;
+    actor: SigningKeyPair;
     scope?: 'targeted' | 'any-unclaimed-slot';
     participantId?: string;
     capabilityId?: string;
@@ -57,6 +57,7 @@ export interface IssueEncryptedInviteCommandV2 extends IssueClaimCapabilityComma
     relayUrl: string;
     relayGroupCapability: string;
     groupSecret: string;
+    relayCipherVersion?: 1;
 }
 
 export interface IssuedEncryptedInviteV2 extends IssuedClaimCapabilityV2 {
@@ -78,6 +79,7 @@ function currentFrontier(operations: readonly SignedOperationV2[]): SignedOperat
 export function createGroupCommandV2(command: CreateGroupCommandV2): SignedOperationV2 {
     const operation = signOperationV2({
         protocolVersion: 2,
+        ...(signingSuiteForKey(command.creator.publicKey) === 'ml-dsa-65' ? { signatureSuite: 'ml-dsa-65' as const } : {}),
         groupId: command.groupId ?? uuidv4(),
         parents: [],
         lamportClock: 0,
@@ -101,6 +103,7 @@ export function appendCommandV2(command: AppendCommandV2): SignedOperationV2 {
     const frontier = currentFrontier(accepted);
     const operation = signOperationV2({
         protocolVersion: 2,
+        ...(signingSuiteForKey(command.actor.publicKey) === 'ml-dsa-65' ? { signatureSuite: 'ml-dsa-65' as const } : {}),
         groupId: accepted[0]!.groupId,
         parents: frontier.map(({ operationId }) => operationId).sort(),
         lamportClock: Math.max(...frontier.map(({ lamportClock }) => lamportClock)) + 1,
@@ -151,6 +154,7 @@ export function issueEncryptedInviteCommandV2(
         relayUrl: command.relayUrl,
         relayGroupCapability: command.relayGroupCapability,
         groupSecret: command.groupSecret,
+        relayCipherVersion: command.relayCipherVersion,
         scope: issued.operation.payload.scope,
         participantId: command.participantId,
         capabilityId: issued.operation.payload.capabilityId,

@@ -3,9 +3,13 @@ import {
     storedRootIdentitySchema,
     deviceIdentitySchema,
     parseIdentityDirectoryRecord,
+    verifyOperationV2,
+    signingSuiteForKey,
+    type DeviceSigningUpgrade,
     type IdentityDirectoryRecord,
     deriveGroupStateV2,
     groupAccessV2Schema,
+    groupAccessMatches,
     type GroupAccessStorageV2,
     type GroupAccessV2,
     type OperationStorageV2,
@@ -166,8 +170,7 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         const transaction = (await this.database).transaction(GROUP_ACCESS, 'readwrite');
         const store = transaction.objectStore(GROUP_ACCESS);
         const existing = await requestResult(store.get(parsed.groupId)) as GroupAccessV2 | undefined;
-        if (existing && (existing.groupSecret !== parsed.groupSecret
-            || existing.relayGroupCapability !== parsed.relayGroupCapability || existing.relayUrl !== parsed.relayUrl)) {
+        if (existing && !groupAccessMatches(existing, parsed)) {
             throw new Error('Group access conflicts with retained access');
         }
         store.put(parsed);
@@ -207,6 +210,51 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         const done = transactionDone(transaction);
         transaction.objectStore(IDENTITY).put(parsed, 'current');
         await done;
+    }
+
+    /** Save the successor key and its authorizations/revocations in one transaction. */
+    async commitDeviceSigningUpgrade(upgrade: DeviceSigningUpgrade): Promise<StoredIdentity> {
+        const device = deviceIdentitySchema.parse(upgrade.device) as StoredIdentity['device'];
+        if (device.rootPublicKey !== upgrade.rootPublicKey || signingSuiteForKey(device.deviceKeyPair.publicKey) !== 'ml-dsa-65') {
+            throw new Error('Invalid successor device credential');
+        }
+        const operations = upgrade.operations.map(verifyOperationV2);
+        const records = upgrade.directoryRecords.map((record) => parseIdentityDirectoryRecord(record, upgrade.rootPublicKey, upgrade.directoryId));
+        const transaction = (await this.database).transaction([IDENTITY, DIRECTORY_RECORDS, OPERATIONS, HIDDEN_GROUPS], 'readwrite');
+        const done = transactionDone(transaction);
+        const identityStore = transaction.objectStore(IDENTITY);
+        const operationStore = transaction.objectStore(OPERATIONS);
+        const directoryStore = transaction.objectStore(DIRECTORY_RECORDS);
+        try {
+            const stored = await requestResult(identityStore.get('current')) as StoredIdentity | undefined;
+            if (!stored || stored.root.rootKeyPair.publicKey !== upgrade.rootPublicKey
+                || stored.root.directoryAccess.groupId !== upgrade.directoryId
+                || stored.device.deviceKeyPair.publicKey !== upgrade.previousDevicePublicKey) {
+                throw new Error('Identity changed during device upgrade');
+            }
+            const directory = await requestResult(directoryStore.index('directoryId').getAll(upgrade.directoryId)) as IdentityDirectoryRecord[];
+            if (directory.some(({ ownerRootPublicKey, payload }) => ownerRootPublicKey === upgrade.rootPublicKey
+                && payload.type === 'DeviceRevoked' && payload.devicePublicKey === upgrade.previousDevicePublicKey)) {
+                throw new Error('Current device is revoked');
+            }
+            for (const groupId of new Set(operations.map((operation) => operation.groupId))) {
+                if (await requestResult(transaction.objectStore(HIDDEN_GROUPS).get(groupId))) throw new Error('Group changed during device upgrade');
+                const current = await requestResult(operationStore.index('groupId').getAll(groupId)) as StoredOperationV2[];
+                deriveGroupStateV2([...current.map(({ operation }) => operation), ...operations.filter((operation) => operation.groupId === groupId)]);
+            }
+            const updated = { root: stored.root, device };
+            for (const operation of operations) {
+                operationStore.put({ operationId: operation.operationId, groupId: operation.groupId, operation } satisfies StoredOperationV2);
+            }
+            for (const record of records) directoryStore.put(record);
+            identityStore.put(updated, 'current');
+            await done;
+            return updated;
+        } catch (error) {
+            try { transaction.abort(); } catch { /* Already aborted or completed. */ }
+            await done.catch(() => undefined);
+            throw error;
+        }
     }
 
     async getDirectoryRecords(directoryId: string): Promise<IdentityDirectoryRecord[]> {

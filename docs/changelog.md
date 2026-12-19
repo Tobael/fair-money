@@ -7,9 +7,9 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 Fair Money has no version tags in its Git history. This changelog groups the pre-release development commits into dated milestones, using commit diffs and source history where the commit messages were ambiguous. Dates identify development changes rather than formal releases.
 
-## Unreleased — December 2026
+## December 19, 2026 — Invitation reliability, cryptographic agility and documentation
 
-The application changes in this section are implemented in the development worktree and await integration into the main branch and deployment. The documentation portal is published independently.
+This milestone is a candidate for stability testing. Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
 
 ### Added
 
@@ -24,11 +24,14 @@ The application changes in this section are implemented in the development workt
 - New invitations use compact CBOR encrypted with AES-256-GCM. Representative targeted and generic links measure 417 and 395 characters, compared with 805 and 745 characters using the previous format. Previously issued protocol-v2 JSON links remain readable.
 - Settings report the active identity and device signing algorithms. New device enrollments can use ML-DSA-65 under an existing Ed25519 root.
 - The Fair Money web route was switched to direct, rate-limited Traefik routing with the Cloudflare peer check retained. Its dedicated Anubis container was removed on December 19.
+- Consolidated the application and documentation sources on main, with GitHub Pages publishing from main. CI and application containers use Node.js 24 LTS.
+- Updated dependencies following a new security audit, including `ws` 8.23.4 for the relay.
 
 ### Fixed
 
 - The invitation fragment is preserved when a new user completes onboarding or imports an identity. A missing decryption key now has its own localized error, with instructions to paste the original complete link.
 - The join field disables capitalization, autocorrection, and spell-checking for invite references.
+- Overlapping relay namespace admission challenges are coalesced so duplicate history responses cannot interfere with the publication read barrier.
 
 Root credential rotation, ML-KEM key distribution, and group-key epochs remain planned. See [Cryptographic agility](design/15-cryptographic-agility.md).
 

@@ -8,7 +8,7 @@ import {
     groupAccessFromInviteV2,
     hash,
     type GroupId,
-    type Ed25519KeyPair,
+    type SigningKeyPair,
     type DeviceIdentity,
     GroupServiceV2,
     createGroupAccessV2,
@@ -30,7 +30,7 @@ import { exportIdentitySnapshot, importIdentitySnapshot } from '../utils/identit
 
 interface IdentityState {
     displayName: string;
-    rootKeyPair: Ed25519KeyPair;
+    rootKeyPair: SigningKeyPair;
     device: DeviceIdentity;
     directoryAccess: GroupAccessV2;
 }
@@ -75,6 +75,7 @@ interface AppContextValue {
     resetParticipantV2: (groupId: GroupId, participantId: string) => Promise<void>;
     getAuthorizedDevicesV2: () => Promise<Map<string, { name: string; groups: GroupId[] }>>;
     revokeDeviceV2: (devicePublicKey: string) => Promise<void>;
+    upgradeDeviceSigningKey: () => Promise<void>;
 
     // Sync
     syncStatus: SyncStatus;
@@ -342,6 +343,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIdentity(newIdentity);
     }, [deviceInfo, operationStorageV2, refreshGroups]);
 
+    const upgradeDeviceSigningKey = useCallback(async () => {
+        if (!identity || !identitySyncService) throw new Error('Identity not ready');
+        if (transferInProgress.current) throw new Error('Identity operation in progress');
+        transferInProgress.current = true;
+        let updated: IdentityState;
+        try {
+            await Promise.allSettled([...activeSyncs.current]);
+            const upgrade = await identitySyncService.prepareDeviceSigningUpgrade();
+            const stored = await operationStorageV2.commitDeviceSigningUpgrade(upgrade);
+            updated = { displayName: stored.root.displayName, rootKeyPair: stored.root.rootKeyPair,
+                directoryAccess: stored.root.directoryAccess, device: stored.device };
+        } finally {
+            transferInProgress.current = false;
+        }
+        setIdentity(updated);
+        setCurrentDeviceRevoked(false);
+    }, [identity, identitySyncService, operationStorageV2]);
+
     const exportIdentityTransferV2 = useCallback(async () => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
@@ -402,6 +421,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             relayUrl: access.relayUrl,
             relayGroupCapability: access.relayGroupCapability,
             groupSecret: access.groupSecret,
+            relayCipherVersion: access.relayCipherVersion,
         });
         setLastUpdate(Date.now());
         void synchronizeIdentityV2();
@@ -431,6 +451,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             relayUrl: access.relayUrl,
             relayGroupCapability: access.relayGroupCapability,
             groupSecret: access.groupSecret,
+            relayCipherVersion: access.relayCipherVersion,
         });
         setLastUpdate(Date.now());
         void synchronizeIdentityV2();
@@ -617,6 +638,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         resetParticipantV2,
         getAuthorizedDevicesV2,
         revokeDeviceV2,
+        upgradeDeviceSigningKey,
         syncStatus,
         groupsWaitingForHistory,
         deleteGroup,

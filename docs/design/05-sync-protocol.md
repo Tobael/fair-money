@@ -21,6 +21,7 @@ sequenceDiagram
 
 - Publication is idempotent by authenticated operation ID.
 - Fetching is paginated and bounded.
+- Concurrent admission challenges for the initial subscription and fetch share one proof and retry the pending request once, so duplicate responses cannot satisfy a later read barrier.
 - Clients page through available history and defer acceptance of incomplete sets.
 - Invalid ciphertext or operations are quarantined or rejected locally.
 - Local commands remain available while disconnected.

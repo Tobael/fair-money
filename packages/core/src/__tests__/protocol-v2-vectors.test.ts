@@ -3,9 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 import { canonicalize, hash, sign, verify } from '../crypto.js';
+import { encodeBase64Url } from '../encoding.js';
+import { encodeInvitePayload } from '../protocol-v2/invite-cbor.js';
+import { createRecordCipher } from '../sync/group-cipher.js';
 import {
     projectExpensesV2,
     projectParticipantClaimsV2,
+    parseInviteV2,
+    verifyOperationV2,
     type ProjectionOperationV2,
 } from '../protocol-v2/index.js';
 import type { PublicKey, SecretKey, Signature } from '../types.js';
@@ -69,5 +74,18 @@ describe('protocol v2 compatibility vectors', () => {
                 : [...projectExpensesV2(testCase.operations).values()][0];
             expect(actual, testCase.name).toEqual(testCase.expected);
         }
+    });
+
+    it('matches the published compact invite, relay envelope, and ML-DSA operation fixtures', async () => {
+        const fixture = JSON.parse(await readFile(new URL('../../../../docs/protocol/v2/crypto-agility-vectors.json', import.meta.url), 'utf8'));
+        const invite = fixture.compactInvite;
+        expect(Buffer.from(encodeInvitePayload(invite.payload)).toString('hex') === invite.plaintextHex).toBe(true);
+        const key = encodeBase64Url(Buffer.from(invite.keyHex, 'hex'));
+        expect(parseInviteV2(`${invite.token}#key=${key}`)).toEqual(invite.payload);
+        const relay = fixture.relayEnvelope;
+        const cipher = createRecordCipher(relay.access);
+        expect(Buffer.from(cipher.decrypt(Buffer.from(relay.ciphertextHex, 'hex'), relay.operationId)).toString('hex') === relay.plaintextHex).toBe(true);
+        const signed = fixture.mlDsaOperation.operation;
+        expect(verifyOperationV2(signed).operationId).toBe(signed.operationId);
     });
 });

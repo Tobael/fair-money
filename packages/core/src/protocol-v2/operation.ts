@@ -17,6 +17,17 @@ export function operationSigningMessageV2(operationId: string): Uint8Array {
     return new TextEncoder().encode(`${signingPrefix}${operationId}`);
 }
 
+function signingMessage(operation: UnsignedOperationV2, operationId: string): Uint8Array {
+    if (operation.signatureSuite === undefined) return operationSigningMessageV2(operationId);
+    // ML-DSA-65 signs the canonical operation itself rather than a SHA-256 prehash.
+    const prefix = new TextEncoder().encode(`fair-money:v2:operation:${operation.signatureSuite}:`);
+    const body = canonicalize(operation);
+    const message = new Uint8Array(prefix.length + body.length);
+    message.set(prefix);
+    message.set(body, prefix.length);
+    return message;
+}
+
 export function signOperationV2(
     operation: UnsignedOperationV2,
     secretKey: SecretKey,
@@ -26,7 +37,7 @@ export function signOperationV2(
     return signedOperationV2Schema.parse({
         ...parsed,
         operationId,
-        signature: sign(operationSigningMessageV2(operationId), secretKey),
+        signature: sign(signingMessage(parsed, operationId), secretKey),
     });
 }
 
@@ -39,7 +50,7 @@ export function verifyOperationV2(value: unknown): SignedOperationV2 {
         throw new Error('Protocol v2 operation ID does not match canonical content');
     }
     if (!verify(
-        operationSigningMessageV2(operationId),
+        signingMessage(unsigned, operationId),
         signature as Signature,
         signed.actorPublicKey as PublicKey,
     )) {

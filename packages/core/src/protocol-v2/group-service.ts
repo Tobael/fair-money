@@ -1,4 +1,4 @@
-import type { Ed25519KeyPair } from '../types.js';
+import type { SigningKeyPair } from '../types.js';
 import {
     authorizeDeviceCommandV2,
     claimParticipantSlotCommandV2,
@@ -23,9 +23,9 @@ import { deriveGroupStateV2, type GroupStateV2 } from './projector.js';
 import { signedOperationV2Schema, type ExpenseDataV2, type SignedOperationV2 } from './schemas.js';
 import type { OperationStorageV2 } from './storage.js';
 
-type CreateStoredGroupV2 = Omit<CreateGroupCommandV2, 'creator'> & { creator: Ed25519KeyPair };
+type CreateStoredGroupV2 = Omit<CreateGroupCommandV2, 'creator'> & { creator: SigningKeyPair };
 type IssueStoredInviteV2 = Omit<IssueEncryptedInviteCommandV2, 'history' | 'actor'> & {
-    actor: Ed25519KeyPair;
+    actor: SigningKeyPair;
 };
 
 /** Validated protocol-v2 application service over a durable operation set. */
@@ -67,7 +67,7 @@ export class GroupServiceV2 {
 
     async authorizeDevice(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         devicePublicKey: string,
         deviceName: string,
     ): Promise<SignedOperationV2> {
@@ -78,7 +78,7 @@ export class GroupServiceV2 {
 
     async createParticipantSlot(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         displayName: string,
         participantId?: string,
     ): Promise<SignedOperationV2> {
@@ -89,7 +89,7 @@ export class GroupServiceV2 {
 
     async renameParticipantSlot(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         participantId: string,
         displayName: string,
     ): Promise<SignedOperationV2> {
@@ -100,7 +100,7 @@ export class GroupServiceV2 {
 
     async disableParticipantSlot(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         participantId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
@@ -111,7 +111,7 @@ export class GroupServiceV2 {
 
     async resetParticipantSlot(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         participantId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
@@ -130,14 +130,14 @@ export class GroupServiceV2 {
         return issued;
     }
 
-    async revokeInvite(groupId: string, actor: Ed25519KeyPair, capabilityId: string): Promise<SignedOperationV2> {
+    async revokeInvite(groupId: string, actor: SigningKeyPair, capabilityId: string): Promise<SignedOperationV2> {
         return this.commit(groupId, (history) => revokeClaimCapabilityCommandV2(
             { history, actor }, capabilityId,
         ));
     }
 
     async claimInvite(
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         inviteUrl: string,
         selectedParticipantId?: string,
     ): Promise<SignedOperationV2> {
@@ -151,7 +151,7 @@ export class GroupServiceV2 {
 
     async createExpense(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         expense: ExpenseDataV2,
         expenseId?: string,
     ): Promise<SignedOperationV2> {
@@ -162,7 +162,7 @@ export class GroupServiceV2 {
 
     async correctExpense(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         expenseId: string,
         expense: ExpenseDataV2,
         reason: string,
@@ -174,7 +174,7 @@ export class GroupServiceV2 {
 
     async voidExpense(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         expenseId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
@@ -185,7 +185,7 @@ export class GroupServiceV2 {
 
     async createSettlement(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         from: string,
         to: string,
         amountMinorUnits: number,
@@ -199,7 +199,7 @@ export class GroupServiceV2 {
 
     async revokeDevice(
         groupId: string,
-        actor: Ed25519KeyPair,
+        actor: SigningKeyPair,
         ownerRootPublicKey: string,
         devicePublicKey: string,
         reason?: string,

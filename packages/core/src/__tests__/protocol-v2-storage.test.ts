@@ -12,7 +12,7 @@ import {
 
 describe('protocol v2 operation storage contract', () => {
     it('stores idempotent operation sets by group and deletes one group in isolation', async () => {
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const firstRoot = createGroupCommandV2({
             groupName: 'First', creatorDisplayName: 'Alice', creator,
             groupId: '018cc251-f400-7000-8000-000000000001',

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createDeviceIdentity, createRootIdentity } from "../identity.js";
+import { generateKeyPair, sign, verify } from "../crypto.js";
 
  describe("identity", () => {
     it("creates a root identity with a fresh signing key", () => {
         const identity = createRootIdentity("Alice");
         expect(identity.displayName).toBe("Alice");
-        expect(identity.rootKeyPair.publicKey).toMatch(/^[0-9a-f]{64}$/);
-        expect(identity.rootKeyPair.secretKey).toMatch(/^[0-9a-f]{64}$/);
+        expect(/^ml-dsa-65:[A-Za-z0-9_-]{2603}$/.test(identity.rootKeyPair.publicKey)).toBe(true);
+        expect(/^ml-dsa-65:[A-Za-z0-9_-]{43}$/.test(identity.rootKeyPair.secretKey)).toBe(true);
         expect(identity.createdAt).toBeGreaterThan(0);
     });
 
@@ -15,7 +16,15 @@ import { createDeviceIdentity, createRootIdentity } from "../identity.js";
         const device = createDeviceIdentity(root.rootKeyPair, "Alice phone");
         expect(device.deviceName).toBe("Alice phone");
         expect(device.rootPublicKey).toBe(root.rootKeyPair.publicKey);
-        expect(device.deviceKeyPair.publicKey).toMatch(/^[0-9a-f]{64}$/);
+        expect(/^ml-dsa-65:[A-Za-z0-9_-]{2603}$/.test(device.deviceKeyPair.publicKey)).toBe(true);
         expect(device.deviceKeyPair.publicKey).not.toBe(root.rootKeyPair.publicKey);
+    });
+
+    it('enrolls a modern device under an existing Ed25519 root', () => {
+        const root = generateKeyPair('ed25519');
+        const device = createDeviceIdentity(root, 'Existing identity');
+        const message = new TextEncoder().encode('test');
+        expect(device.deviceKeyPair.publicKey.startsWith('ml-dsa-65:')).toBe(true);
+        expect(verify(message, sign(message, device.deviceKeyPair.secretKey), device.deviceKeyPair.publicKey)).toBe(true);
     });
 });

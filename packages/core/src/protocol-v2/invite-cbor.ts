@@ -1,0 +1,55 @@
+import { decode, encode } from 'cborg';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
+import { z } from 'zod';
+import { encodeBase64Url, decodeBase64Url } from '../encoding.js';
+import type { InvitePayloadV2 } from './invite.js';
+
+const bytes = (length: number) => z.instanceof(Uint8Array).refine((value) => value.length === length);
+
+// The tuple layout is part of invitation format 1. Keep positions stable.
+const tupleSchema = z.tuple([
+    z.literal(2), z.union([z.literal(0), z.literal(1)]), bytes(16), z.string(),
+    bytes(32), bytes(32), bytes(16), bytes(32), bytes(32), bytes(16).nullable(),
+    z.number().int().positive().safe().nullable(), z.literal(1).nullable(),
+]);
+
+function uuidBytes(uuid: string): Uint8Array {
+    return hexToBytes(uuid.replace(/-/g, ''));
+}
+
+function uuidString(value: Uint8Array): string {
+    const hex = bytesToHex(value);
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function encodeInvitePayload(payload: InvitePayloadV2): Uint8Array {
+    return encode(tupleSchema.parse([
+        payload.protocolVersion, payload.scope === 'targeted' ? 0 : 1, uuidBytes(payload.groupId), payload.relayUrl,
+        decodeBase64Url(payload.relayGroupCapability), decodeBase64Url(payload.groupSecret),
+        uuidBytes(payload.capabilityId), decodeBase64Url(payload.claimSecret), hexToBytes(payload.issueOperationId),
+        payload.participantId ? uuidBytes(payload.participantId) : null, payload.displayExpiresAt ?? null,
+        payload.relayCipherVersion ?? null,
+    ]));
+}
+
+export function decodeInvitePayload(plaintext: Uint8Array): unknown {
+    const tuple = tupleSchema.parse(decode(plaintext, {
+        strict: true, rejectInvalidUtf8: true, allowIndefinite: false,
+        allowUndefined: false, allowBigInt: false, allowInfinity: false, allowNaN: false,
+    }));
+    const canonical = encode(tuple);
+    if (canonical.length !== plaintext.length || !canonical.every((byte, index) => byte === plaintext[index])) {
+        throw new Error('Non-canonical compact invite');
+    }
+    const [protocolVersion, scope, groupId, relayUrl, relayCapability, groupSecret, capabilityId,
+        claimSecret, issueOperationId, participantId, expiresAt, relayCipherVersion] = tuple;
+    return {
+        protocolVersion, scope: scope === 0 ? 'targeted' : 'any-unclaimed-slot',
+        groupId: uuidString(groupId), relayUrl, relayGroupCapability: encodeBase64Url(relayCapability),
+        groupSecret: encodeBase64Url(groupSecret), capabilityId: uuidString(capabilityId),
+        claimSecret: encodeBase64Url(claimSecret), issueOperationId: bytesToHex(issueOperationId),
+        ...(participantId === null ? {} : { participantId: uuidString(participantId) }),
+        ...(expiresAt === null ? {} : { displayExpiresAt: expiresAt }),
+        ...(relayCipherVersion === null ? {} : { relayCipherVersion }),
+    };
+}

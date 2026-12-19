@@ -17,10 +17,10 @@ const bobId = '018cc251-f400-7000-8000-000000000003';
 
 describe('protocol v2 offline-client convergence', () => {
     it('projects identical state after concurrent offline writes arrive in opposite orders', () => {
-        const aliceRoot = generateKeyPair();
-        const aliceDevice = generateKeyPair();
-        const bobRoot = generateKeyPair();
-        const bobDevice = generateKeyPair();
+        const aliceRoot = generateKeyPair('ed25519');
+        const aliceDevice = generateKeyPair('ed25519');
+        const bobRoot = generateKeyPair('ed25519');
+        const bobDevice = generateKeyPair('ed25519');
 
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator: aliceRoot,

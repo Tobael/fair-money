@@ -14,7 +14,7 @@ To synchronize a shared expense securely, the client authenticates its author an
 | Randomness | Platform cryptographic random source |
 | Invitation encoding | Versioned CBOR (RFC 8949), AES-256-GCM |
 
-ML-DSA-65 and compact invitations are part of the unreleased cryptographic changes described in the [changelog](../changelog.md). The [migration design](15-cryptographic-agility.md) explains how earlier signing and envelope formats remain readable.
+ML-DSA-65 and compact invitations are part of the December 19 stability-testing milestone described in the [changelog](../changelog.md). The [migration design](15-cryptographic-agility.md) explains how earlier signing and envelope formats remain readable.
 
 Canonical encoding must be versioned and covered by cross-platform test vectors. JSON property order must not implicitly define signed bytes.
 

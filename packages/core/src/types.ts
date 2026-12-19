@@ -6,19 +6,21 @@ export type Signature = string & { readonly __brand: "Signature" };
 export type Hash = string & { readonly __brand: "Hash" };
 export type GroupId = string & { readonly __brand: "GroupId" };
 
-export interface Ed25519KeyPair {
+export type SigningSuite = 'ed25519' | 'ml-dsa-65';
+
+export interface SigningKeyPair {
     publicKey: PublicKey;
     secretKey: SecretKey;
 }
 
 export interface RootIdentity {
-    rootKeyPair: Ed25519KeyPair;
+    rootKeyPair: SigningKeyPair;
     displayName: string;
     createdAt: number;
 }
 
 export interface DeviceIdentity {
-    deviceKeyPair: Ed25519KeyPair;
+    deviceKeyPair: SigningKeyPair;
     rootPublicKey: PublicKey;
     deviceName: string;
 }

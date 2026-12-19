@@ -7,8 +7,10 @@ import {
     deriveGroupKey,
     encryptForRelay,
     decryptFromRelay,
+    createRecordCipher,
 } from '../sync/group-cipher.js';
 import type { GroupId } from '../types.js';
+import { encodeBase64Url } from '../encoding.js';
 
 describe('GroupCipher', () => {
     const sharedSecret = new Uint8Array(32).fill(0xab);
@@ -99,6 +101,28 @@ describe('GroupCipher', () => {
             const key = deriveGroupKey(sharedSecret, groupId);
             expect(() => decryptFromRelay(new Uint8Array(10), key)).toThrow('too short');
         });
+    });
+
+    it('uses the pinned relay cipher version and authenticates the record context', () => {
+        const access = {
+            groupId, relayUrl: 'wss://relay.example/ws',
+            groupSecret: encodeBase64Url(sharedSecret), relayGroupCapability: 'A'.repeat(43),
+        };
+        const plaintext = new TextEncoder().encode('test record');
+        const operationId = 'a'.repeat(64);
+        const legacy = createRecordCipher(access);
+        const oldCiphertext = encryptForRelay(plaintext, deriveGroupKey(sharedSecret, groupId));
+        expect(legacy.decrypt(oldCiphertext, operationId)).toEqual(plaintext);
+
+        const versionedAccess = { ...access, relayCipherVersion: 1 as const };
+        const cipher = createRecordCipher(versionedAccess);
+        const encrypted = cipher.encrypt(plaintext, operationId);
+        expect(encrypted[0]).toBe(1);
+        expect(cipher.decrypt(encrypted, operationId)).toEqual(plaintext);
+        expect(() => cipher.decrypt(encrypted, 'b'.repeat(64))).toThrow();
+        expect(() => createRecordCipher({ ...versionedAccess, groupId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }).decrypt(encrypted, operationId)).toThrow();
+        expect(() => cipher.decrypt(oldCiphertext, operationId)).toThrow();
+        expect(() => legacy.decrypt(encrypted, operationId)).toThrow();
     });
 
 });

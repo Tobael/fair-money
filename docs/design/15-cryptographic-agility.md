@@ -1,6 +1,6 @@
 # Cryptographic agility and key migration
 
-As signing algorithms evolve, existing members still need to verify their accepted group history and retain their participant slots, expenses, and balances. The cryptographic migration extends the protocol with versioned signing and encryption formats. The [changelog](../changelog.md) identifies which changes are awaiting deployment, and the remaining migration steps are described below.
+As signing algorithms evolve, existing members still need to verify their accepted group history and retain their participant slots, expenses, and balances. The cryptographic migration extends the protocol with versioned signing and encryption formats. The [changelog](../changelog.md) records the first stability-testing milestone, and the remaining migration steps are described below.
 
 ## Current implementation
 

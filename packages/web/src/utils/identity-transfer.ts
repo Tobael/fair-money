@@ -1,13 +1,13 @@
 import {
     authorizeDeviceCommandV2, createDeviceIdentity, deriveGroupStateV2, parseIdentityTransfer,
     signIdentityDirectoryRecord, parseIdentityDirectoryRecord, projectIdentityDirectory,
-    type GroupAccessV2, type DeviceIdentity, type Ed25519KeyPair, type IdentityTransfer,
+    type GroupAccessV2, type DeviceIdentity, type SigningKeyPair, type IdentityTransfer,
 } from '@splitledger/core';
 import type { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 
 interface TransferIdentity {
     displayName: string;
-    rootKeyPair: Ed25519KeyPair;
+    rootKeyPair: SigningKeyPair;
     device: DeviceIdentity;
     directoryAccess: GroupAccessV2;
 }
@@ -39,7 +39,7 @@ export async function exportIdentitySnapshot(identity: TransferIdentity, storage
 
 export async function importIdentitySnapshot(json: string, deviceName: string, storage: IndexedDbOperationStorageV2): Promise<TransferIdentity> {
     const transfer = parseIdentityTransfer(JSON.parse(json));
-    const rootKeyPair = transfer.identity.rootKeyPair as Ed25519KeyPair;
+    const rootKeyPair = transfer.identity.rootKeyPair as SigningKeyPair;
     const device = createDeviceIdentity(rootKeyPair, deviceName);
     // Enroll locally from the validated snapshot; no relay or source device is required.
     const groups = transfer.groups.map(({ access, operations }) => ({

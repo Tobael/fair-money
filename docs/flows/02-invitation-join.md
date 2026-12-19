@@ -21,7 +21,7 @@ Each invitation can be claimed once. Keep the link private until its intended re
 
 The HTTPS invitation opens the web application. The whole URL, including the part after `#`, is required to decrypt the invitation. If an invitation opens with an invalid or tampered message, copy the complete original link from the message and paste it into **Join Group**. Open the link in your usual browser if the messenger's embedded browser uses separate identity storage.
 
-The upcoming compact encrypted CBOR format shortens invitation links and retains support for earlier protocol-v2 JSON invitations. The [changelog](../changelog.md) records its release status.
+The compact encrypted CBOR format shortens invitation links and retains support for earlier protocol-v2 JSON invitations. It is included in the December 19 stability-testing milestone in the [changelog](../changelog.md).
 
 An embedded messenger browser may have identity storage separate from Safari or another browser. The planned native-link experience will offer Open App, Install App, Copy Code, and Continue in Browser with an explanation of browser-local identity storage.
 

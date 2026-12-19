@@ -195,7 +195,6 @@ export function validateMembershipAuthorizationV2(values: readonly unknown[]): S
     const ordered = validateOperationGraphV2(values);
     const root = ordered[0]!;
     if (root.payload.type !== 'GroupCreated') throw new Error('Invalid protocol v2 root');
-    if (root.actorPublicKey.length !== 64) throw new Error('GroupCreated must be signed by its creator root');
 
     const byId = new Map(ordered.map((operation) => [operation.operationId, operation]));
     const ancestorsById = new Map<string, ReadonlySet<string>>();

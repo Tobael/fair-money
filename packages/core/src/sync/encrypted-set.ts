@@ -1,6 +1,6 @@
 import type { GroupId } from '../types.js';
 import type { GroupAccessV2 } from '../protocol-v2/storage.js';
-import { deriveGroupKey, encryptForRelay, decryptFromRelay } from './group-cipher.js';
+import { createRecordCipher } from './group-cipher.js';
 import { RelayTransport } from './relay-transport.js';
 import type { Transport, TransportEntry } from './transport.js';
 
@@ -34,9 +34,9 @@ export async function exchangeEncryptedSet<T>(options: {
     const { access } = options;
     const transport = options.transport ?? createRelayForAccess(access);
     const groupId = access.groupId as GroupId;
-    const key = deriveGroupKey(decodeBase64(access.groupSecret), groupId);
+    const cipher = createRecordCipher(access);
     const decode = (entries: TransportEntry[]) => entries.map((entry) => options.parse(
-        JSON.parse(new TextDecoder().decode(decryptFromRelay(decodeBase64(entry.encryptedOperation), key))), entry.operationId,
+        JSON.parse(new TextDecoder().decode(cipher.decrypt(decodeBase64(entry.encryptedOperation), entry.operationId))), entry.operationId,
     ));
     try {
         await transport.connect(groupId);
@@ -51,7 +51,7 @@ export async function exchangeEncryptedSet<T>(options: {
         for (const record of local) {
             await transport.publishEntry(groupId, {
                 operationId: options.id(record),
-                encryptedOperation: encodeBase64(encryptForRelay(new TextEncoder().encode(JSON.stringify(record)), key)),
+                encryptedOperation: encodeBase64(cipher.encrypt(new TextEncoder().encode(JSON.stringify(record)), options.id(record))),
             });
         }
         const remote = await transport.getOperations(groupId);

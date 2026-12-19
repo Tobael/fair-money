@@ -60,6 +60,20 @@ describe('relay transport failure handling', () => {
         const transport = client();
         await expect(transport.publishEntry(id, { operationId: 'a'.repeat(64), encryptedOperation: 'opaque' })).rejects.toThrow('disconnected');
     });
+    it('replays an initial read only once when namespace admission challenges overlap', async () => {
+        const { transport, socket } = await opened();
+        const read = transport.getOperations(id);
+        const challenge = { type: 'ERROR', groupId: id, code: 'ADMISSION_REQUIRED', message: 'Proof required', admissionDifficulty: 8 };
+        const retriedReads = () => socket.sent.filter((message) => message.type === 'GET_OPERATIONS' && message.admissionProof);
+        socket.message(challenge);
+        socket.message(challenge);
+        await vi.waitFor(() => expect(retriedReads()).toHaveLength(1));
+        socket.message(challenge);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(retriedReads()).toHaveLength(1);
+        socket.message({ type: 'OPERATIONS_RESPONSE', groupId: id, operations: [], nextCursor: 0, hasMore: false });
+        await expect(read).resolves.toEqual([]);
+    });
     it('rejects relay errors promptly and prevents infinite cursor pagination', async () => {
         const { transport, socket } = await opened();
         const rejected = expect(transport.getOperations(id)).rejects.toThrow('UNAUTHORIZED');

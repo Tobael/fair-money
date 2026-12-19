@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { GroupStateV2, InvitePayloadV2 } from '@splitledger/core';
+import { useNavigate } from 'react-router-dom';
+import { InviteParseError, type GroupStateV2, type InvitePayloadV2 } from '@splitledger/core';
 
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
@@ -17,9 +17,7 @@ export function JoinGroup() {
     const { prepareInviteV2, claimInviteV2 } = useApp();
     const { t } = useI18n();
     const navigate = useNavigate();
-    const { token: pathToken } = useParams<{ token: string }>();
-    const [searchParams] = useSearchParams();
-    const [inviteLink, setInviteLink] = useState(pathToken ?? searchParams.get('token') ?? '');
+    const [inviteLink, setInviteLink] = useState('');
     const [preview, setPreview] = useState<{ link: string; invite: InvitePayloadV2; state: GroupStateV2 } | null>(null);
     const [selectedParticipantId, setSelectedParticipantId] = useState('');
     const [joining, setJoining] = useState(false);
@@ -33,6 +31,7 @@ export function JoinGroup() {
                 setInviteLink(token);
                 setPreview(null);
                 setSelectedParticipantId('');
+                setError('');
             }
         };
         void browserLinkReceiver.getInitialUrl().then((url) => {
@@ -66,7 +65,12 @@ export function JoinGroup() {
             );
             navigate(`/group/${groupId}`);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Failed to join group');
+            if (caught instanceof InviteParseError) {
+                setError(caught.reason === 'missing-key' ? t.joinGroup.missingInviteKey
+                    : caught.reason === 'unsupported-version' ? t.joinGroup.unsupportedInviteVersion : t.joinGroup.invalidInvite);
+            } else {
+                setError(caught instanceof Error ? caught.message : 'Failed to join group');
+            }
         } finally {
             setJoining(false);
             setStatus('');
@@ -86,6 +90,9 @@ export function JoinGroup() {
                     <Label>{t.joinGroup.inviteLabel}</Label>
                     <Input
                         type="text"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         placeholder={t.joinGroup.invitePlaceholder}
                         value={inviteLink}
                         onChange={(event) => {

@@ -60,7 +60,7 @@ services:
     restart: unless-stopped
     networks:
       - external_network
-    # Only the browser frontend is behind Anubis; the relay remains app-facing.
+    # The homelab Traefik file provider routes directly to this frontend.
     labels:
       - traefik.enable=false
 

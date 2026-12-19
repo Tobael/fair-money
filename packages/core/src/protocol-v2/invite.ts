@@ -1,16 +1,22 @@
 import { gcm } from '@noble/ciphers/aes';
 import { z } from 'zod';
 
-import { canonicalize, generateRandomBytes } from '../crypto.js';
+import { generateRandomBytes } from '../crypto.js';
+import { decodeBase64Url, encodeBase64Url } from '../encoding.js';
+import { decodeInvitePayload, encodeInvitePayload } from './invite-cbor.js';
 
-const INVITE_AAD = new TextEncoder().encode('fair-money:v2:invite');
+const LEGACY_AAD = new TextEncoder().encode('fair-money:v2:invite');
+const COMPACT_AAD = new TextEncoder().encode('fair-money:invite:1:aes-256-gcm:cbor');
+const COMPACT_PREFIX = '1.';
+const MAX_TOKEN_LENGTH = 16_384;
 const NONCE_LENGTH = 12;
 const base64Secret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 function secureOrLoopback(url: URL, secureProtocols: readonly string[]): boolean {
     return secureProtocols.includes(url.protocol)
         || (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
-            && ['http:', 'ws:'].includes(url.protocol));
+            && ((url.protocol === 'http:' && secureProtocols.includes('https:'))
+                || (url.protocol === 'ws:' && secureProtocols.includes('wss:'))));
 }
 
 export const invitePayloadV2Schema = z.object({
@@ -21,6 +27,7 @@ export const invitePayloadV2Schema = z.object({
     }),
     relayGroupCapability: base64Secret,
     groupSecret: base64Secret,
+    relayCipherVersion: z.literal(1).optional(),
     scope: z.enum(['targeted', 'any-unclaimed-slot']),
     participantId: z.string().uuid().regex(/^[0-9a-f-]+$/).optional(),
     capabilityId: z.string().uuid().regex(/^[0-9a-f-]+$/),
@@ -45,34 +52,31 @@ export interface EncryptedInviteV2 {
     decryptionKey: string;
 }
 
-function base64UrlEncode(bytes: Uint8Array): string {
-    let base64: string;
-    if (typeof Buffer !== 'undefined') base64 = Buffer.from(bytes).toString('base64');
-    else base64 = btoa(String.fromCharCode(...bytes));
-    return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export class InviteParseError extends Error {
+    readonly reason: 'missing-key' | 'invalid' | 'unsupported-version';
+
+    constructor(reason: 'missing-key' | 'invalid' | 'unsupported-version') {
+        super(reason === 'missing-key'
+            ? 'Invite link is missing its decryption key'
+            : reason === 'unsupported-version' ? 'Unsupported invite version. Update Fair Money.' : 'Invalid or tampered protocol v2 invite');
+        this.name = 'InviteParseError';
+        this.reason = reason;
+    }
 }
 
-function base64UrlDecode(value: string): Uint8Array {
-    if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid protocol v2 invite encoding');
-    let base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4 !== 0) base64 += '=';
-    if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(base64, 'base64'));
-    const binary = atob(base64);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
-function inviteParts(input: string): { token: string; key: string } {
+function inviteParts(input: string): { token: string; key: string | null } {
     try {
         const url = new URL(input);
+        if (!secureOrLoopback(url, ['https:'])) throw new Error('Join URL must use HTTPS');
         const match = url.pathname.match(/^\/invite\/([^/]+)\/?$/);
         const key = new URLSearchParams(url.hash.slice(1)).get('key');
-        if (!match?.[1] || !key) throw new Error('Missing invite ciphertext or fragment key');
+        if (!match?.[1]) throw new Error('Missing invite ciphertext');
         return { token: decodeURIComponent(match[1]), key };
     } catch (error) {
         if (input.includes('://')) throw error;
         const [token, fragment = ''] = input.split('#', 2);
         const key = new URLSearchParams(fragment).get('key');
-        if (!token || !key) throw new Error('Missing invite ciphertext or fragment key');
+        if (!token) throw new Error('Missing invite ciphertext');
         return { token, key };
     }
 }
@@ -90,12 +94,13 @@ export function createInviteV2(
     if (!secureOrLoopback(base, ['https:'])) throw new Error('Join URL must use HTTPS');
     const key = generateRandomBytes(32);
     const nonce = generateRandomBytes(NONCE_LENGTH);
-    const ciphertext = gcm(key, nonce, INVITE_AAD).encrypt(canonicalize(parsed));
+    const ciphertext = gcm(key, nonce, COMPACT_AAD).encrypt(encodeInvitePayload(parsed));
     const encrypted = new Uint8Array(nonce.length + ciphertext.length);
     encrypted.set(nonce);
     encrypted.set(ciphertext, nonce.length);
-    const token = base64UrlEncode(encrypted);
-    const decryptionKey = base64UrlEncode(key);
+    const token = COMPACT_PREFIX + encodeBase64Url(encrypted);
+    if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
+    const decryptionKey = encodeBase64Url(key);
     const url = new URL(`/invite/${encodeURIComponent(token)}`, base);
     url.hash = new URLSearchParams({ key: decryptionKey }).toString();
     return { url: url.toString(), token, decryptionKey };
@@ -104,19 +109,29 @@ export function createInviteV2(
 /** Decrypt and strictly validate a full HTTPS invite URL or compact token reference. */
 export function parseInviteV2(input: string): InvitePayloadV2 {
     try {
-        const { token, key } = inviteParts(input);
-        const encrypted = base64UrlDecode(token);
-        const keyBytes = base64UrlDecode(key);
-        if (keyBytes.length !== 32 || encrypted.length < NONCE_LENGTH + 16) {
+        const { token, key } = inviteParts(input.trim());
+        if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
+        const compact = token.startsWith(COMPACT_PREFIX);
+        if (/^\d+\./.test(token) && !compact) throw new InviteParseError('unsupported-version');
+        const encrypted = decodeBase64Url(compact ? token.slice(COMPACT_PREFIX.length) : token);
+        if (encrypted.length < NONCE_LENGTH + 16) throw new Error('Invalid encrypted invite length');
+        if (!key) throw new InviteParseError('missing-key');
+        const keyBytes = decodeBase64Url(key);
+        if (keyBytes.length !== 32) {
             throw new Error('Invalid encrypted invite length');
         }
         const plaintext = gcm(
             keyBytes,
             encrypted.slice(0, NONCE_LENGTH),
-            INVITE_AAD,
+            compact ? COMPACT_AAD : LEGACY_AAD,
         ).decrypt(encrypted.slice(NONCE_LENGTH));
-        return invitePayloadV2Schema.parse(JSON.parse(new TextDecoder().decode(plaintext)));
-    } catch {
-        throw new Error('Invalid or tampered protocol v2 invite');
+        const parsed = invitePayloadV2Schema.parse(compact
+            ? decodeInvitePayload(plaintext)
+            : JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plaintext)));
+        if (!compact && parsed.relayCipherVersion !== undefined) throw new Error('Unsupported legacy invite field');
+        return parsed;
+    } catch (error) {
+        if (error instanceof InviteParseError) throw error;
+        throw new InviteParseError('invalid');
     }
 }

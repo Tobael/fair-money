@@ -15,6 +15,7 @@ export function createGroupAccessV2(groupId: string, relayUrl: string): GroupAcc
         relayUrl,
         relayGroupCapability: base64UrlEncode(generateRandomBytes(32)),
         groupSecret: base64UrlEncode(generateRandomBytes(32)),
+        relayCipherVersion: 1,
     });
 }
 
@@ -24,5 +25,6 @@ export function groupAccessFromInviteV2(invite: InvitePayloadV2): GroupAccessV2 
         relayUrl: invite.relayUrl,
         relayGroupCapability: invite.relayGroupCapability,
         groupSecret: invite.groupSecret,
+        ...(invite.relayCipherVersion === undefined ? {} : { relayCipherVersion: invite.relayCipherVersion }),
     });
 }

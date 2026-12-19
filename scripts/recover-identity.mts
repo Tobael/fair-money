@@ -5,10 +5,10 @@ import { Writable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import {
-    createGroupAccessV2, createRelayForAccess, decryptFromRelay, deriveGroupKey,
+    createGroupAccessV2, createRelayForAccess, createRecordCipher,
     deriveGroupStateV2, groupAccessV2Schema, parseIdentityTransfer, rootIdentitySchema,
     signedOperationV2Schema, signIdentityDirectoryRecord,
-    type Ed25519KeyPair, type GroupId, type Transport, type GroupAccessV2, type IdentityTransfer,
+    type SigningKeyPair, type GroupId, type Transport, type GroupAccessV2, type IdentityTransfer,
 } from '../packages/core/src/index.ts';
 import { decryptIdentity, encryptIdentity } from '../packages/web/src/utils/identity-export.ts';
 
@@ -55,9 +55,9 @@ export async function recover(json: string, relay: (access: GroupAccessV2) => Tr
             continue;
         }
         try {
-            const key = deriveGroupKey(Buffer.from(access.groupSecret, 'base64url'), id);
+            const cipher = createRecordCipher(access);
             const operations = entries.map(({ encryptedOperation, operationId }) => {
-                const plain = decryptFromRelay(Buffer.from(encryptedOperation, 'base64'), key);
+                const plain = cipher.decrypt(Buffer.from(encryptedOperation, 'base64'), operationId);
                 const op = signedOperationV2Schema.parse(JSON.parse(new TextDecoder().decode(plain)));
                 if (op.operationId !== operationId || op.groupId !== id) throw new Error('binding');
                 return op;
@@ -84,7 +84,7 @@ export async function recover(json: string, relay: (access: GroupAccessV2) => Tr
         format: 'fair-money-identity-transfer', version: 3,
         identity: { ...root, directoryAccess }, groups,
         directoryRecords: groups.map(({ access }, index) => signIdentityDirectoryRecord(
-            root.rootKeyPair as Ed25519KeyPair, directoryAccess.groupId,
+            root.rootKeyPair as SigningKeyPair, directoryAccess.groupId,
             { type: 'GroupShared', access, groupName: names[index]! },
         )),
     });

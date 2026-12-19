@@ -1,13 +1,13 @@
-import { generateKeyPair, sign, verify } from './crypto.js';
+import { generateKeyPair, signingKeyPairMatches, signingPublicKeySchema, signingSecretKeySchema } from './crypto.js';
 import { z } from 'zod';
-import type { DeviceIdentity, Ed25519KeyPair, RootIdentity } from './types.js';
+import type { DeviceIdentity, SigningKeyPair, RootIdentity, SigningSuite } from './types.js';
 
 export function createRootIdentity(displayName: string): RootIdentity {
-    return { rootKeyPair: generateKeyPair(), displayName, createdAt: Date.now() };
+    return { rootKeyPair: generateKeyPair('ml-dsa-65'), displayName, createdAt: Date.now() };
 }
 
-export function createDeviceIdentity(rootKeyPair: Ed25519KeyPair, deviceName: string): DeviceIdentity {
-    const deviceKeyPair = generateKeyPair();
+export function createDeviceIdentity(rootKeyPair: SigningKeyPair, deviceName: string, suite: SigningSuite = 'ml-dsa-65'): DeviceIdentity {
+    const deviceKeyPair = generateKeyPair(suite);
     return {
         deviceKeyPair,
         rootPublicKey: rootKeyPair.publicKey,
@@ -15,11 +15,8 @@ export function createDeviceIdentity(rootKeyPair: Ed25519KeyPair, deviceName: st
     };
 }
 
-const key = z.string().regex(/^[0-9a-f]{64}$/);
-export const identityKeyPairSchema = z.object({ publicKey: key, secretKey: key }).strict().superRefine((value, context) => {
-    const pair = value as Ed25519KeyPair;
-    const challenge = new TextEncoder().encode('fair-money-identity-key-validation');
-    if (!verify(challenge, sign(challenge, pair.secretKey), pair.publicKey)) {
+export const identityKeyPairSchema = z.object({ publicKey: signingPublicKeySchema, secretKey: signingSecretKeySchema }).strict().superRefine((value, context) => {
+    if (!signingKeyPairMatches(value as SigningKeyPair)) {
         context.addIssue({ code: z.ZodIssueCode.custom, message: 'Identity key pair does not match' });
     }
 });
@@ -30,6 +27,6 @@ export const rootIdentitySchema = z.object({
 }).strict();
 export const deviceIdentitySchema = z.object({
     deviceKeyPair: identityKeyPairSchema,
-    rootPublicKey: key,
+    rootPublicKey: signingPublicKeySchema,
     deviceName: z.string().trim().min(1).max(100),
 }).strict();

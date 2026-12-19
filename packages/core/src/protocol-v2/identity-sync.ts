@@ -1,10 +1,16 @@
 import { exchangeEncryptedSet } from '../sync/encrypted-set.js';
 import type { Transport } from '../sync/transport.js';
-import type { DeviceIdentity, Ed25519KeyPair } from '../types.js';
+import type { DeviceIdentity, SigningKeyPair } from '../types.js';
+import { createDeviceIdentity } from '../identity.js';
+import { signingSuiteForKey } from '../crypto.js';
+import { authorizeDeviceCommandV2, revokeDeviceCommandV2 } from './commands.js';
+import { deriveGroupStateV2 } from './projector.js';
+import type { SignedOperationV2 } from './schemas.js';
 import { GroupServiceV2 } from './group-service.js';
 import { synchronizeGroupV2 } from './group-sync.js';
 import { parseIdentityDirectoryRecord, projectIdentityDirectory, signIdentityDirectoryRecord, type IdentityDirectoryPayload, type IdentityDirectoryRecord } from './identity-directory.js';
 import type { GroupAccessStorageV2, GroupAccessV2, OperationStorageV2 } from './storage.js';
+import { groupAccessMatches } from './storage.js';
 
 export interface IdentitySyncStorage extends OperationStorageV2, GroupAccessStorageV2 {
     getDirectoryRecords(directoryId: string): Promise<IdentityDirectoryRecord[]>;
@@ -12,9 +18,19 @@ export interface IdentitySyncStorage extends OperationStorageV2, GroupAccessStor
     isGroupHidden(groupId: string): Promise<boolean>;
 }
 export interface SyncIdentity {
-    rootKeyPair: Ed25519KeyPair;
+    rootKeyPair: SigningKeyPair;
     device: DeviceIdentity;
     directoryAccess: GroupAccessV2;
+}
+
+/** A self-authorized device upgrade, persisted atomically by the platform store. */
+export interface DeviceSigningUpgrade {
+    rootPublicKey: string;
+    previousDevicePublicKey: string;
+    directoryId: string;
+    device: DeviceIdentity;
+    directoryRecords: IdentityDirectoryRecord[];
+    operations: SignedOperationV2[];
 }
 
 /** Identity-private discovery; never a product group or durable relay dependency. */
@@ -29,6 +45,41 @@ export class IdentitySyncService {
     }
     async isRevoked() {
         return projectIdentityDirectory(await this.records()).revokedDevices.has(this.identity.device.deviceKeyPair.publicKey);
+    }
+
+    async prepareDeviceSigningUpgrade(): Promise<DeviceSigningUpgrade> {
+        const { rootKeyPair, device, directoryAccess } = this.identity;
+        const previousDevicePublicKey = device.deviceKeyPair.publicKey;
+        if (signingSuiteForKey(previousDevicePublicKey) !== 'ed25519') {
+            throw new Error('Current device already uses ML-DSA-65');
+        }
+        if (await this.isRevoked()) throw new Error('Current device is revoked');
+        const upgraded = createDeviceIdentity(rootKeyPair, device.deviceName, 'ml-dsa-65');
+        const nextKey = upgraded.deviceKeyPair.publicKey;
+        const operations: SignedOperationV2[] = [];
+        for (const groupId of await this.storage.getGroupIds()) {
+            if (await this.storage.isGroupHidden(groupId)) continue;
+            const history = await this.storage.getOperations(groupId);
+            if (!history.length) continue;
+            const state = deriveGroupStateV2(history);
+            if (state.devices[previousDevicePublicKey]?.status === 'revoked') throw new Error('Current device is revoked');
+            if (!Object.values(state.participants).some((participant) => participant.status === 'claimed'
+                && participant.claimedRootPublicKey === rootKeyPair.publicKey)) continue;
+            const authorize = authorizeDeviceCommandV2({ history, actor: rootKeyPair }, nextKey, upgraded.deviceName);
+            operations.push(authorize);
+            if (state.devices[previousDevicePublicKey]?.status === 'active') {
+                operations.push(revokeDeviceCommandV2({ history: [...history, authorize], actor: rootKeyPair },
+                    rootKeyPair.publicKey, previousDevicePublicKey, 'Device signing key upgraded'));
+            }
+        }
+        const directoryId = directoryAccess.groupId;
+        return {
+            rootPublicKey: rootKeyPair.publicKey, previousDevicePublicKey, directoryId, device: upgraded, operations,
+            directoryRecords: [
+                signIdentityDirectoryRecord(rootKeyPair, directoryId, { type: 'DeviceRegistered', devicePublicKey: nextKey, deviceName: upgraded.deviceName }),
+                signIdentityDirectoryRecord(rootKeyPair, directoryId, { type: 'DeviceRevoked', devicePublicKey: previousDevicePublicKey }),
+            ],
+        };
     }
     private async append(payload: IdentityDirectoryPayload) {
         await this.storage.putDirectoryRecords([signIdentityDirectoryRecord(
@@ -102,7 +153,7 @@ export class IdentitySyncService {
                 if (await this.storage.isGroupHidden(groupAccess.groupId)) continue;
                 const local = await this.storage.getGroupAccess(groupAccess.groupId);
                 if (!local) await this.storage.storeGroupAccess(groupAccess);
-                else if (local.groupSecret !== groupAccess.groupSecret || local.relayGroupCapability !== groupAccess.relayGroupCapability || local.relayUrl !== groupAccess.relayUrl) {
+                else if (!groupAccessMatches(local, groupAccess)) {
                     errors.set(groupAccess.groupId, new Error('Discovered access conflicts with local group access'));
                 }
             }

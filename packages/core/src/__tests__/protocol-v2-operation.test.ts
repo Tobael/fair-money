@@ -7,6 +7,7 @@ import {
     type UnsignedOperationV2,
 } from '../protocol-v2/index.js';
 import type { SecretKey } from '../types.js';
+import { generateKeyPair, hash, canonicalize } from '../crypto.js';
 
 const secretKey = '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60' as SecretKey;
 
@@ -49,6 +50,19 @@ describe('protocol v2 signed operations', () => {
     it('rejects unknown signed fields', () => {
         const signed = signOperationV2(rootOperation, secretKey);
         expect(() => verifyOperationV2({ ...signed, futureField: true })).toThrow();
+    });
+
+    it('authenticates the ML-DSA suite and the complete canonical operation', () => {
+        const key = generateKeyPair('ml-dsa-65');
+        const operation = { ...rootOperation, actorPublicKey: key.publicKey, signatureSuite: 'ml-dsa-65' as const };
+        const signed = signOperationV2(operation, key.secretKey);
+        expect(signed.signatureSuite).toBe('ml-dsa-65');
+        expect(verifyOperationV2(signed).operationId).toBe(signed.operationId);
+        expect(() => verifyOperationV2({ ...signed, signatureSuite: undefined })).toThrow();
+        const altered = { ...operation, payload: { ...operation.payload, groupName: 'Altered' } };
+        expect(() => verifyOperationV2({ ...altered, operationId: hash(canonicalize(altered)), signature: signed.signature }))
+            .toThrow('signature is invalid');
+        expect(() => signOperationV2(operation, secretKey)).toThrow();
     });
 
     it('rejects duplicate or unsorted frontier parents', () => {

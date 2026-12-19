@@ -23,7 +23,7 @@ const config = {
         routeBasePath: '/',
         numberPrefixParser: false,
         sidebarPath: './sidebars.js',
-        editUrl: ({ docPath }) => `https://github.com/Tobael/split-ledger/edit/${process.env.GITHUB_REF_NAME === 'docs-site' ? 'docs-site' : 'main'}/docs/${docPath}`,
+        editUrl: ({ docPath }) => `https://github.com/Tobael/split-ledger/edit/main/docs/${docPath}`,
       },
       blog: false,
       pages: false,

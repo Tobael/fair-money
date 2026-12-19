@@ -6,7 +6,7 @@ import {
     decryptIdentity,
     readFileAsText,
 } from '../utils/identity-export';
-import type { GroupId } from '@splitledger/core';
+import { signingSuiteForKey, type GroupId } from '@splitledger/core';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -16,10 +16,16 @@ import { Download, KeyRound, Languages, Pencil, ShieldCheck, Trash2, Upload } fr
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';
 import { ConfirmationAction } from '../components/ConfirmationAction';
 
+function shortPublicKey(key: string): string {
+    const encoded = key.slice(key.indexOf(':') + 1);
+    return `${encoded.slice(0, 8)}…${encoded.slice(-8)}`;
+}
+
 export function Settings() {
     const {
         identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked,
         getAuthorizedDevicesV2, revokeDeviceV2,
+        upgradeDeviceSigningKey,
         exportIdentityTransferV2, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
     const { t, locale, setLocale } = useI18n();
@@ -62,10 +68,22 @@ export function Settings() {
         }
     };
 
+    const handleSigningUpgrade = async () => {
+        setBusy(true);
+        setStatus(null);
+        try {
+            await upgradeDeviceSigningKey();
+            setStatus({ type: 'success', msg: t.settings.signingUpgradeSuccess });
+        } catch {
+            setStatus({ type: 'error', msg: t.settings.signingUpgradeFailed });
+        } finally { setBusy(false); }
+    };
+
     if (!identity) return null;
 
-    const pubkeyShort = identity.rootKeyPair.publicKey.slice(0, 8) + '…' + identity.rootKeyPair.publicKey.slice(-8);
-    const devicePubkeyShort = identity.device.deviceKeyPair.publicKey.slice(0, 8) + '…' + identity.device.deviceKeyPair.publicKey.slice(-8);
+    const pubkeyShort = shortPublicKey(identity.rootKeyPair.publicKey);
+    const devicePubkeyShort = shortPublicKey(identity.device.deviceKeyPair.publicKey);
+    const identityAlgorithm = signingSuiteForKey(identity.rootKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519';
 
     const handleExport = async () => {
         if (exportPassword.length < 6) {
@@ -232,11 +250,19 @@ export function Settings() {
                             {identity.device.deviceName} <span className="text-xs font-normal text-[#716969]">({t.settings.thisDevice})</span>
                         </div>
                         <code className="text-xs text-[#716969]">{devicePubkeyShort}</code>
+                        <div className="text-xs text-[#716969]">{signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519'}</div>
                     </div>
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${currentDeviceRevoked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                         {currentDeviceRevoked ? t.settings.deviceRevokedLabel : t.common.active}
                     </span>
                 </div>
+
+                {!currentDeviceRevoked && signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ed25519' && (
+                    <div className="mt-4 space-y-2">
+                        <p className="text-sm text-[#716969]">{t.settings.signingUpgradeDescription}</p>
+                        <Button variant="secondary" disabled={busy} onClick={() => void handleSigningUpgrade()}>{t.settings.signingUpgradeButton}</Button>
+                    </div>
+                )}
 
                 {/* Other Devices */}
                 {[...authorizedDevices.keys()].some((key) => key !== identity.device.deviceKeyPair.publicKey) && (
@@ -247,7 +273,7 @@ export function Settings() {
                                 <div key={key} className="flex items-center justify-between gap-3 rounded-lg bg-[#f7f9f7] p-3">
                                     <div className="min-w-0">
                                         <div className="truncate font-medium">{data.name}</div>
-                                        <code className="block text-xs text-[#716969]">{key.slice(0, 8)}…{key.slice(-8)}</code>
+                                        <code className="block text-xs text-[#716969]">{shortPublicKey(key)}</code>
                                         <div className="text-xs text-[#716969]">{t.settings.groupAccessCount(data.groups.length)}</div>
                                     </div>
                                     <ConfirmationAction description={t.settings.confirmRevoke} onConfirm={() => handleRevoke(key)} destructive>
@@ -343,7 +369,7 @@ export function Settings() {
             <Card className="animate-fade-in stagger-4">
                 <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5" />{t.settings.securityTitle}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                    {[t.settings.securityEd25519, t.settings.securitySigned, t.settings.securityRelay].map((text, i) => (
+                    {[t.settings.securityIdentity(identityAlgorithm), t.settings.securitySigned, t.settings.securityRelay].map((text, i) => (
                         <div key={i} className="flex gap-3 text-sm text-[#716969]">
                             <KeyRound className="mt-0.5 size-4 shrink-0 text-[#004502]" />
                             <span>{text}</span>

@@ -7,14 +7,14 @@ import {
     type OperationPayloadV2,
     type SignedOperationV2,
 } from '../protocol-v2/index.js';
-import type { Ed25519KeyPair } from '../types.js';
+import type { SigningKeyPair } from '../types.js';
 
 const groupId = '018cc251-f400-7000-8000-000000000001';
 const creatorId = '018cc251-f400-7000-8000-000000000002';
 const guestId = '018cc251-f400-7000-8000-000000000003';
 const expenseId = '018cc251-f400-7000-8000-000000000010';
 
-function child(parent: SignedOperationV2, payload: OperationPayloadV2, actor: Ed25519KeyPair) {
+function child(parent: SignedOperationV2, payload: OperationPayloadV2, actor: SigningKeyPair) {
     return signOperationV2({
         protocolVersion: 2,
         groupId,
@@ -31,8 +31,8 @@ function expenseData(amountMinorUnits = 1000, splits = { [creatorId]: 1000 }) {
 }
 
 function authorizedCreatorHistory() {
-    const creator = generateKeyPair();
-    const device = generateKeyPair();
+    const creator = generateKeyPair('ed25519');
+    const device = generateKeyPair('ed25519');
     const root = signOperationV2({
         protocolVersion: 2,
         groupId,

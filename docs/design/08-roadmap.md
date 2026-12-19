@@ -4,7 +4,7 @@ Fair Money's development follows a sequence that preserves a complete web applic
 
 ## Foundation implemented
 
-The web client now has platform adapters, durable local history, protocol-v2 participant slots and claims, immutable expense corrections, deterministic projection, and a self-hostable encrypted relay. Tests cover offline concurrency, invitation handling, relay recovery, and device transfer. The latest invitation and cryptographic changes are implemented locally and await integration and deployment.
+The web client now has platform adapters, durable local history, protocol-v2 participant slots and claims, immutable expense corrections, deterministic projection, and a self-hostable encrypted relay. Tests cover offline concurrency, invitation handling, relay recovery, and device transfer. The December 19 stability-testing candidate includes the invitation fixes and first cryptographic migration slice.
 
 ## What comes next
 

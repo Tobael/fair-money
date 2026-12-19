@@ -3,7 +3,7 @@
 # =============================================================================
 
 # Stage 1: Build
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 RUN apk add --no-cache python3 make g++
 ENV npm_config_nodedir=/usr/local
@@ -33,7 +33,7 @@ RUN npm run build --workspace=packages/core && \
 RUN npm prune --omit=dev --workspaces --include-workspace-root
 
 # Stage 2: Runtime
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 
 RUN apk add --no-cache tini
 WORKDIR /app

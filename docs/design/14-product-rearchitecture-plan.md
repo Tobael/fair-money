@@ -210,9 +210,10 @@ The active protocol-v2 runtime now provides:
 
 Current validation baseline:
 
-- 85 core tests pass, including protocol vectors, legacy compatibility, compact invites and mixed signing suites.
+- 86 core tests pass, including protocol vectors, legacy compatibility, compact invites, mixed signing suites and overlapping relay admission challenges.
 - 30 relay tests pass, including targeted and generic claims, encrypted identity discovery, admission, pagination, edit and revocation integration.
 - 50 web tests pass, including offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery and device-wide revocation.
+- The Node.js 24 web and relay containers built and passed a local health check. An isolated Chromium smoke test created a new identity from a compact invitation, preserved its fragment through onboarding, claimed a group created with an Ed25519 root, and converged through the relay. The physical-device checklist remains pending.
 - Full workspace lint passes.
 - Full production build passes.
 - `better-sqlite3` is upgraded to 12.11.1 for Node 26 compatibility.
@@ -299,7 +300,7 @@ Exit criterion: clean CI and a reproducible baseline before protocol migration.
 - [x] Replace the combined v1 ledger/identity IndexedDB adapter with a dedicated identity-only store and contract test.
 - Add parity/contract tests for future Tauri storage implementations.
 - [x] Extract invitation reception behind `LinkReceiver` and support canonical `/invite/<token>` web routes.
-- [x] Preserve the invitation fragment key when returning from identity creation or import to the web join route; cover the redirect and link extraction with regression tests. On 2026-12-19, the deployed onboarding bundle still omitted the fragment. Deployment of the fix and physical iOS browser verification remain pending.
+- [x] Preserve the invitation fragment key when returning from identity creation or import to the web join route; cover the redirect and link extraction with regression tests. On 2026-12-19, the earlier deployed onboarding bundle still omitted the fragment. The fix is included in the stability-testing candidate; physical iOS browser verification remains pending.
 - [x] Distinguish a missing invitation fragment key from an unverifiable encrypted invitation, offer full-link paste instructions, and test targeted and generic encrypted invites through the web onboarding redirect.
 - [x] Replace the Fair Money Anubis challenge with direct, rate-limited Traefik routing in the homelab configuration to prevent fragment disclosure in challenge requests. Live cutover verified on 2026-12-19 with direct frontend and asset responses, rejection of direct origin access, and removal of the dedicated Anubis container. See [Traefik security](../traefik-security.md).
 - [x] Extract device metadata, relay preferences, synchronization lifecycle, connectivity state, and text sharing behind tested browser platform adapters.
@@ -383,6 +384,7 @@ Exit criterion: complete local group lifecycle and property tests pass without n
 - [x] Bound opaque relay abuse with WebSocket-frame, per-group byte, total byte, and namespace ceilings; document that arbitrary ciphertext cannot be classified.
 - [x] Add shared per-source namespace-creation, publish-count, and upload-byte rate limits across WebSocket connections.
 - [x] Add configurable proof-of-work namespace admission bound to the group UUID and capability, without requiring relay accounts.
+- [x] Coalesce duplicate namespace admission challenges for an initial subscription and fetch. A real container smoke test exposed duplicate history responses interfering with the publication read barrier; the regression is covered by the transport test suite.
 - [x] Add optional token-authenticated storage monitoring and targeted namespace deletion/denylisting without payload inspection.
 
 Exit criterion: web clients on separate devices can use either the project relay or a clean self-hosted relay and converge deterministically.

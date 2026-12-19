@@ -23,7 +23,7 @@ const secondGuestId = '018cc251-f400-7000-8000-000000000004';
 
 describe('protocol v2 command builders', () => {
     it('creates a signed group with its authorization policy in history', () => {
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator,
             groupId, creatorParticipantId: creatorId, expenseEditPolicy: 'creator-only',
@@ -36,7 +36,7 @@ describe('protocol v2 command builders', () => {
     });
 
     it('merges every current frontier head into the next command', () => {
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId,
             creatorParticipantId: creatorId, createdAt: 1767225600000,
@@ -58,8 +58,8 @@ describe('protocol v2 command builders', () => {
     });
 
     it('issues a secret-backed capability and completes its targeted claim', () => {
-        const creator = generateKeyPair();
-        const claimant = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const claimant = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId,
             creatorParticipantId: creatorId, createdAt: 1767225600000,
@@ -92,8 +92,8 @@ describe('protocol v2 command builders', () => {
     });
 
     it('does not return an unauthorized command', () => {
-        const creator = generateKeyPair();
-        const stranger = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const stranger = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId,
             creatorParticipantId: creatorId,
@@ -105,8 +105,8 @@ describe('protocol v2 command builders', () => {
     });
 
     it('builds the device expense, correction, and void lifecycle', () => {
-        const creator = generateKeyPair();
-        const device = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const device = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId,
             creatorParticipantId: creatorId, createdAt: 1767225600000,
@@ -143,7 +143,7 @@ describe('protocol v2 command builders', () => {
     });
 
     it('issues one encrypted invite bound to its signed capability operation', () => {
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId,
             creatorParticipantId: creatorId,
@@ -159,7 +159,7 @@ describe('protocol v2 command builders', () => {
             joinBaseUrl: 'https://join.example',
             relayUrl: 'wss://relay.example/sync',
             relayGroupCapability: 'A'.repeat(43),
-            groupSecret: 'B'.repeat(43),
+            groupSecret: 'B'.repeat(42) + 'A',
         });
         expect(parseInviteV2(issued.invite.url)).toMatchObject({
             groupId,

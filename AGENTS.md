@@ -14,6 +14,9 @@ These instructions apply to the entire repository.
 - When required history is unavailable, tell the user that another group member with that history needs to come online; do not report the group as corrupt or silently empty.
 - Model people as stable participant slots so expenses can include people who have not joined yet.
 - Support both targeted and generic revocable, single-use claim capabilities. A targeted invite fixes one participant slot; a generic invite lets its bearer choose one currently unclaimed participant slot when claiming. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
+- Preserve the complete invitation URL, including its browser-local decryption-key fragment, throughout onboarding, identity import, and messenger link reception. Keep links compact and diagnose missing keys separately from invalid ciphertext.
+- Keep Fair Money's invite routes accessible without Anubis or another interactive challenge that exposes the fragment in an HTTP request. The homelab uses direct Traefik routing with the verified Cloudflare peer and rate limits.
+- Use versioned, explicitly authenticated cryptographic formats. Preserve readable protocol-v2 invitations, existing signed histories, participant slots, and device portability during cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
 - Remove social recovery and root-key recovery ceremonies. Do not silently remove identity export/import until that separate product decision is made.
 - Preserve intentional identity transfer between devices, device enrollment/sharing, device revocation, and identity export/import. These are portability features, not social recovery.
 - Delete only group-assisted or threshold recovery ceremonies; do not treat self-owned device transfer as legacy recovery code.
@@ -25,17 +28,23 @@ These instructions apply to the entire repository.
 - Follow `docs/design/14-product-rearchitecture-plan.md` for sequencing and current status.
 - Prefer small vertical migrations over a big-bang Rust, Tauri, or protocol rewrite.
 - Keep the web build working at every migration step.
-- The application has never been deployed to production. Do not preserve backward compatibility with legacy APIs, protocols, storage formats, routes, or behavior.
+- The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. The versioned protocol-v2 cryptographic formats and supported identity transfers have explicit compatibility requirements.
 - When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests instead of maintaining v1 and v2 side by side.
 - Do not add data migrations for pre-release development data. A clean local reset is acceptable when formats change.
 - Put browser APIs, Tauri APIs, storage, and link reception behind platform interfaces.
 - Validate all untrusted data at network, deep-link, import, and storage boundaries.
 - Preserve unrelated source changes in a dirty worktree; this does not mean preserving obsolete runtime formats or compatibility code.
 - Run the relevant tests, full lint, production build, and `git diff --check` for completed slices.
+- Use actively supported Node.js LTS releases for CI and deployment containers. Run dependency audits and container health checks before pushing a candidate for stability testing.
+- Keep application code, infrastructure configuration, and documentation together on `main`. When asked to push a stability-testing candidate, verify the full change set, push to `main`, and monitor CI and the resulting application and documentation deployments.
 
 ## Documentation rules
 
 - Treat `docs/design/` as the current intended architecture, not an archive of abandoned proposals.
+- Maintain one Docusaurus portal at `https://tobael.github.io/split-ledger/` from `docs/` and `website/` on `main`. GitHub Pages must deploy from `main`; keep documentation commits with the application changes and avoid a separate documentation source branch.
+- Keep a continuous reading path through the documentation. Introduce a concrete shared-expense user journey, follow it through architecture, data models, cryptography, validation and synchronization, then explain self-hosting and development. Group detailed specifications, test records and specialized instructions under Reference. Use concise navigation labels and preserve sequential previous/next navigation.
+- Maintain `docs/changelog.md` using dated milestones derived from the Git history and actual changes. Record additions, changes, fixes and release status, and link to source commits when available. Do not invent release versions when the repository has no corresponding tags.
+- Run `npm run docs:build` after documentation changes and check internal links, reference downloads and the reading order. Keep the existing Markdown files as the source for the portal.
 - Update design documents and the re-architecture plan whenever an implementation decision changes them.
 - Do not document React Native or Expo as the target platform.
 - Do not document social recovery as a supported target feature.

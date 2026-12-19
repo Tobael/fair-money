@@ -135,6 +135,11 @@ export class RelayTransport implements Transport {
     }
 
     setGroupCapability(groupId: GroupId, capability: string): void {
+        if (this.groupCapabilities.get(groupId) !== capability) {
+            this.admissionProofs.delete(groupId);
+            this.admissionSolves.delete(groupId);
+            this.pendingAdmissionMessages.delete(groupId);
+        }
         this.groupCapabilities.set(groupId, capability);
     }
 
@@ -389,20 +394,24 @@ export class RelayTransport implements Transport {
     }
 
     private async handleAdmissionRequired(groupId: GroupId, difficulty: number): Promise<void> {
-        const capability = this.capability(groupId);
-        let solve = this.admissionSolves.get(groupId);
-        if (!solve) {
-            solve = solveRelayAdmissionProof(groupId, capability, difficulty);
-            this.admissionSolves.set(groupId, solve);
-        }
+        // SUBSCRIBE and the initial read may both be challenged before the
+        // namespace exists. Replay the latest request only once, including
+        // when a second challenge arrives after the proof is computed.
+        if (this.admissionProofs.has(groupId) || this.admissionSolves.has(groupId)) return;
+        if (!this.pendingAdmissionMessages.has(groupId)) return;
+        const socket = this.ws;
+        const solve = solveRelayAdmissionProof(groupId, this.capability(groupId), difficulty);
+        this.admissionSolves.set(groupId, solve);
         try {
-            this.admissionProofs.set(groupId, await solve);
+            const proof = await solve;
+            if (this.ws !== socket || this.admissionSolves.get(groupId) !== solve) return;
+            this.admissionProofs.set(groupId, proof);
             const pending = this.pendingAdmissionMessages.get(groupId);
             if (pending) this.send(pending);
         } catch {
             console.error('[RelayTransport] Failed to solve relay admission proof');
         } finally {
-            this.admissionSolves.delete(groupId);
+            if (this.admissionSolves.get(groupId) === solve) this.admissionSolves.delete(groupId);
         }
     }
 
@@ -454,6 +463,9 @@ export class RelayTransport implements Transport {
 
     private cleanup(): void {
         this.cancelConnection?.();
+        this.admissionProofs.clear();
+        this.admissionSolves.clear();
+        this.pendingAdmissionMessages.clear();
         this.stopPingInterval();
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);

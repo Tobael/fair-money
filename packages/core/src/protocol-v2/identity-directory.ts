@@ -1,26 +1,27 @@
 import { z } from 'zod';
-import { canonicalize, hash, sign, verify } from '../crypto.js';
-import type { Ed25519KeyPair, PublicKey, Signature } from '../types.js';
+import { canonicalize, hash, sign, signingPublicKeySchema, signingSignatureSchema, signingSuiteForKey, verify } from '../crypto.js';
+import type { SigningKeyPair, PublicKey, Signature } from '../types.js';
 import { groupAccessV2Schema } from './storage.js';
 
 const key = z.string().regex(/^[0-9a-f]{64}$/);
 const bodySchema = z.object({
     format: z.literal('fair-money-identity-directory'),
-    version: z.literal(1),
-    ownerRootPublicKey: key,
+    version: z.union([z.literal(1), z.literal(2)]),
+    ownerRootPublicKey: signingPublicKeySchema,
     directoryId: z.string().uuid(),
     payload: z.discriminatedUnion('type', [
         z.object({ type: z.literal('GroupShared'), access: groupAccessV2Schema, groupName: z.string().min(1).max(100) }).strict(),
-        z.object({ type: z.literal('DeviceRegistered'), devicePublicKey: key, deviceName: z.string().min(1).max(100) }).strict(),
-        z.object({ type: z.literal('DeviceRevoked'), devicePublicKey: key }).strict(),
+        z.object({ type: z.literal('DeviceRegistered'), devicePublicKey: signingPublicKeySchema, deviceName: z.string().min(1).max(100) }).strict(),
+        z.object({ type: z.literal('DeviceRevoked'), devicePublicKey: signingPublicKeySchema }).strict(),
     ]),
 }).strict();
-const recordSchema = bodySchema.extend({ recordId: key, signature: z.string().regex(/^[0-9a-f]{128}$/) }).strict();
+const recordSchema = bodySchema.extend({ recordId: key, signature: signingSignatureSchema }).strict();
 export type IdentityDirectoryRecord = z.infer<typeof recordSchema>;
 export type IdentityDirectoryPayload = IdentityDirectoryRecord['payload'];
 
-export function signIdentityDirectoryRecord(root: Ed25519KeyPair, directoryId: string, payload: IdentityDirectoryPayload): IdentityDirectoryRecord {
-    const body = bodySchema.parse({ format: 'fair-money-identity-directory', version: 1, ownerRootPublicKey: root.publicKey, directoryId, payload });
+export function signIdentityDirectoryRecord(root: SigningKeyPair, directoryId: string, payload: IdentityDirectoryPayload): IdentityDirectoryRecord {
+    const version = signingSuiteForKey(root.publicKey) === 'ml-dsa-65' ? 2 : 1;
+    const body = bodySchema.parse({ format: 'fair-money-identity-directory', version, ownerRootPublicKey: root.publicKey, directoryId, payload });
     const message = canonicalize(body);
     return { ...body, recordId: hash(message), signature: sign(message, root.secretKey) };
 }
@@ -30,6 +31,7 @@ export function parseIdentityDirectoryRecord(value: unknown, owner: string, dire
     const { recordId, signature, ...body } = record;
     const message = canonicalize(body);
     if (body.ownerRootPublicKey !== owner || body.directoryId !== directoryId
+        || body.version !== (signingSuiteForKey(owner) === 'ml-dsa-65' ? 2 : 1)
         || hash(message) !== recordId || !verify(message, signature as Signature, owner as PublicKey)) {
         throw new Error('Invalid identity directory signature or namespace');
     }

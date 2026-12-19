@@ -8,7 +8,7 @@ import {
     type OperationPayloadV2,
     type SignedOperationV2,
 } from '../protocol-v2/index.js';
-import type { Ed25519KeyPair } from '../types.js';
+import type { SigningKeyPair } from '../types.js';
 
 const groupId = '018cc251-f400-7000-8000-000000000001';
 const creatorParticipantId = '018cc251-f400-7000-8000-000000000002';
@@ -17,7 +17,7 @@ const capabilityId = '018cc251-f400-7000-8000-000000000004';
 const claimSecret = 'A'.repeat(43);
 const secretCommitment = hash(new Uint8Array(32));
 
-function root(creator: Ed25519KeyPair): SignedOperationV2 {
+function root(creator: SigningKeyPair): SignedOperationV2 {
     return signOperationV2({
         protocolVersion: 2,
         groupId,
@@ -32,7 +32,7 @@ function root(creator: Ed25519KeyPair): SignedOperationV2 {
 function child(
     parent: SignedOperationV2,
     payload: OperationPayloadV2,
-    actor: Ed25519KeyPair,
+    actor: SigningKeyPair,
 ): SignedOperationV2 {
     return signOperationV2({
         protocolVersion: 2,
@@ -46,7 +46,7 @@ function child(
 }
 
 function invitationHistory() {
-    const creator = generateKeyPair();
+    const creator = generateKeyPair('ed25519');
     const group = root(creator);
     const slot = child(group, {
         type: 'ParticipantSlotCreated', participantId: guestParticipantId, displayName: 'Bob',
@@ -60,7 +60,7 @@ function invitationHistory() {
 describe('protocol v2 membership authorization', () => {
     it('accepts a creator-issued targeted claim signed by its claimant', () => {
         const { group, slot, issue } = invitationHistory();
-        const claimant = generateKeyPair();
+        const claimant = generateKeyPair('ed25519');
         const claim = child(issue, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: claimant.publicKey, claimSecret,
@@ -72,9 +72,9 @@ describe('protocol v2 membership authorization', () => {
     });
 
     it('rejects participant-slot administration by a non-creator', () => {
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const group = root(creator);
-        const stranger = generateKeyPair();
+        const stranger = generateKeyPair('ed25519');
         const slot = child(group, {
             type: 'ParticipantSlotCreated', participantId: guestParticipantId, displayName: 'Bob',
         }, stranger);
@@ -83,7 +83,7 @@ describe('protocol v2 membership authorization', () => {
 
     it('rejects a claim with the wrong secret', () => {
         const { group, slot, issue } = invitationHistory();
-        const claimant = generateKeyPair();
+        const claimant = generateKeyPair('ed25519');
         const claim = child(issue, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: claimant.publicKey, claimSecret: 'B'.repeat(43),
@@ -95,7 +95,7 @@ describe('protocol v2 membership authorization', () => {
     it('rejects a claim causally after revocation', () => {
         const { creator, group, slot, issue } = invitationHistory();
         const revoke = child(issue, { type: 'ClaimCapabilityRevoked', capabilityId }, creator);
-        const claimant = generateKeyPair();
+        const claimant = generateKeyPair('ed25519');
         const claim = child(revoke, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: claimant.publicKey, claimSecret,
@@ -106,8 +106,8 @@ describe('protocol v2 membership authorization', () => {
 
     it('accepts concurrent valid claims and leaves deterministic ownership to projection', () => {
         const { group, slot, issue } = invitationHistory();
-        const first = generateKeyPair();
-        const second = generateKeyPair();
+        const first = generateKeyPair('ed25519');
+        const second = generateKeyPair('ed25519');
         const claims = [first, second].map((claimant) => child(issue, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: claimant.publicKey, claimSecret,
@@ -120,7 +120,7 @@ describe('protocol v2 membership authorization', () => {
 
     it('allows the creator to reset a claim and issue a replacement capability', () => {
         const { creator, group, slot, issue } = invitationHistory();
-        const claimant = generateKeyPair();
+        const claimant = generateKeyPair('ed25519');
         const claim = child(issue, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: claimant.publicKey, claimSecret,
@@ -148,7 +148,7 @@ describe('protocol v2 membership authorization', () => {
             type: 'ClaimCapabilityIssued', capabilityId: oldCapabilityId, scope: 'targeted',
             participantId: guestParticipantId, secretCommitment,
         }, creator);
-        const firstClaimant = generateKeyPair();
+        const firstClaimant = generateKeyPair('ed25519');
         const firstClaim = child(secondIssue, {
             type: 'ParticipantSlotClaimed', capabilityId, participantId: guestParticipantId,
             claimantRootPublicKey: firstClaimant.publicKey, claimSecret,
@@ -156,7 +156,7 @@ describe('protocol v2 membership authorization', () => {
         const reset = child(firstClaim, {
             type: 'ParticipantSlotReset', participantId: guestParticipantId,
         }, creator);
-        const secondClaimant = generateKeyPair();
+        const secondClaimant = generateKeyPair('ed25519');
         const staleClaim = child(reset, {
             type: 'ParticipantSlotClaimed', capabilityId: oldCapabilityId,
             participantId: guestParticipantId, claimantRootPublicKey: secondClaimant.publicKey,

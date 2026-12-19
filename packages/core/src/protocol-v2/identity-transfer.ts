@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { rootIdentitySchema } from '../identity.js';
-import type { Ed25519KeyPair } from '../types.js';
+import type { SigningKeyPair } from '../types.js';
 import { deriveGroupStateV2 } from './projector.js';
 import { signedOperationV2Schema } from './schemas.js';
-import { groupAccessV2Schema } from './storage.js';
+import { groupAccessMatches, groupAccessV2Schema } from './storage.js';
 import { parseIdentityDirectoryRecord, projectIdentityDirectory } from './identity-directory.js';
 
 export const storedRootIdentitySchema = rootIdentitySchema.extend({ directoryAccess: groupAccessV2Schema }).strict();
@@ -23,7 +23,7 @@ export type IdentityTransfer = z.infer<typeof transferSchema>;
 /** Validate the entire snapshot before replacing any local data. */
 export function parseIdentityTransfer(value: unknown): IdentityTransfer {
     const transfer = transferSchema.parse(value);
-    const root = transfer.identity.rootKeyPair as Ed25519KeyPair;
+    const root = transfer.identity.rootKeyPair as SigningKeyPair;
     transfer.directoryRecords = transfer.directoryRecords.map((record) => parseIdentityDirectoryRecord(
         record, root.publicKey, transfer.identity.directoryAccess.groupId,
     ));
@@ -37,7 +37,7 @@ export function parseIdentityTransfer(value: unknown): IdentityTransfer {
             throw new Error('Transferred history belongs to another group');
         }
         const shared = directory.groups.get(access.groupId)?.access;
-        if (shared && (shared.groupSecret !== access.groupSecret || shared.relayGroupCapability !== access.relayGroupCapability || shared.relayUrl !== access.relayUrl)) {
+        if (shared && !groupAccessMatches(shared, access)) {
             throw new Error('Transferred group access conflicts with identity directory');
         }
         const state = deriveGroupStateV2(operations);

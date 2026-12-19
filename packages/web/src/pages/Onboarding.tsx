@@ -25,7 +25,7 @@ export function Onboarding() {
         setTimeout(async () => {
             try {
                 await createIdentity(name.trim());
-                navigate(postAuthRoute(location.pathname, location.search));
+                navigate(postAuthRoute(location.pathname, location.search, location.hash));
             } catch {
                 setStep('name');
             }
@@ -98,7 +98,7 @@ export function Onboarding() {
                 {step === 'creating' && (
                     <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Loader2 className="size-10 animate-spin text-[#004502]" /><h2 className="text-xl font-semibold">{t.onboarding.generatingTitle}</h2><p className="text-sm text-[#716969]">{t.onboarding.generatingSub}</p></CardContent></Card>
                 )}
-                {step === 'importing' && <IdentityFileImport onCancel={() => setStep('welcome')} onImported={() => navigate(postAuthRoute(location.pathname, location.search))} />}
+                {step === 'importing' && <IdentityFileImport onCancel={() => setStep('welcome')} onImported={() => navigate(postAuthRoute(location.pathname, location.search, location.hash))} />}
             </div>
             </main>
             <Footer />

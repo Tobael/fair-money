@@ -1,6 +1,7 @@
 export type {
     DeviceIdentity,
-    Ed25519KeyPair,
+    SigningKeyPair,
+    SigningSuite,
     GroupId,
     Hash,
     PublicKey,
@@ -15,6 +16,7 @@ export {
     generateRandomBytes,
     hash,
     sign,
+    signingSuiteForKey,
     verify,
 } from "./crypto.js";
 
@@ -24,6 +26,7 @@ export {
     deriveGroupKey,
     encryptForRelay,
     decryptFromRelay,
+    createRecordCipher,
     RelayTransport,
 } from "./sync/index.js";
 export type {

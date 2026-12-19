@@ -37,4 +37,4 @@ Start with the [design principles](design/00-overview.md) and continue through t
 
 ## Project status
 
-The web application is the complete client today. Native iOS, Android, and desktop hosts built with Tauri 2 are planned. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies unreleased changes, and the [roadmap](design/08-roadmap.md) explains what comes next.
+The web application is the complete client today. Native iOS, Android, and desktop hosts built with Tauri 2 are planned. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.

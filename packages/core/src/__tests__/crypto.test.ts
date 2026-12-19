@@ -15,14 +15,14 @@ import type { Signature } from '../types.js';
 describe('CryptoService', () => {
     describe('generateKeyPair', () => {
         it('produces keys with correct hex lengths', () => {
-            const kp = generateKeyPair();
+            const kp = generateKeyPair('ed25519');
             expect(kp.publicKey).toMatch(/^[0-9a-f]{64}$/);
             expect(kp.secretKey).toMatch(/^[0-9a-f]{64}$/);
         });
 
         it('produces unique keypairs', () => {
-            const kp1 = generateKeyPair();
-            const kp2 = generateKeyPair();
+            const kp1 = generateKeyPair('ed25519');
+            const kp2 = generateKeyPair('ed25519');
             expect(kp1.publicKey).not.toBe(kp2.publicKey);
             expect(kp1.secretKey).not.toBe(kp2.secretKey);
         });
@@ -30,7 +30,7 @@ describe('CryptoService', () => {
 
     describe('sign + verify', () => {
         it('roundtrips successfully', () => {
-            const kp = generateKeyPair();
+            const kp = generateKeyPair('ed25519');
             const message = new TextEncoder().encode('hello world');
             const sig = sign(message, kp.secretKey);
             expect(sig).toMatch(/^[0-9a-f]{128}$/);
@@ -38,15 +38,15 @@ describe('CryptoService', () => {
         });
 
         it('rejects wrong public key', () => {
-            const kp1 = generateKeyPair();
-            const kp2 = generateKeyPair();
+            const kp1 = generateKeyPair('ed25519');
+            const kp2 = generateKeyPair('ed25519');
             const message = new TextEncoder().encode('test');
             const sig = sign(message, kp1.secretKey);
             expect(verify(message, sig, kp2.publicKey)).toBe(false);
         });
 
         it('rejects tampered message', () => {
-            const kp = generateKeyPair();
+            const kp = generateKeyPair('ed25519');
             const message = new TextEncoder().encode('original');
             const sig = sign(message, kp.secretKey);
             const tampered = new TextEncoder().encode('tampered');
@@ -54,7 +54,7 @@ describe('CryptoService', () => {
         });
 
         it('rejects invalid signature format gracefully', () => {
-            const kp = generateKeyPair();
+            const kp = generateKeyPair('ed25519');
             const message = new TextEncoder().encode('test');
             expect(verify(message, 'invalid' as Signature, kp.publicKey)).toBe(false);
         });

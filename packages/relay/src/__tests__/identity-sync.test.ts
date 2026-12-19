@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import {
     createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
+    groupAccessFromInviteV2, parseInviteV2, synchronizeGroupV2,
     InMemoryOperationStorageV2, type GroupAccessV2, type IdentityDirectoryRecord, type IdentitySyncStorage,
 } from '@splitledger/core';
 import { startRelay } from '../server.js';
@@ -21,6 +22,41 @@ class DeviceStore extends InMemoryOperationStorageV2 implements IdentitySyncStor
 }
 
 describe('identity discovery through the real relay', () => {
+    it.each(['targeted', 'any-unclaimed-slot'] as const)('joins a separate identity through a compact %s invitation', async (scope) => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `compact-invite-${crypto.randomUUID()}.db`), admissionDifficultyBits: 8, pageSize: 2 });
+        try {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            const address = relay.address();
+            const url = `ws://${address.host === '0.0.0.0' ? '127.0.0.1' : address.host}:${address.port}`;
+            const creator = createRootIdentity('Alice');
+            const recipient = createRootIdentity('Bob');
+            const creatorGroups = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const recipientGroups = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const state = await creatorGroups.createGroup({ creator: creator.rootKeyPair, groupName: 'Trip', creatorDisplayName: 'Alice' });
+            const participantId = crypto.randomUUID();
+            await creatorGroups.createParticipantSlot(state.groupId, creator.rootKeyPair, 'Bob', participantId);
+            const access = createGroupAccessV2(state.groupId, url);
+            const issued = await creatorGroups.issueInviteForGroup(state.groupId, {
+                ...access, actor: creator.rootKeyPair, scope, participantId: scope === 'targeted' ? participantId : undefined,
+                joinBaseUrl: 'https://join.example',
+            });
+            const invite = parseInviteV2(issued.invite.url);
+            const receivedAccess = groupAccessFromInviteV2(invite);
+            await synchronizeGroupV2(creatorGroups, access);
+            await synchronizeGroupV2(recipientGroups, receivedAccess);
+            await recipientGroups.claimInvite(recipient.rootKeyPair, issued.invite.url, scope === 'any-unclaimed-slot' ? participantId : undefined);
+            await synchronizeGroupV2(recipientGroups, receivedAccess);
+            const synced = await synchronizeGroupV2(creatorGroups, access);
+            expect(synced.state?.participants[participantId]?.status).toBe('claimed');
+            expect(synced.state?.participants[participantId]?.claimedRootPublicKey === recipient.rootKeyPair.publicKey).toBe(true);
+            expect(synced.state?.capabilities[invite.capabilityId]?.status).toBe('consumed');
+        } finally {
+            await relay.close();
+            vi.unstubAllGlobals();
+        }
+    }, 20_000);
+
     it('discovers a later group, converges after edits, and propagates revocation using encrypted paginated transport', async () => {
         vi.stubGlobal('WebSocket', WebSocket);
         const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `identity-sync-${crypto.randomUUID()}.db`), admissionDifficultyBits: 8, pageSize: 2 });

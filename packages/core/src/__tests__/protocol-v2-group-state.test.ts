@@ -7,13 +7,13 @@ import {
     type OperationPayloadV2,
     type SignedOperationV2,
 } from '../protocol-v2/index.js';
-import type { Ed25519KeyPair } from '../types.js';
+import type { SigningKeyPair } from '../types.js';
 
 const groupId = '018cc251-f400-7000-8000-000000000001';
 const creatorId = '018cc251-f400-7000-8000-000000000002';
 const guestId = '018cc251-f400-7000-8000-000000000003';
 
-function child(parent: SignedOperationV2, payload: OperationPayloadV2, actor: Ed25519KeyPair) {
+function child(parent: SignedOperationV2, payload: OperationPayloadV2, actor: SigningKeyPair) {
     return signOperationV2({
         protocolVersion: 2,
         groupId,
@@ -27,8 +27,8 @@ function child(parent: SignedOperationV2, payload: OperationPayloadV2, actor: Ed
 
 describe('protocol v2 complete group-state projection', () => {
     it('derives participants, devices, expenses, settlements, balances, and frontier', () => {
-        const creator = generateKeyPair();
-        const device = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const device = generateKeyPair('ed25519');
         const root = signOperationV2({
             protocolVersion: 2,
             groupId,
@@ -73,8 +73,8 @@ describe('protocol v2 complete group-state projection', () => {
     });
 
     it('keeps currencies in independent balance projections', () => {
-        const creator = generateKeyPair();
-        const device = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const device = generateKeyPair('ed25519');
         const root = signOperationV2({
             protocolVersion: 2, groupId, parents: [], lamportClock: 0, createdAt: 1767225600000,
             actorPublicKey: creator.publicKey,

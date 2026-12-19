@@ -6,7 +6,7 @@ title: Development setup
 
 ## Run the application locally
 
-Install Node.js 20.19 or newer, npm, and dependencies from the repository root.
+Use Node.js 24 LTS (also used by CI and the application containers), npm, and dependencies from the repository root. Node.js 22.12 or newer is supported.
 
 ```bash
 npm ci
@@ -62,6 +62,6 @@ npm run docs:build
 npm run docs:serve
 ```
 
-The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/split-ledger/`. The isolated Pages workflow builds only the documentation, with a successful build required before deployment. The app and relay retain their own CI and deployment pipeline.
+The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/split-ledger/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
 
-Add user-facing changes to the [changelog](changelog.md) under Unreleased. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.
+Add user-facing changes to the [changelog](changelog.md) under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.

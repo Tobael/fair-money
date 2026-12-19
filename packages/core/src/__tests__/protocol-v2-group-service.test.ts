@@ -16,10 +16,10 @@ describe('GroupServiceV2', () => {
     it('runs the local participant, reissued invite, device, and expense lifecycle', async () => {
         const storage = new InMemoryOperationStorageV2();
         const service = new GroupServiceV2(storage);
-        const aliceRoot = generateKeyPair();
-        const aliceDevice = generateKeyPair();
-        const bobRoot = generateKeyPair();
-        const bobDevice = generateKeyPair();
+        const aliceRoot = generateKeyPair('ed25519');
+        const aliceDevice = generateKeyPair('ed25519');
+        const bobRoot = generateKeyPair('ml-dsa-65');
+        const bobDevice = generateKeyPair('ml-dsa-65');
 
         await service.createGroup({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator: aliceRoot,
@@ -30,13 +30,13 @@ describe('GroupServiceV2', () => {
         const lostInvite = await service.issueInviteForGroup(groupId, {
             actor: aliceRoot, participantId: bobId, capabilityId: firstCapabilityId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
-            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(43),
+            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
         });
         await service.revokeInvite(groupId, aliceRoot, firstCapabilityId);
         const replacementInvite = await service.issueInviteForGroup(groupId, {
             actor: aliceRoot, participantId: bobId, capabilityId: secondCapabilityId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
-            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(43),
+            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
         });
 
         await expect(service.claimInvite(bobRoot, lostInvite.invite.url)).rejects.toThrow();
@@ -71,13 +71,16 @@ describe('GroupServiceV2', () => {
         expect(state?.expenses['018cc251-f400-7000-8000-000000000010']).toMatchObject({ status: 'effective' });
         expect(state?.expenses['018cc251-f400-7000-8000-000000000011']).toMatchObject({ status: 'void' });
         expect(state?.balances.EUR).toEqual({ [aliceId]: 700, [bobId]: -700 });
+        const operations = await service.getOperations(groupId);
+        expect(operations.some((operation) => operation.signatureSuite === 'ml-dsa-65')).toBe(true);
+        expect(operations.some((operation) => operation.signatureSuite === undefined)).toBe(true);
     });
 
     it('validates a remote operation union before persisting it', async () => {
         const source = new GroupServiceV2(new InMemoryOperationStorageV2());
         const targetStorage = new InMemoryOperationStorageV2();
         const target = new GroupServiceV2(targetStorage);
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         await source.createGroup({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator,
             groupId, creatorParticipantId: aliceId,
@@ -97,8 +100,8 @@ describe('GroupServiceV2', () => {
 
     it('lets a generic invite recipient choose one unclaimed participant slot', async () => {
         const service = new GroupServiceV2(new InMemoryOperationStorageV2());
-        const creator = generateKeyPair();
-        const recipient = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
+        const recipient = generateKeyPair('ed25519');
         const charlieId = '018cc251-f400-7000-8000-000000000006';
         await service.createGroup({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator,
@@ -111,7 +114,7 @@ describe('GroupServiceV2', () => {
             scope: 'any-unclaimed-slot',
             capabilityId: firstCapabilityId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
-            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(43),
+            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
         });
 
         await expect(service.claimInvite(recipient, invite.invite.url)).rejects.toThrow('selected');
@@ -129,7 +132,7 @@ describe('GroupServiceV2', () => {
 
     it('deletes a group without retaining projected state', async () => {
         const service = new GroupServiceV2(new InMemoryOperationStorageV2());
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         await service.createGroup({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator,
             groupId, creatorParticipantId: aliceId,

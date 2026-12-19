@@ -14,9 +14,23 @@ export const groupAccessV2Schema = z.object({
     }),
     relayGroupCapability: base64Secret,
     groupSecret: base64Secret,
-}).strict();
+    relayCipherVersion: z.literal(1).optional(),
+}).strict().superRefine((access, context) => {
+    if (access.relayCipherVersion !== 1) return;
+    for (const field of ['relayGroupCapability', 'groupSecret'] as const) {
+        if (!/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(access[field])) {
+            context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: 'Non-canonical access secret' });
+        }
+    }
+});
 
 export type GroupAccessV2 = z.infer<typeof groupAccessV2Schema>;
+
+export function groupAccessMatches(left: GroupAccessV2, right: GroupAccessV2): boolean {
+    return left.groupId === right.groupId && left.relayUrl === right.relayUrl
+        && left.relayGroupCapability === right.relayGroupCapability
+        && left.groupSecret === right.groupSecret && left.relayCipherVersion === right.relayCipherVersion;
+}
 
 /** Durable protocol-v2 operation-set storage. Projection state is always derived, never authoritative. */
 export interface OperationStorageV2 {
@@ -82,6 +96,8 @@ export class InMemoryGroupAccessStorageV2 implements GroupAccessStorageV2 {
 
     async storeGroupAccess(access: GroupAccessV2): Promise<void> {
         const parsed = groupAccessV2Schema.parse(access);
+        const existing = this.groups.get(parsed.groupId);
+        if (existing && !groupAccessMatches(existing, parsed)) throw new Error('Group access conflicts with retained access');
         this.groups.set(parsed.groupId, parsed);
     }
 

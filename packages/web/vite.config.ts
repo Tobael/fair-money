@@ -13,6 +13,16 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/@noble/post-quantum/')) return 'post-quantum';
+          if (id.includes('/node_modules/cborg/')) return 'invite-codec';
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       // Proxy WebSocket connections to the relay server

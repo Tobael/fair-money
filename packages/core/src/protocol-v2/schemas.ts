@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { signingPublicKeySchema, signingSignatureSchema, signingSuiteForKey } from '../crypto.js';
 
 const safeInteger = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const positiveSafeInteger = safeInteger.min(1);
 const lowercaseUuid = z.string().uuid().regex(/^[0-9a-f-]+$/);
 const hash = z.string().regex(/^[0-9a-f]{64}$/);
-const publicKey = hash;
-const signature = z.string().regex(/^[0-9a-f]{128}$/);
+const publicKey = signingPublicKeySchema;
 const name = z.string().min(1).max(100);
 
 export const expenseDataV2Schema = z.object({
@@ -34,15 +34,21 @@ export const operationPayloadV2Schema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('DeviceRevoked'), ownerRootPublicKey: publicKey, devicePublicKey: publicKey, reason: z.string().max(500).optional() }).strict(),
 ]);
 
-export const unsignedOperationV2Schema = z.object({
+const operationBodySchema = z.object({
     protocolVersion: z.literal(2),
+    signatureSuite: z.literal('ml-dsa-65').optional(),
     groupId: lowercaseUuid,
     parents: z.array(hash).max(32),
     lamportClock: safeInteger,
     createdAt: positiveSafeInteger,
     actorPublicKey: publicKey,
     payload: operationPayloadV2Schema,
-}).strict().superRefine((operation, context) => {
+}).strict();
+
+export const unsignedOperationV2Schema = operationBodySchema.superRefine((operation, context) => {
+    if (signingSuiteForKey(operation.actorPublicKey) !== (operation.signatureSuite ?? 'ed25519')) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['signatureSuite'], message: 'Signing suite does not match the actor key' });
+    }
     const sortedParents = [...operation.parents].sort();
     if (new Set(operation.parents).size !== operation.parents.length) {
         context.addIssue({ code: z.ZodIssueCode.custom, path: ['parents'], message: 'Parent IDs must be unique' });
@@ -56,17 +62,15 @@ export const unsignedOperationV2Schema = z.object({
     }
 });
 
-export const signedOperationV2Schema = z.object({
-    protocolVersion: z.literal(2),
+export const signedOperationV2Schema = operationBodySchema.extend({
     operationId: hash,
-    groupId: lowercaseUuid,
-    parents: z.array(hash).max(32),
-    lamportClock: safeInteger,
-    createdAt: positiveSafeInteger,
-    actorPublicKey: publicKey,
-    payload: operationPayloadV2Schema,
-    signature,
-}).strict();
+    signature: signingSignatureSchema,
+}).strict().superRefine((operation, context) => {
+    const suite = operation.signatureSuite ?? 'ed25519';
+    if (signingSuiteForKey(operation.actorPublicKey) !== suite || signingSuiteForKey(operation.signature) !== suite) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['signatureSuite'], message: 'Signing suite does not match the key and signature' });
+    }
+});
 
 export type OperationPayloadV2 = z.infer<typeof operationPayloadV2Schema>;
 export type ExpenseDataV2 = z.infer<typeof expenseDataV2Schema>;

@@ -39,6 +39,7 @@ export {
 
 export {
     groupAccessV2Schema,
+    groupAccessMatches,
     InMemoryGroupAccessStorageV2,
     InMemoryOperationStorageV2,
 } from './storage.js';
@@ -71,6 +72,7 @@ export {
 export {
     createInviteV2,
     invitePayloadV2Schema,
+    InviteParseError,
     parseInviteV2,
 } from './invite.js';
 
@@ -107,4 +109,4 @@ export {
     type IdentityDirectoryRecord, type IdentityDirectoryPayload,
 } from './identity-directory.js';
 export { synchronizeGroupV2 } from './group-sync.js';
-export { IdentitySyncService, type IdentitySyncStorage, type SyncIdentity } from './identity-sync.js';
+export { IdentitySyncService, type IdentitySyncStorage, type SyncIdentity, type DeviceSigningUpgrade } from './identity-sync.js';

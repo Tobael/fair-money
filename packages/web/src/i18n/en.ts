@@ -68,6 +68,9 @@ export interface Translations {
         joining: string;
         joinButton: string;
         waitingForMember: string;
+        missingInviteKey: string;
+        invalidInvite: string;
+        unsupportedInviteVersion: string;
         loadInvite: string;
         invitedAs: string;
         chooseParticipant: string;
@@ -183,7 +186,11 @@ export interface Translations {
         renameFailed: string;
         groupAccessCount: (count: number) => string;
         securityTitle: string;
-        securityEd25519: string;
+        securityIdentity: (algorithm: string) => string;
+        signingUpgradeDescription: string;
+        signingUpgradeButton: string;
+        signingUpgradeSuccess: string;
+        signingUpgradeFailed: string;
         securitySigned: string;
         securityRelay: string;
         languageTitle: string;
@@ -278,6 +285,9 @@ const en: Translations = {
         syncing: 'Syncing group data…',
         joinButton: 'Join Group',
         waitingForMember: 'This relay does not currently have the group history. Ask another group member with this group on their device to come online, then try again.',
+        missingInviteKey: 'The invite link is missing its decryption key. Copy the complete original link from the message and paste it here.',
+        invalidInvite: 'The invite link could not be verified. Paste the complete original link or ask the sender for a new invitation.',
+        unsupportedInviteVersion: 'This invitation requires a newer version of Fair Money. Update or reload the app and try again.',
         loadInvite: 'Load invite',
         invitedAs: 'You were invited as',
         chooseParticipant: 'Choose your participant identity',
@@ -394,7 +404,11 @@ const en: Translations = {
         renameFailed: 'Failed to update name',
         groupAccessCount: (count: number) => `${count} ${count === 1 ? 'group' : 'groups'}`,
         securityTitle: 'Security',
-        securityEd25519: 'Ed25519 cryptographic identity',
+        securityIdentity: (algorithm: string) => `${algorithm} cryptographic identity`,
+        signingUpgradeDescription: 'Upgrade this device to ML-DSA-65 and revoke its previous device key. Your existing root identity, groups and history are retained.',
+        signingUpgradeButton: 'Upgrade device signing key',
+        signingUpgradeSuccess: 'Device signing key upgraded. Other devices will receive the revocation when they synchronize.',
+        signingUpgradeFailed: 'The device signing key could not be upgraded.',
         securitySigned: 'Signed, tamper-evident operation history',
         securityRelay: 'Disposable encrypted relays; complete history remains on member devices',
         languageTitle: 'Language',

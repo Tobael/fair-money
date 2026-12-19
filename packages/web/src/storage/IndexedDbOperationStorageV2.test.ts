@@ -30,7 +30,7 @@ describe('IndexedDbOperationStorageV2', () => {
         databases.push(databaseName);
         const storage = new IndexedDbOperationStorageV2(databaseName);
         storages.push(storage);
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const root = createGroupCommandV2({
             groupName: 'Trip', creatorDisplayName: 'Alice', creator,
             groupId: '018cc251-f400-7000-8000-000000000001',
@@ -91,7 +91,7 @@ describe('IndexedDbOperationStorageV2', () => {
         const firstStorage = new IndexedDbOperationStorageV2(databaseName);
         storages.push(firstStorage);
         const service = new GroupServiceV2(firstStorage);
-        const creator = generateKeyPair();
+        const creator = generateKeyPair('ed25519');
         const state = await service.createGroup({
             groupName: 'Reloaded trip', creatorDisplayName: 'Alice', creator,
             groupId: '018cc251-f400-7000-8000-000000000001',

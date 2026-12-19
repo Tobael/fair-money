@@ -4,16 +4,16 @@ These instructions apply to the entire repository.
 
 ## Product direction
 
-- Fair Money must remain a complete web application. Native applications are additional hosts, not replacements for the web client.
-- Use the shared React and TypeScript frontend for the browser and Tauri 2 hosts.
-- Target Tauri 2 for iOS, Android, macOS, Windows, and Linux after platform interfaces and protocol boundaries are stable.
-- Use iOS Universal Links and Android App Links for invitations. Keep the HTTPS web join flow as the fallback when the app is not installed.
+- Fair Money must remain a complete web application and an installable progressive web app (PWA) on iOS, Android, and desktop.
+- Use the shared React and TypeScript frontend in both browser tabs and standalone installed web apps.
+- Prioritize durable IndexedDB storage, request browser persistence, precache the static application for offline launch, and preserve encrypted identity export/import. Installed iOS web apps have their own storage context and can still lose data through user deletion or device loss.
+- Keep HTTPS invitations browser-accessible. Preserve the complete link and support copying it into the installed PWA when messenger navigation opens a separate browser context.
 - Keep relay servers independently self-hostable and untrusted. They must not receive plaintext group data or private keys.
 - Treat relays as disposable rendezvous caches, never as required durable group storage. Local group use must work without a relay.
 - On reconnect, members must republish their locally retained encrypted operation set so an empty, replaced, or pruned relay can recover while any sufficiently complete member is online.
 - When required history is unavailable, tell the user that another group member with that history needs to come online; do not report the group as corrupt or silently empty.
 - Model people as stable participant slots so expenses can include people who have not joined yet.
-- Support both targeted and generic revocable, single-use claim capabilities. A targeted invite fixes one participant slot; a generic invite lets its bearer choose one currently unclaimed participant slot when claiming. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
+- Support revocable targeted single-use invitations and reusable open group invitations. An open link lets each new root identity claim one eligible free participant slot until the link is revoked, including later-created slots. Keep prior signed generic single-use invites readable with their original semantics. Preserve slot reset epochs and never disclose reusable signing seeds in group history. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
 - Preserve the complete invitation URL, including its browser-local decryption-key fragment, throughout onboarding, identity import, and messenger link reception. Keep links compact and diagnose missing keys separately from invalid ciphertext.
 - Keep Fair Money's invite routes accessible without Anubis or another interactive challenge that exposes the fragment in an HTTP request. The homelab uses direct Traefik routing with the verified Cloudflare peer and rate limits.
 - Use versioned, explicitly authenticated cryptographic formats. Preserve readable protocol-v2 invitations, existing signed histories, participant slots, and device portability during cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
@@ -26,12 +26,12 @@ These instructions apply to the entire repository.
 ## Implementation approach
 
 - Follow `docs/design/14-product-rearchitecture-plan.md` for sequencing and current status.
-- Prefer small vertical migrations over a big-bang Rust, Tauri, or protocol rewrite.
+- Prefer small vertical migrations over a big-bang Rust or protocol rewrite.
 - Keep the web build working at every migration step.
 - The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. The versioned protocol-v2 cryptographic formats and supported identity transfers have explicit compatibility requirements.
 - When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests instead of maintaining v1 and v2 side by side.
 - Do not add data migrations for pre-release development data. A clean local reset is acceptable when formats change.
-- Put browser APIs, Tauri APIs, storage, and link reception behind platform interfaces.
+- Put browser APIs, storage, installation, and link reception behind platform interfaces.
 - Validate all untrusted data at network, deep-link, import, and storage boundaries.
 - Preserve unrelated source changes in a dirty worktree; this does not mean preserving obsolete runtime formats or compatibility code.
 - Run the relevant tests, full lint, production build, and `git diff --check` for completed slices.

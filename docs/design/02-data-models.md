@@ -1,6 +1,6 @@
 # Protocol-v2 data models
 
-These are the target models replacing the pre-release v1 implementation. No v1 compatibility layer or data migration is required.
+These are the current protocol-v2 models. The pre-release v1 implementation has been superseded. The normative schema and interoperability fixtures are in the [protocol specification](../protocol/v2/README.md).
 
 Protocol-v2 persistence stores only validated signed operations. `GroupServiceV2` validates a complete local/remote operation union before persistence and derives `GroupStateV2` on demand; projected group state is not an authoritative stored record.
 
@@ -14,6 +14,7 @@ type Signature = string;
 
 interface SignedOperation<T extends OperationPayload> {
   protocolVersion: 2;
+  signatureSuite?: 'ml-dsa-65';
   operationId: OperationId;
   groupId: GroupId;
   parents: OperationId[];
@@ -35,7 +36,6 @@ interface ParticipantSlot {
   displayName: string;
   status: 'unclaimed' | 'claimed' | 'disabled';
   claimedRootPublicKey?: PublicKey;
-  createdBy: ParticipantId;
 }
 ```
 
@@ -46,14 +46,15 @@ Balances and expenses reference `ParticipantId`, never identity keys.
 ```ts
 interface ClaimCapability {
   capabilityId: CapabilityId;
-  participantId: ParticipantId;
+  scope: 'targeted' | 'any-unclaimed-slot';
+  participantId?: ParticipantId;
   displayExpiresAt?: number;
   secretCommitment: string;
   status: 'active' | 'consumed' | 'revoked';
 }
 ```
 
-The link contains the secret; group history contains only its commitment. A successful claim binds a newly generated root public key to the slot and consumes the capability. `displayExpiresAt` is advisory UI and relay-retention metadata, not a ledger authorization input; deterministic invalidation uses a signed revocation.
+The link contains the secret. The signed issue operation contains its commitment, and an accepted claim proves possession of the secret within encrypted group history. A targeted capability fixes one participant ID. A generic capability permits the recipient to select an unclaimed slot. The claim binds the recipient's root public key and consumes the capability. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
 
 ## Expenses
 

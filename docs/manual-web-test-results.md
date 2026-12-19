@@ -32,6 +32,7 @@ Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing i
 | Targeted invite and replay rejection | Pending | |
 | Reissued targeted invite invalidates the old link | Pending | |
 | Generic invite slot selection and replay rejection | Pending | |
+| Compact invitation generation and opening earlier JSON invites | Pending | |
 | Expense custom distribution and editable shares | Pending | |
 | Expense correction and void convergence | Pending | |
 | Settlement authorization and convergence | Pending | |
@@ -39,6 +40,7 @@ Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing i
 | Local group use while relay is unavailable | Pending | |
 | Password-encrypted identity transfer to a fresh device | Pending | |
 | New device receives a distinct key | Pending | |
+| ML-DSA device signing-key upgrade, offline history and revocation | Pending | |
 | Device revocation | Pending | |
 | iOS messenger fragment preservation | Pending | |
 | Isolated-browser explanation | Pending | |

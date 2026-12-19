@@ -1,0 +1,139 @@
+---
+title: Changelog
+description: Development milestones reconstructed from the Fair Money Git history.
+---
+
+# Changelog
+
+Fair Money has no version tags in its Git history. This changelog groups the pre-release development commits into dated milestones, using commit diffs and source history where the commit messages were ambiguous. Dates identify development changes rather than formal releases.
+
+## Unreleased — December 2026
+
+The application changes in this section are implemented in the development worktree and await integration into the main branch and deployment. The documentation portal is published independently.
+
+### Added
+
+- ML-DSA-65 signing for newly generated identities and devices, with mixed Ed25519 and ML-DSA histories supported by the same authorization rules.
+- A device signing-key upgrade that atomically authorizes the successor device, revokes the existing device, and preserves the root identity and local group history.
+- Versioned AES-256-GCM relay envelopes for newly created namespaces, binding the group ID and operation ID as authenticated data.
+- Deterministic interoperability fixtures for compact invitations, the versioned relay envelope, and ML-DSA operations.
+- Docusaurus documentation portal, local search, Mermaid diagrams, and this reconstructed changelog.
+
+### Changed
+
+- New invitations use compact CBOR encrypted with AES-256-GCM. Representative targeted and generic links measure 417 and 395 characters, compared with 805 and 745 characters using the previous format. Previously issued protocol-v2 JSON links remain readable.
+- Settings report the active identity and device signing algorithms. New device enrollments can use ML-DSA-65 under an existing Ed25519 root.
+- The Fair Money web route was switched to direct, rate-limited Traefik routing with the Cloudflare peer check retained. Its dedicated Anubis container was removed on December 19.
+
+### Fixed
+
+- The invitation fragment is preserved when a new user completes onboarding or imports an identity. A missing decryption key now has its own localized error, with instructions to paste the original complete link.
+- The join field disables capitalization, autocorrection, and spell-checking for invite references.
+
+Root credential rotation, ML-KEM key distribution, and group-key epochs remain planned. See [Cryptographic agility](design/15-cryptographic-agility.md).
+
+## November 25, 2026 — Multi-device synchronization and expense overview
+
+### Added
+
+- Password-encrypted identity transfer format 3 includes validated local group histories and access, so imported groups work offline immediately. Enrolled devices discover later groups through an encrypted identity-private directory.
+- Identity-wide device registration and revocation, with synchronization of device decisions across existing and newly discovered groups.
+- Expense totals per currency, newest/oldest sorting, and grouping expenses by payer.
+- A standalone recovery tool for earlier access-only identity exports that retrieves available relay histories and creates a current encrypted snapshot.
+
+### Fixed
+
+- Republish retained operations after incomplete reads, allowing a complete member to rebuild a pruned or replaced relay.
+- Bound relay handshake and read failures, validate pagination, and detect dropped publication. Independent groups continue to synchronize when the directory or another group's relay is unavailable.
+- Suppress locally deleted groups after rediscovery, validate imported snapshots before atomic replacement, and reject conflicting group access.
+- Remove synchronization logs exposing sensitive protocol material and harden Cloudflare peer verification before using visitor IP headers. The web frontend was placed behind Anubis at this milestone, which was subsequently removed in December.
+- Updated dependencies following the deployment security audit.
+
+**Source commits**  [multi-device sync](https://github.com/Tobael/split-ledger/commit/87175d2), [proxy hardening](https://github.com/Tobael/split-ledger/commit/1a741dd), [Anubis integration](https://github.com/Tobael/split-ledger/commit/69bd505), [merge](https://github.com/Tobael/split-ledger/commit/fd60d65), [dependency update](https://github.com/Tobael/split-ledger/commit/a9fc8aa), [expenses and recovery](https://github.com/Tobael/split-ledger/commit/a9b9e2a).
+
+## November 10, 2026 — Deployment repair
+
+- Fixed WireGuard configuration access on Ubuntu 26.04 runners so the deployment job could establish its connection.
+
+**Source commits**  [9ff3745](https://github.com/Tobael/split-ledger/commit/9ff3745).
+
+## July 19, 2026 — Relay abuse protections
+
+### Added
+
+- Limits for encrypted operation size, per-group and total byte use, namespace counts, connection counts, and per-source upload and publish rates.
+- Configurable proof-of-work admission for unknown relay namespaces, bound to the opaque group identifier and capability.
+- Optional authenticated storage statistics and targeted namespace deletion and denylisting for relay operators.
+- Physical web release test record covering identity persistence, invitations, expense corrections, settlement, offline behavior, transfer, and messenger links.
+
+### Changed
+
+- Deployment supplies the complete relay environment configuration and administration token together. Relay quota and admission settings remain configurable for self-hosters.
+
+**Source commits**  [storage limits](https://github.com/Tobael/split-ledger/commit/4f4886d), [rate limits](https://github.com/Tobael/split-ledger/commit/cc2aad2), [administration](https://github.com/Tobael/split-ledger/commit/e410047), [deployment secret](https://github.com/Tobael/split-ledger/commit/4ef1f4b), [relay settings](https://github.com/Tobael/split-ledger/commit/2bb9c2a), [admission proof](https://github.com/Tobael/split-ledger/commit/60c58a3), [release record](https://github.com/Tobael/split-ledger/commit/defe041).
+
+## July 16–17, 2026 — Web interface and platform boundaries
+
+- Adopted shadcn/ui and Tailwind CSS for responsive group pages, expenses, settings, onboarding, app shell and public pages. Improved mobile participant controls and split the web routes into smaller production chunks.
+- Added relay selection, connectivity, locale, lifecycle, sharing, file-download, and device metadata platform adapters, with tested browser implementations.
+- Unified password-encrypted identity import and export workflows. Removed the experimental QR flow that embedded the complete identity package. Added disposable, single-use encrypted relay namespaces for future compact handoffs.
+- Removed superseded protocol-v1 runtime paths, components, styles, and core implementation. Replaced browser confirmation prompts with application confirmation components.
+- Fixed relay routing, IPv4 health checks, namespace bootstrap, and reuse of relay native dependencies in the container build.
+
+**Source commits**  [relay routing](https://github.com/Tobael/split-ledger/commit/38b9d4d), [bootstrap and UI](https://github.com/Tobael/split-ledger/commit/75fc64d), [responsive interface](https://github.com/Tobael/split-ledger/commit/5134a9c), [legacy web removal](https://github.com/Tobael/split-ledger/commit/8a642d0), [legacy core removal](https://github.com/Tobael/split-ledger/commit/9fb5339), [route splitting](https://github.com/Tobael/split-ledger/commit/7860448), [QR removal](https://github.com/Tobael/split-ledger/commit/1c31dcb), [disposable namespaces](https://github.com/Tobael/split-ledger/commit/3d4053c), [adapter and UI sequence](https://github.com/Tobael/split-ledger/compare/3d4053c...2eed7b1), [container dependencies](https://github.com/Tobael/split-ledger/commit/1fc6107).
+
+## July 15, 2026 — Protocol v2 re-architecture
+
+### Added
+
+- A concurrent operation graph with signed, content-addressed operations, deterministic validation and projection, along with canonical encoding and conflict test vectors.
+- Stable participant slots, including unclaimed participants, targeted and generic single-use invitations, signed claims and revocation.
+- Immutable expense corrections and voids, multi-currency balances, settlement operations, and participant administration.
+- Durable IndexedDB operation-set storage and separate group-access material. Browser and native platform boundaries support the planned shared Tauri client architecture.
+- Independently self-hostable relays with opaque namespace capabilities, operation-ID deduplication, cursor pagination, and encrypted set exchange.
+
+### Removed and fixed
+
+- Removed social and threshold recovery ceremonies and the old concurrent-unsafe linear ledger design. Password-encrypted identity transfer was retained.
+- Fixed false device revocation during onboarding and established the CI baseline with protocol and relay tests, lint, builds, and container checks.
+
+**Source commits**  [protocol v2 re-architecture](https://github.com/Tobael/split-ledger/commit/ed0c96e), [onboarding fix](https://github.com/Tobael/split-ledger/commit/9773dfc).
+
+## March 8–9, 2026 — Early identity management and settlements
+
+Historical, pre-v2 development.
+
+- Added name editing and member rename propagation, and experimented with self-authorized root-key transitions in the original ledger.
+- Recorded settlements separately from ordinary expense totals.
+- Refined onboarding and identity import handling.
+
+**Source commits**  [identity and rename changes](https://github.com/Tobael/split-ledger/commit/998cc01), [settlements](https://github.com/Tobael/split-ledger/commit/9a7b114), [identity import follow-up](https://github.com/Tobael/split-ledger/commit/16a167f).
+
+## February 19–21, 2026 — Early synchronization fixes
+
+Historical, pre-v2 development.
+
+- Added connection status feedback and refined relay synchronization, duplicate handling, and group deletion/leave behavior.
+- Improved automatic device authorization, group refresh, identity import, and currency handling in the original group model.
+
+**Source commits**  [connection status](https://github.com/Tobael/split-ledger/commit/5bc0454), [group lifecycle and sync](https://github.com/Tobael/split-ledger/commit/5adfb1a), [authorization series](https://github.com/Tobael/split-ledger/compare/5adfb1a...02c1ef7), [identity fixes](https://github.com/Tobael/split-ledger/compare/02c1ef7...80652ad).
+
+## February 14–16, 2026 — Fair Money branding and early identity portability
+
+Historical, pre-v2 development.
+
+- Renamed SplitLedger to Fair Money, introduced brand assets, and added privacy and legal pages.
+- Introduced early encrypted identity file export/import, dedicated import/export components, and experimental device transfer via QR. The full-package QR and recovery ceremonies were later replaced or removed during the protocol-v2 migration.
+- Introduced early personal-device group synchronization, and refined responsive forms, group loading, access-denied states, and camera handling.
+
+**Source commits**  [identity export](https://github.com/Tobael/split-ledger/commit/4a873fa), [branding](https://github.com/Tobael/split-ledger/compare/d731790...88250cd), [group access handling](https://github.com/Tobael/split-ledger/commit/b6778de), [responsive layout](https://github.com/Tobael/split-ledger/commit/22b7671), [identity transfer](https://github.com/Tobael/split-ledger/commit/f92e5ca), [device group sync](https://github.com/Tobael/split-ledger/commit/77403fa), [camera handling](https://github.com/Tobael/split-ledger/commit/9e3c489).
+
+## February 13, 2026 — Initial project
+
+- Established the TypeScript core, React web client, SQLite relay and deployment configuration, with local identities, encrypted group synchronization, expense balances and invitation-based joining.
+- Included the original signed ledger, relay and experimental peer-to-peer transports, and unit and integration test foundations. The original protocol was superseded by v2 in July.
+- Adjusted the deployment setup, relay database initialization, and browser join and group creation flows during the initial deployment attempts.
+
+**Source commits**  [first commit](https://github.com/Tobael/split-ledger/commit/580867f), [deployment sequence](https://github.com/Tobael/split-ledger/compare/580867f...1de6622).
+
+The [complete commit history](https://github.com/Tobael/split-ledger/commits/main/) contains the individual development commits, intermediate fixes, and merges.

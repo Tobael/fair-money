@@ -7,6 +7,7 @@
   "required": ["protocolVersion", "operationId", "groupId", "parents", "lamportClock", "createdAt", "actorPublicKey", "payload", "signature"],
   "properties": {
     "protocolVersion": { "const": 2 },
+    "signatureSuite": { "const": "ml-dsa-65" },
     "operationId": { "$ref": "#/$defs/hash" },
     "groupId": { "$ref": "#/$defs/id" },
     "parents": {
@@ -21,10 +22,21 @@
     "payload": { "$ref": "#/$defs/payload" },
     "signature": { "$ref": "#/$defs/signature" }
   },
+  "allOf": [
+    {
+      "if": { "required": ["signatureSuite"] },
+      "then": { "properties": { "actorPublicKey": { "$ref": "#/$defs/mlDsaPublicKey" }, "signature": { "$ref": "#/$defs/mlDsaSignature" } } },
+      "else": { "properties": { "actorPublicKey": { "$ref": "#/$defs/edPublicKey" }, "signature": { "$ref": "#/$defs/edSignature" } } }
+    }
+  ],
   "$defs": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "publicKey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "signature": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+    "edPublicKey": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "edSignature": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+    "mlDsaPublicKey": { "type": "string", "pattern": "^ml-dsa-65:[A-Za-z0-9_-]{2602}[AEIMQUYcgkosw048]$", "minLength": 2613, "maxLength": 2613 },
+    "mlDsaSignature": { "type": "string", "pattern": "^ml-dsa-65:[A-Za-z0-9_-]{4412}$", "minLength": 4422, "maxLength": 4422 },
+    "publicKey": { "oneOf": [{ "$ref": "#/$defs/edPublicKey" }, { "$ref": "#/$defs/mlDsaPublicKey" }] },
+    "signature": { "oneOf": [{ "$ref": "#/$defs/edSignature" }, { "$ref": "#/$defs/mlDsaSignature" }] },
     "id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f-]+$" },
     "name": { "type": "string", "minLength": 1, "maxLength": 100 },
     "expenseData": {

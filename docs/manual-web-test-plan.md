@@ -17,6 +17,7 @@ Run this checklist on the deployed HTTPS web application before starting Tauri i
 3. Confirm B sees only the targeted identity, claims it, and reaches the group.
 4. Reopen the same link in an isolated profile and confirm replay is rejected.
 5. Replace an unclaimed participant's invite and confirm the old link fails while the replacement succeeds.
+6. Confirm newly issued invites use the compact `1.` prefix. Open a retained, unused original JSON-format invite in the updated app and confirm its target is still correct.
 
 ## Generic invitation
 
@@ -59,6 +60,8 @@ Run this checklist on the deployed HTTPS web application before starting Tauri i
 6. Create a new group on A after exporting and another group on B. Without another export, synchronize both sessions and confirm both groups appear and are editable on each device. Repeat with a group joined through an invitation.
 7. Delete a group locally on B, reload and synchronize. Confirm it stays removed on B while A retains it. Temporarily remove a group root from a test relay and verify the waiting-for-history message; bring a complete member online and verify recovery without another export.
 8. Import a malformed snapshot and confirm the existing identity, devices, directory, and group data are preserved. Use a fresh format-3 export; obsolete access-only files are unsupported.
+9. Create a fresh identity and confirm its root and device use ML-DSA-65. Import an earlier Ed25519 identity export and confirm its root and groups remain available and the new device uses ML-DSA-65.
+10. With a retained Ed25519 device and locally available group history, disconnect networking and use the device signing upgrade in Settings. Confirm the new device can edit locally, the old key is revoked, prior expenses remain visible after reload, and the revocation and new operations propagate after reconnecting.
 
 ## iOS messenger test
 
@@ -67,6 +70,7 @@ Run this checklist on the deployed HTTPS web application before starting Tauri i
 3. Continue in the web application and confirm the isolated-browser warning is understandable.
 4. Verify that an identity created in Safari is not misleadingly claimed to exist inside an isolated embedded browser.
 5. Record which messengers strip fragments or force an external browser; these results drive Universal Link and landing-page behavior in Tauri.
+6. With a harmless synthetic fragment and a fresh browser session, confirm the invite path serves the web application directly, the marker never appears in an HTTP path or query, and it survives in the final browser URL. Perform this check before testing real invitation links.
 
 ## Release evidence
 

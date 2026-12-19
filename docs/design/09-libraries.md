@@ -9,11 +9,13 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 | Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for web and Tauri hosts |
 | Language | TypeScript | Shared browser, core, and relay implementation |
 | Validation | Zod | Strict runtime validation at trust boundaries |
-| Cryptography | Noble packages and Web Crypto | Auditable primitives with browser support |
+| Cryptography | Noble packages and Web Crypto | Ed25519 compatibility, ML-DSA-65 signatures, AES-GCM and platform randomness |
+| Invitation encoding | cborg | Deterministic CBOR with native byte strings |
 | Tests | Vitest and fast-check | Unit, integration, and property testing |
 | Relay HTTP | Hono | Small cross-runtime HTTP layer |
 | Relay realtime | `ws` | WebSocket transport |
 | Relay database | `better-sqlite3` | Simple self-hosted single-instance persistence |
+| Documentation | Docusaurus and Mermaid | Versioned Markdown source with local search and diagrams |
 
 ## Target additions
 

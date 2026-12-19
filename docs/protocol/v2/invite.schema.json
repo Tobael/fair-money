@@ -11,6 +11,7 @@
     "relayUrl": { "type": "string", "pattern": "^(https|wss)://" },
     "relayGroupCapability": { "$ref": "#/$defs/secret" },
     "groupSecret": { "$ref": "#/$defs/secret" },
+    "relayCipherVersion": { "const": 1 },
     "scope": { "enum": ["targeted", "any-unclaimed-slot"] },
     "participantId": { "$ref": "#/$defs/id" },
     "capabilityId": { "$ref": "#/$defs/id" },

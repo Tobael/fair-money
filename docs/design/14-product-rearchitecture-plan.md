@@ -2,9 +2,9 @@
 
 > Status: approved direction and implementation handoff
 >
-> Last updated: 2026-11-25
+> Last updated: 2026-12-19
 
-This document is the starting point for future implementation sessions. It supersedes the platform and recovery direction in the older design roadmap where the two conflict. Do not begin by rewriting the React UI or moving all code to Rust. First correct the protocol and introduce platform boundaries; then add Tauri as another host for the same application.
+This document tracks the intended architecture, completed migration slices and remaining decisions. The [roadmap](08-roadmap.md) summarizes the sequence. Tauri will host the shared React frontend after the web protocol and platform boundaries stabilize.
 
 The application has never been deployed to production. Backward compatibility with v1 code, development storage, APIs, or signed history is explicitly not required. Delete superseded implementations and tests as soon as their v2 replacement is connected; do not add or retain migration shims.
 
@@ -109,7 +109,7 @@ When the application is installed, the operating system opens that URL in Fair M
 
 The join-domain server should be static. The token may contain or resolve encrypted metadata including the selected relay URL. It must not require the canonical Fair Money relay.
 
-Protocol v2 uses `https://join.example/invite/<ciphertext>#key=<decryption-key>`. The path contains AES-256-GCM ciphertext and the fragment contains its random key. URL fragments are not sent in HTTP requests, so the static join host cannot decrypt the relay URL, group secret, participant slot, or claim capability. Applications must preserve the complete URL, including its fragment.
+Protocol v2 issues `https://join.example/invite/1.<ciphertext>#key=<decryption-key>`. The path contains AES-256-GCM encrypted CBOR and the fragment contains its random key. URL fragments are not sent in HTTP requests, so the static join host cannot decrypt the relay URL, group secret, participant slot, or claim capability. Applications must preserve the complete URL, including its fragment. Previously issued unversioned encrypted JSON URLs remain readable.
 
 An invite carries an opaque group capability, relay URL, claim capability, expiration, and authentication data. A targeted invite also carries its fixed participant-slot ID. A generic invite carries no fixed slot; after loading current group history, the recipient chooses one still-unclaimed slot and binds the single-use capability to that choice in the signed claim operation.
 
@@ -125,7 +125,7 @@ A custom scheme such as `fairmoney://invite/...` may be a secondary fallback, no
 
 ## 5. Participant-slot membership model
 
-The present membership model identifies a member directly by their root public key. It cannot represent people who have not joined. Replace it with stable participant slots.
+The protocol-v2 membership model represents people as stable participant slots. An unclaimed slot can participate in expenses before its owner joins.
 
 ```ts
 interface ParticipantSlot {
@@ -164,11 +164,9 @@ Only the group creator should initially be allowed to create participant slots, 
 
 ## 6. Ledger/operation redesign
 
-The existing linear `previousHash` ledger is unsafe for genuinely concurrent offline writers. Two peers can legitimately produce entries with the same parent. Sorting by Lamport clock does not convert those branches into a linear chain.
+The protocol-v2 signed operation DAG replaces the former linear ledger and supports concurrent offline writers. Peers can produce operations with the same parent, and deterministic replay preserves valid concurrent branches. The [protocol specification](../protocol/v2/README.md) defines the encoding, authorization and conflict rules.
 
-Replace it with a versioned signed-operation model that explicitly supports concurrency. A signed operation DAG is the current preferred direction; a different CRDT/event structure is acceptable only if it has deterministic replay and documented conflict rules.
-
-Candidate operations:
+Implemented operations:
 
 - `GroupCreated`
 - `ParticipantSlotCreated`
@@ -212,9 +210,9 @@ The active protocol-v2 runtime now provides:
 
 Current validation baseline:
 
-- 79 core tests pass, including relay lifecycle and causal authorization coverage.
-- 24 relay tests pass, including real encrypted identity-discovery, admission, pagination, edit, and revocation integration.
-- 41 web tests pass, including offline transfer, atomic identity storage, automatic group discovery, pruning recovery, and device-wide revocation.
+- 85 core tests pass, including protocol vectors, legacy compatibility, compact invites and mixed signing suites.
+- 30 relay tests pass, including targeted and generic claims, encrypted identity discovery, admission, pagination, edit and revocation integration.
+- 50 web tests pass, including offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery and device-wide revocation.
 - Full workspace lint passes.
 - Full production build passes.
 - `better-sqlite3` is upgraded to 12.11.1 for Node 26 compatibility.
@@ -223,8 +221,7 @@ The current production build completes without the earlier large-chunk and mixed
 
 Remaining edit work:
 
-- Add permission rules for who may correct an expense.
-- Define and test concurrent-correction resolution.
+- Confirm the provisional expense correction authorization policy. The signed group configuration already supports collaborative, creator-only and expense-author rules.
 - Show correction history/audit information.
 - Add browser-level tests covering edit, sync, reload, and another peer.
 
@@ -243,7 +240,7 @@ Do not conflate recovery with portability. A later product decision must disting
 - Backing up/exporting an identity.
 - Administratively reassigning a participant slot after identity loss.
 
-The requested direction removes social group co-signing recovery. Intentional identity transfer, self-authorized root rotation, device enrollment/sharing, device revocation, and identity export/import remain supported portability features and must not be deleted as recovery cleanup.
+The product preserves intentional identity transfer, device enrollment, device revocation, and identity export/import. Self-authorized root rotation remains planned as part of the [cryptographic agility migration](15-cryptographic-agility.md).
 
 ## 9. Relay requirements
 
@@ -261,9 +258,7 @@ The relay is untrusted but still must defend its availability:
 - Document retention, pruning, backups, observability, and upgrade behavior.
 - Provide health/readiness endpoints and Docker Compose examples.
 
-The current REST invite store must not be trusted for authorization: deletion currently relies on a public-key string header rather than a signature. Prefer protocol-level encrypted claim operations/capabilities rather than relay-owned invitation truth.
-
-The pre-release REST invite store, SQLite invite table, unauthenticated deletion route, expiry pruning, and tests have been deleted. Protocol-v2 encrypted invitation packages are created by clients; relays hold no invitation records.
+Protocol-v2 encrypted invitation packages are created by clients. Signed claim operations define invitation authorization and relays hold no invitation records.
 
 ## 10. Security invariants
 
@@ -271,8 +266,8 @@ Future changes must preserve these invariants:
 
 1. Relay operators cannot read group contents.
 2. Private identity keys never appear in invite links or relay data.
-3. A participant claim capability is scoped to exactly one group and slot.
-4. A revoked or consumed capability cannot claim a slot. Wall-clock expiry is advisory because offline peers have no trusted deterministic clock.
+3. A participant claim capability is scoped to one group and one successful claim. A targeted capability fixes the slot; a generic capability lets its bearer choose an unclaimed slot.
+4. Claims after a causally known revocation or consumption are invalid. Concurrent claims resolve deterministically. Wall-clock expiry is advisory because offline peers have no trusted deterministic clock.
 5. Reissuing an invite does not change historical participant IDs or balances.
 6. All network data is schema-validated before domain processing.
 7. All operations are authenticated and authorization is deterministic.
@@ -304,6 +299,9 @@ Exit criterion: clean CI and a reproducible baseline before protocol migration.
 - [x] Replace the combined v1 ledger/identity IndexedDB adapter with a dedicated identity-only store and contract test.
 - Add parity/contract tests for future Tauri storage implementations.
 - [x] Extract invitation reception behind `LinkReceiver` and support canonical `/invite/<token>` web routes.
+- [x] Preserve the invitation fragment key when returning from identity creation or import to the web join route; cover the redirect and link extraction with regression tests. On 2026-12-19, the deployed onboarding bundle still omitted the fragment. Deployment of the fix and physical iOS browser verification remain pending.
+- [x] Distinguish a missing invitation fragment key from an unverifiable encrypted invitation, offer full-link paste instructions, and test targeted and generic encrypted invites through the web onboarding redirect.
+- [x] Replace the Fair Money Anubis challenge with direct, rate-limited Traefik routing in the homelab configuration to prevent fragment disclosure in challenge requests. Live cutover verified on 2026-12-19 with direct frontend and asset responses, rejection of direct origin access, and removal of the dedicated Anubis container. See [Traefik security](../traefik-security.md).
 - [x] Extract device metadata, relay preferences, synchronization lifecycle, connectivity state, and text sharing behind tested browser platform adapters.
 
 Exit criterion: the browser behaves exactly as before through adapters and survives reload/offline use.
@@ -318,7 +316,7 @@ Exit criterion: the browser behaves exactly as before through adapters and survi
 - [x] Publish deterministic projection and conflict-resolution vectors for concurrent claims, corrections, and voids.
 - [x] Define a clean v2-only boundary: v1 history and storage are unsupported and require no migration.
 
-The normative draft and machine-readable artifacts live in [docs/protocol/v2](../protocol/v2/README.md). Phase C is not complete until the vectors are implemented by the Phase D projector and the two provisional authorization policies are confirmed.
+The normative draft and machine-readable artifacts live in [the protocol specification](../protocol/v2/README.md). The vectors are exercised by the Phase D projector. The two provisional authorization policies still require confirmation.
 
 Exit criterion: two independent implementations could produce identical hashes and state from the specification.
 
@@ -359,6 +357,11 @@ Exit criterion: two independent implementations could produce identical hashes a
 - [x] Retain access-only groups in synchronization retries; use device signatures for normal administration and revocation, show revoked current-device status, and keep local edits/revocations successful when publication is unavailable.
 - [x] Delete the legacy invite-token and member-add fallback from the active join route; the web application now accepts only encrypted v2 invitations.
 - [x] Keep recovery operations out of v2; identity transfer and device sharing remain supported portability flows.
+- [x] Issue compact, versioned CBOR invitations with AES-256-GCM, preserving the original v2 JSON invite read path.
+- [x] Add versioned ML-DSA-65 signatures for new identities and devices, preserve Ed25519 histories, and verify mixed signing suites through the same authorization and projection path.
+- [x] Allow the owner of an existing identity to upgrade the current device signing key to ML-DSA-65 atomically, retaining root ownership, revoking the old device key, and preserving group history.
+- [x] Pin an authenticated AES-256-GCM envelope format for newly created namespaces and preserve existing relay ciphertext access.
+- Implement authenticated migration of existing identity credentials, stable identity IDs, checkpoint-based retirement of old signing suites, ML-KEM-768 recipient key distribution, and group key epochs. See [cryptographic agility](15-cryptographic-agility.md) for the next migration slices and current limitations.
 
 Exit criterion: complete local group lifecycle and property tests pass without networking.
 
@@ -451,10 +454,10 @@ Do not silently decide these:
 ## 14. Instructions for the next implementation session
 
 1. Read this document before changing platform or protocol code.
-2. Inspect `git status`; the atomic expense-editing slice may still be uncommitted.
+2. Inspect `git status` and preserve unrelated changes in the worktree.
 3. Run core tests and the full build to confirm the recorded baseline.
-4. Begin with Phase A unless the user explicitly selects another phase.
-5. Keep the development web build green while replacing v1 directly; do not preserve obsolete behavior or data.
+4. Continue from the remaining cryptographic migration and physical web release checks before introducing native hosts.
+5. Keep the development web build green and preserve the specified protocol-v2 compatibility boundary.
 6. Avoid a big-bang Tauri or Rust rewrite.
 7. Record protocol decisions as design documents/ADRs and update this status section after each completed vertical slice.
 

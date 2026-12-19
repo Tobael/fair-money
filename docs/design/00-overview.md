@@ -14,22 +14,6 @@ Fair Money is an offline-first, end-to-end encrypted expense tracker. The browse
 8. Social recovery is not part of the target product.
 9. Any member retaining the required history can repopulate a relay by coming online; missing-history clients explain that dependency to the user.
 
-## Document map
+## Reading the architecture
 
-| Document | Purpose |
-|---|---|
-| [Architecture](01-architecture.md) | Components, trust boundaries, and platform hosts |
-| [Data models](02-data-models.md) | Protocol-v2 entities and operations |
-| [Cryptographic flows](03-crypto-flows.md) | Keys, encryption, claims, and signing |
-| [Validation](04-ledger-validation.md) | Structural, cryptographic, and authorization rules |
-| [Synchronization](05-sync-protocol.md) | Convergent operation exchange |
-| [Relay](06-relay-server.md) | Self-hostable ciphertext service |
-| [Threat model](07-threat-model.md) | Assets, attackers, guarantees, and limits |
-| [Roadmap](08-roadmap.md) | Delivery sequence |
-| [Libraries](09-libraries.md) | Current technology choices |
-| [Key UX](10-key-management-ux.md) | Identity and device experience |
-| [Multi-device](11-multi-device-sync.md) | Device enrollment and revocation |
-| [Scalability](12-scalability.md) | Limits and growth strategy |
-| [Testing](13-testing-strategy.md) | Test layers and compatibility gates |
-| [Re-architecture plan](14-product-rearchitecture-plan.md) | Migration handoff and status |
-| [Protocol v2 specification](../protocol/v2/README.md) | Normative encoding, graph, authorization, and conflict rules |
+Start with the [system architecture](01-architecture.md). The [protocol v2 specification](../protocol/v2/README.md) is the normative reference for wire formats, authorization and conflict rules. The [threat model](07-threat-model.md) describes the security boundaries and the [re-architecture plan](14-product-rearchitecture-plan.md) tracks implemented and planned capabilities.

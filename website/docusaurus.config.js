@@ -1,0 +1,79 @@
+// @ts-check
+
+/** @type {import('@docusaurus/types').Config} */
+const config = {
+  title: 'Fair Money',
+  tagline: 'Documentation for the offline-first expense tracker',
+  url: 'https://tobael.github.io',
+  baseUrl: '/split-ledger/',
+  organizationName: 'Tobael',
+  projectName: 'split-ledger',
+  favicon: 'img/logo.svg',
+  onBrokenLinks: 'throw',
+  markdown: {
+    format: 'detect',
+    mermaid: true,
+    hooks: { onBrokenMarkdownLinks: 'throw' },
+  },
+  i18n: { defaultLocale: 'en', locales: ['en'] },
+  presets: [
+    ['classic', {
+      docs: {
+        path: '../docs',
+        routeBasePath: '/',
+        numberPrefixParser: false,
+        sidebarPath: './sidebars.js',
+        editUrl: ({ docPath }) => `https://github.com/Tobael/split-ledger/edit/${process.env.GITHUB_REF_NAME === 'docs-site' ? 'docs-site' : 'main'}/docs/${docPath}`,
+      },
+      blog: false,
+      pages: false,
+      theme: { customCss: './src/css/custom.css' },
+    }],
+  ],
+  themes: [
+    '@docusaurus/theme-mermaid',
+    ['@easyops-cn/docusaurus-search-local', {
+      hashed: true,
+      indexBlog: false,
+      docsDir: '../docs',
+      docsRouteBasePath: '/',
+      highlightSearchTermsOnTargetPage: true,
+    }],
+  ],
+  themeConfig: {
+    navbar: {
+      title: 'Fair Money',
+      logo: { alt: 'Fair Money', src: 'img/logo.svg' },
+      items: [
+        { type: 'docSidebar', sidebarId: 'documentation', label: 'Docs', position: 'left' },
+        { to: '/changelog', label: 'Changelog', position: 'left' },
+        { href: 'https://money.betz.coffee', label: 'Open app', position: 'right' },
+        { href: 'https://github.com/Tobael/split-ledger', label: 'GitHub', position: 'right' },
+      ],
+    },
+    footer: {
+      style: 'dark',
+      links: [
+        {
+          title: 'Documentation',
+          items: [
+            { label: 'Getting started', to: '/' },
+            { label: 'Protocol specification', to: '/protocol/v2/' },
+            { label: 'Changelog', to: '/changelog/' },
+          ],
+        },
+        {
+          title: 'Project',
+          items: [
+            { label: 'Source repository', href: 'https://github.com/Tobael/split-ledger' },
+            { label: 'Web application', href: 'https://money.betz.coffee' },
+          ],
+        },
+      ],
+      copyright: 'Fair Money documentation',
+    },
+    colorMode: { respectPrefersColorScheme: true },
+  },
+};
+
+module.exports = config;

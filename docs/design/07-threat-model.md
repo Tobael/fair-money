@@ -34,6 +34,7 @@
 - Traffic metadata can reveal timing, size, relay, and group activity patterns.
 - A stolen, unlocked device can act with its available keys until revocation is observed.
 - Forward secrecy is not guaranteed by a long-lived shared group key.
+- Existing Ed25519 credentials and historical operation hashes remain in use. New ML-DSA-65 credentials strengthen signature authentication for those identities; group-wide retirement of the old signing suite and group-key rotation need an authenticated migration.
 - Bearer invite secrets can be stolen before use.
 - The browser cannot guarantee storage isolation equivalent to an OS secure store.
 - No production-security claim should be made before external review.

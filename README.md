@@ -9,23 +9,14 @@ Fair Money is a privacy-first application for managing shared expenses. It uses 
 -   **🔒 End-to-End Encrypted**: Data is encrypted on your device before it ever touches the network.
 -   **🛡️ Tamper-Evident**: Uses signed, content-addressed operations to detect unauthorized history changes.
 -   **👤 No Accounts**: Identity is a cryptographic key pair generated locally.
--   **⚡ Real-Time Sync**: Syncs instantly across devices via a relay server (WebSocket).
+-   **⚡ Synchronization**: Exchanges encrypted operations across devices through a WebSocket relay.
 -   **📱 Offline First**: Works fully offline; syncs when you reconnect.
 
 ## Documentation
 
-We believe in transparency. Here is exactly how the security and synchronization work:
+Visit the [Fair Money documentation site](https://tobael.github.io/split-ledger/) for user guides, self-hosting instructions, architecture, protocol and security documentation, the development roadmap, and changelog.
 
--   [**Product & Re-architecture Plan**](docs/design/14-product-rearchitecture-plan.md) - Current handoff for the web, Tauri, invitation, participant-slot, relay, and recovery direction.
--   [**Protocol v2 Specification**](docs/protocol/v2/README.md) - Normative signed-operation format, authorization rules, and compatibility vectors.
--   [**Architecture & Design**](docs/design/01-architecture.md)
--   [**User Flow: Group Creation**](docs/flows/01-group-creation.md) - How keys and groups are securely born.
--   [**User Flow: Invitation & Join**](docs/flows/02-invitation-join.md) - How we securely invite others without exposing keys.
--   [**User Flow: Adding Expenses**](docs/flows/03-adding-expense.md) - How the ledger ensures integrity and ordering.
--   [**User Flow: Synchronization**](docs/flows/04-synchronization.md) - How devices stay in sync via an untrusted relay.
--   [**Self-hosting a Relay**](docs/relay-self-hosting.md) - Reference Compose deployment, configuration, backups, retention, and upgrades.
--   [**Recovering groups from an older identity export**](docs/identity-export-recovery.md) - Recover available group histories from a version 2 transfer file.
--   [**Manual Web Release Test Plan**](docs/manual-web-test-plan.md) - Cross-device, invitation, relay-recovery, transfer, and iOS checks required before Tauri work.
+The Markdown sources live in [docs](docs/index.md). Read the [changelog](docs/changelog.md) for historical development milestones and unreleased changes. The project is pre-release and awaits external cryptographic and protocol review.
 
 ## Quick Start (Development)
 
@@ -46,6 +37,8 @@ npm --workspace=packages/web run dev -- --host
 ```
 
 Open `http://localhost:5173` in your browser.
+
+See the [development guide](docs/development.md) for verification commands and previewing the Docusaurus website locally.
 
 ## License
 

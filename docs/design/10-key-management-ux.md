@@ -14,17 +14,17 @@ flowchart TD
     Store --> Dashboard
 ```
 
-The web client explains that embedded browsers may isolate identity storage. The native client uses app-owned storage.
+The current web client persists identities in IndexedDB. Embedded browsers can use separate storage. The planned native client will use app-owned secure storage and explain the browser isolation during link reception.
 
 ## Invite opened
 
-The join screen shows the group, targeted participant name, relay operator, expiry, and whether the current identity is already associated with another slot. Claiming requires explicit confirmation.
+The current join screen shows the targeted participant name or lets the recipient select an unclaimed slot. It requires explicit confirmation and reports a missing fragment key or unavailable group history. Showing relay operator details and advisory expiry is target work.
 
-If an invite opens in an embedded browser, show actions to open the installed app, install it, copy the code, or continue with a clearly explained browser-local identity.
+Planned embedded-browser actions include opening or installing the native app, copying the code, and continuing with a browser-local identity.
 
 ## Devices
 
-Users can name, add, inspect, and revoke devices. Device enrollment requires proof from the owning root identity or an already approved transfer mechanism. Revocation is an operation and only takes effect for peers that receive it.
+Users can inspect and revoke devices and enroll new devices through password-encrypted identity transfer. Device enrollment requires proof from the owning root identity. Revocation is an operation and takes effect for peers that receive it. The device signing-key upgrade replaces a current Ed25519 device key with ML-DSA-65 while preserving the root identity and group history.
 
 A QR device handoff must never embed the complete identity-transfer package. The package grows with group access material and exposes root and group secrets to cameras and screenshots. A future QR flow must contain only a compact, single-use locator and decryption key for a short-lived, end-to-end encrypted relay handoff. Until that flow exists, password-encrypted file export/import is the supported transfer path.
 
@@ -33,7 +33,7 @@ A QR device handoff must never embed the complete identity-transfer package. The
 There is no social recovery flow. The UX distinguishes:
 
 - Transfer to another owned device.
-- Optional export/import, if retained by product decision.
+- Password-encrypted identity export and import.
 - Creator-authorized participant-slot reassignment, which creates a new identity binding and does not recover the old key.
 
 Slot reassignment must be visibly auditable and warn that control is being transferred.

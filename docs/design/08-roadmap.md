@@ -8,7 +8,8 @@ flowchart LR
     B --> C[Specify protocol v2]
     C --> D[Implement local protocol]
     D --> E[Harden relay sync]
-    E --> F[Add Tauri hosts]
+    E --> Security[Crypto migration and web release checks]
+    Security --> F[Add Tauri hosts]
     F --> G[Open-source release]
 ```
 
@@ -19,6 +20,7 @@ flowchart LR
 | C | Canonical protocol-v2 schemas, authorization rules, operation DAG, and vectors are approved |
 | D | Participant slots, targeted and generic claims, corrections, and deterministic projections work locally |
 | E | Self-hosted relays exchange authenticated opaque operations and concurrent clients converge |
+| Before F | Complete the remaining cryptographic migration and physical web release checks |
 | F | Same React app ships through Tauri with secure storage and Universal/App Links |
 | G | License, governance, operator documentation, CI releases, and external security review are ready |
 

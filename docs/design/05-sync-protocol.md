@@ -9,21 +9,22 @@ sequenceDiagram
     participant Client
     participant Relay
     Client->>Relay: Authenticate opaque group capability
-    Client->>Relay: Send known frontier or cursor
-    Relay-->>Client: Return encrypted missing operations
+    Client->>Relay: Fetch paginated operation set
+    Relay-->>Client: Return encrypted operations
     Client->>Client: Decrypt, schema-check, and validate
     Client->>Relay: Idempotently republish retained local operation set
-    Relay-->>Client: Subscribe to later operation notifications
+    Client->>Relay: Fetch again to verify publication
+    Client->>Client: Merge validated set and refresh projection
 ```
 
 ## Requirements
 
 - Publication is idempotent by authenticated operation ID.
 - Fetching is paginated and bounded.
-- A client may request ancestors required to validate an operation.
+- Clients page through available history and defer acceptance of incomplete sets.
 - Invalid ciphertext or operations are quarantined or rejected locally.
 - Local commands remain available while disconnected.
-- Reconnection uses bounded backoff with jitter.
+- The web client retries on startup, periodic lifecycle ticks, connectivity recovery and return to the foreground. Network operations have bounded deadlines.
 - Relay errors never cause accepted local operations to be deleted.
 - Every reconnect performs anti-entropy in both directions: fetch relay operations and idempotently republish locally retained operations.
 - A fresh or replaced relay can be rebuilt from any online member whose local history contains the required operations.
@@ -42,4 +43,4 @@ Possession of a decryption key is not automatically equivalent to operation auth
 
 ## Version negotiation
 
-Relay envelopes include a transport version. Encrypted operations include a protocol version. Clients must reject unsupported major versions with a clear upgrade error rather than partially applying them.
+Encrypted operations include the protocol version and an authenticated signing-suite field for ML-DSA. New cipher namespaces pin an authenticated relay envelope version in group access. An upgraded client preserves historical formats and rejects unsupported versions or invalid operations. See [the protocol specification](../protocol/v2/README.md) for wire details.

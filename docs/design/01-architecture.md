@@ -2,6 +2,8 @@
 
 ## System context
 
+The diagram includes the planned Tauri hosts and app-link routing. The web client and selected relay are currently implemented.
+
 ```mermaid
 flowchart LR
     Messenger[Messenger or shared link] --> Link[HTTPS invite]
@@ -16,7 +18,7 @@ flowchart LR
     Core --> NativeStore[(SQLite and secure store)]
 ```
 
-The HTTPS invite domain routes into the installed app through Universal Links or App Links and falls back to the web join page. It does not have to operate the selected relay.
+The HTTPS invite domain currently serves the web join page. The planned Universal Links and App Links will also route to an installed native client. The selected relay can be independently operated.
 
 ## Client layers
 

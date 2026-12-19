@@ -1,17 +1,28 @@
-# Traefik and Anubis security
+# Traefik security
 
-The browser frontend has `traefik.enable=false`. Public requests for
-`money.betz.coffee` pass through the central homelab Anubis instance, targeting
-`splitledger-web:80`. Deploy homelab first. A priority-900 file-provider guard
-blocks fallback to old backend routers if Anubis is unavailable; Anubis has
-priority 1000. Recreate this application's container to remove its old direct
-router. Do not add a public backend fallback.
+The homelab Traefik file provider routes HTTPS requests for
+`money.betz.coffee` directly to `splitledger-web:80` on the shared Docker
+network. The browser container has `traefik.enable=false` because the route
+is managed centrally. The `public-browser` middleware verifies the Cloudflare
+peer, rate-limits requests using `CF-Connecting-IP`, and applies the shared
+security headers. The websecure entry point applies the global noindex header.
 
-The separate relay hostname retains its Cloudflare-verified API route and
-protocol limits. Native clients, WebSockets, and app-link association files
-must remain accessible without an interactive challenge on the relay. The web
-frontend's Anubis policy permits standard `/.well-known/*` discovery paths.
+The separate relay hostname uses the Cloudflare-verified `public-api`
+middleware and protocol limits. Native clients, WebSockets, and app-link
+association files remain accessible without an interactive challenge.
 
-Cloudflare peer verification precedes trust in `CF-Connecting-IP`. No changes
-to application data or secrets are needed. Deployment remains manual for this
-security branch; verify the central proxy before deploying backend label changes.
+## Invitation fragment handling
+
+The invitation URL contains encrypted data in the path and its decryption key
+in the browser-local fragment. The static web frontend and onboarding flow
+must preserve this boundary. Load invitation URLs directly without any
+challenge that puts the fragment into an HTTP request.
+
+The homelab configuration replaces the Anubis challenge after verification
+that the former challenge sent the fragment in its validation query. The
+live routing change was verified on 2026-12-19 using a synthetic invite
+path and the frontend JavaScript (HTTP 200). Direct LAN requests to the
+public origin received HTTP 403. The dedicated Anubis container was removed
+and the relay remained healthy. The matching homelab Compose change must be
+included in the next normal deployment. Verify the onboarding fix separately
+after deploying the web build.

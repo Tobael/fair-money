@@ -9,12 +9,15 @@ sequenceDiagram
     participant Core
     participant Store
     participant Relay
-    Creator->>UI: Enter group name and participant names
+    Creator->>UI: Enter group name
     UI->>Core: Create group command
-    Core->>Core: Create creator slot and unclaimed slots
-    Core->>Core: Sign GroupCreated and slot operations
+    Core->>Core: Create creator slot and authorize device
+    Core->>Core: Sign group operations
     Core->>Store: Persist operations
     Core-->>UI: Show local group immediately
+    Creator->>UI: Add participants
+    UI->>Core: Create unclaimed slots
+    Core->>Store: Persist signed slot operations
     Core->>Relay: Publish encrypted operations when available
 ```
 

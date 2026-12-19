@@ -4,11 +4,13 @@
 
 | Purpose | Primitive |
 |---|---|
-| Operation signatures | Ed25519 |
+| New identity and device signatures | ML-DSA-65 (FIPS 204) |
+| Existing identity and device signatures | Ed25519 |
 | Operation identifiers and commitments | SHA-256 |
 | Relay payload encryption | AES-256-GCM |
 | Group-key derivation | HKDF-SHA-256 |
 | Randomness | Platform cryptographic random source |
+| Invitation encoding | Versioned CBOR (RFC 8949), AES-256-GCM |
 
 Canonical encoding must be versioned and covered by cross-platform test vectors. JSON property order must not implicitly define signed bytes.
 
@@ -32,7 +34,7 @@ The web adapter uses the strongest browser storage available but must explain it
 2. Build unsigned versioned content including parent frontier.
 3. Canonically encode it.
 4. Hash it into `operationId`.
-5. Sign the identifier and group context with the authorized device key.
+5. Sign the canonical operation with the authorized ML-DSA-65 device key and the domain prefix. Historical Ed25519 credentials sign the existing domain-prefixed operation ID.
 6. Persist before attempting network publication.
 
 ## Targeted participant claim
@@ -56,10 +58,10 @@ The private capability secret is not written to relay-readable metadata. Reissua
 
 ## Relay encryption
 
-Each operation is encrypted with a group key and a fresh random nonce. The authenticated context must bind protocol version and opaque group namespace to prevent cross-context substitution.
+Each operation is encrypted with a group key and a fresh random nonce. New relay namespaces bind the envelope version, group UUID and record ID as authenticated context. Existing access records retain the original cipher format so earlier relay ciphertext and local state remain usable.
 
 Each group receives independent random `groupSecret` and `relayGroupCapability` values. Platform storage persists them separately from the signed operation set. They must never be derived from the public group ID. Browser storage provides persistence but weaker isolation; a future Tauri adapter places this material behind native secure storage.
 
 ## No social recovery
 
-Protocol v2 has no threshold recovery or root-key rotation ceremony. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning.
+Protocol v2 has no threshold recovery. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning. Intentional signing-key and group-key rotation remain target work described in [cryptographic agility](15-cryptographic-agility.md).

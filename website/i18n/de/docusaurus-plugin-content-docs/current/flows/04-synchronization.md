@@ -11,6 +11,12 @@ Sobald der Verlauf auf deinem Gerät liegt, kannst du unterwegs auch ohne Netz A
 | Eine Gruppe wartet auf ihren Verlauf. | Bitte ein Mitglied mit den fehlenden Einträgen, online zu kommen. |
 | Das Relay wurde geleert oder ersetzt. | Ein Mitglied mit ausreichend vollständigem Verlauf kann die verschlüsselten Vorgänge erneut bereitstellen. |
 
+## App aktualisieren
+
+Unter **Einstellungen** und in der Fußzeile stehen Version und Build-ID. Speichere offene Eingaben, verbinde dich mit dem Internet und wähle **Neu laden erzwingen**. Das lädt die App-Dateien neu und erhält Identität, Gruppen, Einstellungen und die aktuelle Adresse. Aktualisiere auch die anderen geöffneten Tabs, bevor du weiterarbeitest.
+
+Fehlt der Knopf, öffne [die Aktualisierungsseite](https://money.betz.coffee/reload.html) im selben Browser. Bei einer installierten PWA mit eigenem Speicher schließe alle Fenster dieser App und öffne sie online erneut. Prüfe danach die angezeigte Version. Lösche keine Website-Daten. Bei einem Verbindungsfehler bleibt die bisherige Offline-Kopie verfügbar.
+
 ## Was intern passiert
 
 ```mermaid

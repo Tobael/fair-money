@@ -1,4 +1,5 @@
 import {
+    ancestorsFor,
     validateAuthorizationV2,
 } from './authorization.js';
 import { claimPredatesResetV2 } from './membership-authorization.js';
@@ -22,7 +23,7 @@ export interface EffectiveExpenseProjectionV2 {
     status: 'effective';
     effectiveOperationId: string;
     createdAt?: number;
-    expense: Record<string, unknown>;
+    expense: ExpenseDataV2;
 }
 
 export interface VoidedExpenseProjectionV2 {
@@ -58,12 +59,22 @@ export interface DeviceStateV2 {
 }
 
 export interface SettlementStateV2 {
+    createdAt: number;
+    concurrent: boolean;
+    voidedAt?: number;
     settlementId: string;
     from: string;
     to: string;
     amountMinorUnits: number;
     currency: string;
     operationId: string;
+}
+
+interface ExpenseRevision {
+    operationId: string;
+    createdAt: number;
+    author?: string;
+    payload: Extract<OperationPayloadV2, { type: 'ExpenseCreated' | 'ExpenseCorrected' | 'ExpenseVoided' }>;
 }
 
 export interface GroupStateV2 {
@@ -75,6 +86,7 @@ export interface GroupStateV2 {
     capabilities: Record<string, CapabilityStateV2>;
     devices: Record<string, DeviceStateV2>;
     expenses: Record<string, ExpenseProjectionV2>;
+    revisions: Record<string, ExpenseRevision[]>;
     settlements: Record<string, SettlementStateV2>;
     balances: Record<string, Record<string, number>>;
     frontier: string[];
@@ -144,7 +156,7 @@ export function projectExpensesV2(
                 status: 'effective',
                 effectiveOperationId: effective.operationId,
                 ...(createdAt === undefined ? {} : { createdAt }),
-                expense: effective.payload.expense as Record<string, unknown>,
+                expense: effective.payload.expense as ExpenseDataV2,
             });
         }
     }
@@ -183,10 +195,23 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
     const resets = new Map<string, SignedOperationV2>();
     const devices: Record<string, DeviceStateV2> = {};
     const settlements: Record<string, SettlementStateV2> = {};
+    const revisions: GroupStateV2['revisions'] = {};
+    const voidedPayments = new Map<string, number>();
+    for (const { payload, createdAt } of ordered) {
+        if (payload.type === 'SettlementVoided' && !voidedPayments.has(payload.paymentOperationId)) {
+            voidedPayments.set(payload.paymentOperationId, createdAt);
+        }
+    }
+    const paymentsByPayer = new Map<string, SettlementStateV2[]>();
+    const byId = new Map(ordered.map(operation => [operation.operationId, operation]));
 
     for (const operation of ordered) {
         const payload = operation.payload;
-        if (payload.type === 'ParticipantSlotCreated' && !participants[payload.participantId]) {
+        if (payload.type === 'ExpenseCreated' || payload.type === 'ExpenseCorrected' || payload.type === 'ExpenseVoided') {
+            const owner = devices[operation.actorPublicKey]?.ownerRootPublicKey;
+            const author = owner && Object.values(participants).find(person => person.claimedRootPublicKey === owner)?.displayName;
+            (revisions[payload.expenseId] ??= []).push({ operationId: operation.operationId, createdAt: operation.createdAt, author, payload });
+        } else if (payload.type === 'ParticipantSlotCreated' && !participants[payload.participantId]) {
             participants[payload.participantId] = {
                 participantId: payload.participantId,
                 displayName: payload.displayName,
@@ -198,7 +223,7 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         } else if (payload.type === 'ParticipantSlotDisabled') {
             const participant = participants[payload.participantId];
             if (participant) participant.status = 'disabled';
-        } else if (payload.type === 'ParticipantSlotReset') {
+        } else if (payload.type === 'ParticipantSlotReset' || payload.type === 'ParticipantSlotRestored') {
             const participant = participants[payload.participantId];
             if (participant) {
                 participant.status = 'unclaimed';
@@ -224,6 +249,8 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
             const capability = capabilities[payload.capabilityId];
             if (participant?.status !== 'unclaimed' || capability?.status !== 'active') continue;
             const reusable = capability.scope === 'any-unclaimed-slot-reusable';
+            const epoch = resets.get(payload.participantId);
+            if (epoch?.payload.type === 'ParticipantSlotRestored' && claimPredatesResetV2(issues.get(payload.capabilityId)!, epoch)) continue;
             if (reusable) {
                 const issue = issues.get(payload.capabilityId)!;
                 const reset = resets.get(payload.participantId);
@@ -245,7 +272,9 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
             const device = devices[payload.devicePublicKey];
             if (device) device.status = 'revoked';
         } else if (payload.type === 'SettlementCreated' && !settlements[payload.settlementId]) {
-            settlements[payload.settlementId] = {
+            const payment: SettlementStateV2 = {
+                createdAt: operation.createdAt,
+                concurrent: false,
                 settlementId: payload.settlementId,
                 from: payload.from,
                 to: payload.to,
@@ -253,6 +282,25 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
                 currency: payload.currency,
                 operationId: operation.operationId,
             };
+            settlements[payment.settlementId] = payment;
+            const voidedAt = voidedPayments.get(operation.operationId);
+            if (voidedAt !== undefined) {
+                payment.voidedAt = voidedAt;
+                continue;
+            }
+            // A later Lamport clock alone does not establish that the payer saw the other entry.
+            const key = payment.from + ':' + payment.currency;
+            const previous = paymentsByPayer.get(key) ?? [];
+            if (previous.length) {
+                const seen = new Set(ancestorsFor(operation, byId).map(parent => parent.operationId));
+                for (const other of previous) {
+                    if (seen.has(other.operationId)) continue;
+                    payment.concurrent = true;
+                    other.concurrent = true;
+                }
+            }
+            previous.push(payment);
+            paymentsByPayer.set(key, previous);
         }
     }
 
@@ -260,13 +308,14 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
     const balances: Record<string, Record<string, number>> = {};
     for (const expenseState of Object.values(expenses)) {
         if (expenseState.status !== 'effective') continue;
-        const expense = expenseState.expense as ExpenseDataV2;
+        const expense = expenseState.expense;
         addBalance(balances, expense.currency, expense.paidBy, expense.amountMinorUnits);
         for (const [participantId, share] of Object.entries(expense.splits)) {
             addBalance(balances, expense.currency, participantId, -share);
         }
     }
     for (const settlement of Object.values(settlements)) {
+        if (settlement.voidedAt !== undefined) continue;
         addBalance(balances, settlement.currency, settlement.from, settlement.amountMinorUnits);
         addBalance(balances, settlement.currency, settlement.to, -settlement.amountMinorUnits);
     }
@@ -286,6 +335,7 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         capabilities,
         devices,
         expenses,
+        revisions,
         settlements,
         balances,
         frontier,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { equalParticipantSplits, rebalanceCustomSplits } from './expense-splits';
+import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from './expense-splits';
 
 describe('equalParticipantSplits', () => {
     it('distributes indivisible cents deterministically', () => {
@@ -46,5 +46,32 @@ describe('rebalanceCustomSplits', () => {
         const shares = { alice: '3', bob: '4' };
         expect(rebalanceCustomSplits(['alice', 'bob'], '10', new Set(), new Set(['alice', 'bob']), shares))
             .toEqual(shares);
+    });
+});
+
+describe('currency-aware allocation', () => {
+    it('parses comma amounts and rejects unsupported precision or overflow', () => {
+        expect(amountToMinorUnits('0,007', 3)).toBe(7);
+        expect(amountToMinorUnits('123', 0)).toBe(123);
+        for (const value of ['0.1', '1e2', '1,0.0', '1.2', '-1', '', '9007199254740992']) {
+            expect(amountToMinorUnits(value, 0)).toBeNaN();
+        }
+        expect(rebalanceCustomSplits(['a', 'b'], '11', new Set(), new Set(), {}, 0)).toEqual({ a: '6', b: '5' });
+    });
+
+    it('requires 100 percent and awards leftover units by largest remainder', () => {
+        expect(weightedSplits(['a', 'b'], 1001, [2500, 7500], true)).toEqual({ a: 250, b: 751 });
+        expect(weightedSplits(['a', 'b'], 1001, [2500, 7400], true)).toBeNull();
+        expect(weightedSplits(['a', 'b'], 10, [0, 0], false)).toBeNull();
+        expect(weightedSplits(['a', 'b'], 10, [1, -2], false)).toBeNull();
+    });
+
+    it('conserves minor units for ties, exclusions and large numbers', () => {
+        for (const total of [1, 2, 10, 1234567, Number.MAX_SAFE_INTEGER]) {
+            const result = weightedSplits(['a', 'b', 'c'], total, [99999999, 99999999, 0], false)!;
+            expect(result.c).toBe(0);
+            expect(result.a).toBeGreaterThanOrEqual(result.b);
+            expect(result.a + result.b).toBe(total);
+        }
     });
 });

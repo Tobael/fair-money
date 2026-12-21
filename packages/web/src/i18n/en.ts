@@ -45,10 +45,17 @@ export interface Translations {
         inviteHint: string;
         joinGroup: string;
         newGroup: string;
+        summary: string;
+        net: string;
+        archive: string;
+        restore: string;
+        archived: string;
+        archiveHint: string;
+        archiveFailed: string;
+        incomplete: string;
         noGroupsTitle: string;
         noGroupsText: string;
         createGroup: string;
-        viewDetails: string;
     };
     createGroup: {
         title: string;
@@ -93,6 +100,49 @@ export interface Translations {
         understood: string;
     };
     groupDetail: {
+        shareTitle: string;
+        share: string;
+        downloadCsv: string;
+        csvNotice: string;
+        copyFailed: string;
+        csvFailed: string;
+        splitwise: string;
+        csvHelp: string;
+        csvError: string;
+        mapping: string;
+        assign: string;
+        newSlot: string;
+        invalid: string;
+        duplicate: string;
+        ambiguous: string;
+        unbalanced: string;
+        review: string;
+        importAction: string;
+        importConfirm: string;
+        importFailed: string;
+        imported: string;
+        selected: string;
+        restoreHint: string;
+        restoreSlot: string;
+        cancelled: string;
+        cancelPayment: string;
+        cancelPaymentHint: string;
+        search: string;
+        allCategories: string;
+        allPayers: string;
+        allCurrencies: string;
+        clear: string;
+        history: string;
+        created: string;
+        corrected: string;
+        removed: string;
+        current: string;
+        deleted: string;
+        repeat: string;
+        nothing: string;
+        importedPayment: string;
+        fromDate: string;
+        toDate: string;
         loadFailed: string;
         addParticipantFailed: string;
         backToGroups: string;
@@ -111,6 +161,12 @@ export interface Translations {
         groupByPayer: string;
         paidBy: string;
         confirmSettleUp: string;
+        paymentHistory: string;
+        concurrentPayments: string;
+        parallelPayment: string;
+        paymentAmount: string;
+        paymentLimit: string;
+        remainingPayment: string;
         markAsPaid: string;
         settlementDescription: string;
         deleteGroup: string;
@@ -155,6 +211,17 @@ export interface Translations {
         resetParticipantFailed: string;
     };
     addExpense: {
+        percent: string;
+        shares: string;
+        category: string;
+        date: string;
+        categories: string[];
+        choosePayer: string;
+        selectPeople: string;
+        percentHint: string;
+        weightsHint: string;
+        saveFailed: string;
+        reason: string;
         backTo: string;
         title: string;
         descriptionLabel: string;
@@ -180,6 +247,11 @@ export interface Translations {
         correctionReason: string;
     };
     pwa: {
+        forceReload: string;
+        forceHint: string;
+        refreshing: string;
+        refreshFailed: string;
+        recovery: string;
         title: string;
         installedTitle: string;
         installNow: string;
@@ -324,10 +396,17 @@ const en: Translations = {
         inviteHint: 'An invitation is only needed the first time you join a group. Afterwards, open the home page or the app icon.',
         joinGroup: 'Join Group',
         newGroup: 'New Group',
+        summary: 'Your balances across all groups',
+        net: 'Net balance',
+        archive: 'Archive',
+        restore: 'Restore',
+        archived: 'Archive on this device',
+        archiveHint: 'Archived groups remain in the totals and continue to sync.',
+        archiveFailed: 'Could not save your archive change.',
+        incomplete: 'Totals exclude groups with missing history. A member with that history needs to come online.',
         noGroupsTitle: 'No groups yet',
         noGroupsText: 'Create a new group or join an existing one to start tracking shared expenses.',
         createGroup: 'Create Group',
-        viewDetails: 'View details',
     },
     createGroup: {
         title: 'Create Group',
@@ -372,6 +451,49 @@ const en: Translations = {
         understood: 'Got it',
     },
     groupDetail: {
+        shareTitle: "Share balances and export CSV",
+        share: "Share summary",
+        downloadCsv: "Download CSV",
+        csvNotice: "The summary shows names and balances. The unencrypted CSV also contains expense shares, payment records and suggestions. Only send it to people you trust.",
+        copyFailed: "Could not share. Select the text to copy it manually.",
+        csvFailed: "Download failed.",
+        splitwise: "Import Splitwise CSV",
+        csvHelp: "Select a UTF-8 group export with English or German headers. Up to 2 MB, 1,000 rows and 100 people. Your file stays on this device.",
+        csvError: "Cannot read this group export. Check the header, format and file size.",
+        mapping: "Assign each CSV column to a different participant. Only the group creator can add new slots.",
+        assign: "Select a person",
+        newSlot: "Create a new slot",
+        invalid: "Invalid date, amount, currency or columns",
+        duplicate: "Possible duplicate",
+        ambiguous: "Payer unclear",
+        unbalanced: "Balances do not add up to zero",
+        review: "Check the payer and amounts. Only selected rows will be added to the group. Imported payments affect balances without counting as expenses.",
+        importAction: "Import selected rows",
+        importConfirm: "Add the selected records and any new people to the group? They will sync with other members.",
+        importFailed: "Import failed. Check your permissions, reload the group and review the file again.",
+        imported: "Records imported",
+        selected: "Selected",
+        restoreHint: "Reopen this slot with its current balance? A new invitation is required.",
+        restoreSlot: "Reopen slot",
+        cancelled: "Voided",
+        cancelPayment: "Void entry",
+        cancelPaymentHint: "Void this payment record? Balances will be recalculated. This does not move money.",
+        search: "Search expenses",
+        allCategories: "All categories",
+        allPayers: "All payers",
+        allCurrencies: "All currencies",
+        clear: "Reset filters",
+        history: "Change history",
+        created: "Created",
+        corrected: "Edited",
+        removed: "Deleted",
+        current: "Current",
+        deleted: "Deleted expenses",
+        repeat: "Repeat expense",
+        nothing: "No matching expenses",
+        importedPayment: "Imported payment",
+        fromDate: "From date",
+        toDate: "To date",
         loadFailed: 'Could not load the group. Reload Fair Money and try again.',
         addParticipantFailed: 'Could not add the participant. Please try again.',
         backToGroups: 'Groups',
@@ -389,8 +511,14 @@ const en: Translations = {
         oldestFirst: 'Oldest first',
         groupByPayer: 'Group by payer',
         paidBy: 'Paid by',
-        confirmSettleUp: 'Are you sure you want to mark this as paid?',
-        markAsPaid: 'Mark as Paid',
+        confirmSettleUp: 'Record this payment already made?',
+        paymentHistory: 'Payment history',
+        concurrentPayments: 'Payments were recorded in parallel. Before sending more money, check whether both payments took place.',
+        parallelPayment: 'Recorded in parallel',
+        paymentAmount: 'Amount paid',
+        paymentLimit: 'Enter a positive amount up to the suggested payment.',
+        remainingPayment: 'Remaining on this payment',
+        markAsPaid: 'Record payment',
         settlementDescription: 'Settlement',
         deleteGroup: 'Delete Group',
         confirmDelete: 'Are you sure you want to delete this group? This cannot be undone.',
@@ -407,7 +535,7 @@ const en: Translations = {
         voidExpenseReason: 'Expense removed',
         confirmVoidExpense: 'Remove this expense? The signed history remains available for audit.',
         editExpense: 'Edit expense',
-        disabledBalance: 'Payment blocked because a participant is disabled. Check the original expenses.',
+        disabledBalance: 'Payment blocked because a participant is disabled. The group creator can reopen the slot.',
         invitePayer: 'The group creator needs to invite the payer. They can record the payment after joining.',
         openBalance: 'Settle all balances before disabling this participant.',
         payerMustSettle: 'The paying participant must record this payment.',
@@ -434,6 +562,17 @@ const en: Translations = {
         resetParticipantFailed: 'Unable to reset participant identity',
     },
     addExpense: {
+        percent: "Percent",
+        shares: "Shares",
+        category: "Category",
+        date: "Expense date",
+        categories: ["Groceries", "Dining", "Travel", "Housing", "Leisure", "Other"],
+        choosePayer: "Select payer",
+        selectPeople: "Tap a name to include or exclude someone.",
+        percentHint: "Percentages must total 100%.",
+        weightsHint: "Enter at least one positive share.",
+        saveFailed: "Could not save. Check your permissions and the current group.",
+        reason: "Reason for change (optional)",
         backTo: 'Back to',
         title: 'Add Expense',
         descriptionLabel: 'Description',
@@ -460,6 +599,11 @@ const en: Translations = {
         correctionReason: 'Expense edited',
     },
     pwa: {
+        forceReload: "Force reload",
+        forceHint: "Load the latest app files and restart? Saved groups, identity and settings stay on this device. Unsaved input in this tab will be lost.",
+        refreshing: "Loading latest version…",
+        refreshFailed: "Update failed. Check your connection and try again. Your saved data is still here.",
+        recovery: "Open this page in the browser or installed app that needs updating. The server version is shown below.",
         title: 'Install Fair Money — recommended',
         installedTitle: 'Fair Money is installed',
         installNow: 'Install now',

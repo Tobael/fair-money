@@ -1,4 +1,4 @@
-import { version } from '../../package.json';
+import { AppVersion } from '../components/AppVersion';
 import { type ReactNode, useState, useRef, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -175,7 +175,7 @@ export function Settings() {
             <div className="mb-2">
                 <h1 className="text-3xl font-bold tracking-tight text-[#004502]">{t.settings.title}</h1>
                 <p className="mt-1 text-sm text-[#716969]">{t.settings.subtitle}</p>
-                <p className="mt-1 text-xs text-[#716969]">Fair Money {version}{version.startsWith('0.') && ' Beta'}</p>
+                <AppVersion />
             </div>
 
             {/* Status banner */}

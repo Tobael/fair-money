@@ -109,10 +109,12 @@ Beim Ausstellen wiederverwendbarer Berechtigungen und für deren kausale Nachfol
 | `ClaimCapabilityIssued` | Erstellerrecht, Zielplatz oder mindestens ein zulässiger Platz frei |
 | `ClaimCapabilityRevoked` | Erstellerrecht und aktive Einladung, bei wiederverwendbaren Links auch nach Übernahmen |
 | `ParticipantSlotClaimed` | Stammschlüssel des Empfängers und gültiges Einmalgeheimnis oder Signaturnachweis |
+| `ParticipantSlotRestored` | Gruppenleitung öffnet einen deaktivierten Platz ohne bisherige Identität |
 | `ParticipantSlotReset` | Erstellerrecht, belegter fremder Platz |
 | `ExpenseCreated` | Autorisiertes Gerät eines aktiven Teilnehmers |
 | `ExpenseCorrected` | Aktives Teilnehmergerät gemäß Bearbeitungsregel |
 | `ExpenseVoided` | Aktives Teilnehmergerät gemäß Bearbeitungsregel |
+| `SettlementVoided` | Aktives Gerät der ursprünglich zahlenden Identität storniert einen eigenen Eintrag |
 | `SettlementCreated` | Autorisiertes Gerät der zahlenden Person |
 | `DeviceAuthorized` | Zugehöriger Stammschlüssel |
 | `DeviceRevoked` | Stammschlüssel oder anderes bereits autorisiertes Gerät des Besitzers |
@@ -126,6 +128,12 @@ Die Standardregel ist vorläufig. Jede Gruppe legt ihre eigene Regel signiert in
 - Jede akzeptierte Aufhebung ist endgültig. Zeigen Metadaten eine von mehreren Aufhebungen, zählt das kleinste Paar. Korrekturen nach kausal bekannter Aufhebung sind ungültig.
 - Zahler und Beteiligte MÜSSEN im kausalen Zustand existieren und aktiv sein. Die Anteile MÜSSEN exakt darstellbare, nicht negative Ganzzahlen sein und den positiven Betrag ergeben.
 - Die Währung MUSS ein ISO-artiger Code aus drei Großbuchstaben sein. Salden werden pro Währung angezeigt.
+
+- Das optionale Feld `expenseDate` ist ein gültiges Kalenderdatum im Format `YYYY-MM-DD`. Das Datum hat keine Wirkung auf Berechtigungen oder Reihenfolge der Vorgänge.
+- `importedPayment: true` kennzeichnet einen importierten Ausgleich im Ausgabenmodell. Genau eine andere Person erhält den gesamten Anteil. Der Eintrag zählt nur für Salden und lässt sich aufheben, aber nicht korrigieren. Er ist keine vom Zahler signierte native Zahlung.
+- `SettlementVoided.paymentOperationId` verweist auf einen kausal bekannten Zahlungsvorgang. Zahlender Platz und ursprüngliche Identität müssen übereinstimmen. Ein bekanntes Storno schließt weitere aus. Gleichzeitige Stornos wirken zusammen einmal.
+- `ParticipantSlotRestored` beginnt eine neue Platzepoche. Früher ausgestellte Links können den Platz nicht übernehmen. Der Gruppenverlauf bleibt erhalten.
+- Die zusätzlichen Felder und Vorgänge erfordern aktualisierte Clients. Das Protokoll liest bestehende gültige v2-Vorgänge weiterhin.
 
 ## Geräte
 

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { generateKeyPair } from '../crypto.js';
 import {
+    appendCommandV2,
+    createSettlementCommandV2,
+    deriveGroupStateV2,
     GroupServiceV2,
     InMemoryOperationStorageV2,
 } from '../protocol-v2/index.js';
@@ -73,10 +76,30 @@ describe('GroupServiceV2', () => {
         expect(state?.balances.EUR).toEqual({ [aliceId]: 700, [bobId]: -700 });
         await expect(service.disableParticipantSlot(groupId, aliceDevice, bobId)).rejects.toThrow('open balance');
         const pay = (amount: number) => service.createSettlement(groupId, bobDevice, bobId, aliceId, amount, 'EUR');
-        await pay(300);
+        const history = await service.getOperations(groupId);
+        const offline = createSettlementCommandV2({ history, actor: bobDevice }, bobId, aliceId, 700, 'EUR');
+        const first = await pay(300);
+        const merged = deriveGroupStateV2([...history, offline, first]);
+        expect(merged).toEqual(deriveGroupStateV2([...history, first, offline]));
+        expect(Object.values(merged.settlements).map(entry => entry.concurrent)).toEqual([true, true]);
+        expect(merged.balances.EUR).toEqual({ [aliceId]: -300, [bobId]: 300 });
+        const parallel = [...history, first, offline];
+        const payload = { type: 'SettlementVoided', paymentOperationId: offline.operationId } as const;
+        expect(() => appendCommandV2({ history: parallel, actor: aliceDevice, payload })).toThrow('original payer');
+        const cancelled = appendCommandV2({ history: parallel, actor: bobDevice, payload });
+        const corrected = deriveGroupStateV2([...parallel, cancelled]);
+        expect(corrected.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
+        expect(Object.values(corrected.settlements).filter(payment => payment.voidedAt)).toHaveLength(1);
+        expect(Object.values(corrected.settlements).some(payment => payment.concurrent)).toBe(false);
+        expect(() => appendCommandV2({ history: [...parallel, cancelled], actor: bobDevice, payload })).toThrow('already voided');
+        expect(Object.values(corrected.revisions).map(entries => entries.map(entry => entry.payload.type))).toEqual([
+            ['ExpenseCreated', 'ExpenseCorrected'], ['ExpenseCreated', 'ExpenseVoided'],
+        ]);
         await expect(pay(700)).rejects.toThrow('exceeds');
         expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
         await pay(400);
+        const sequential = await service.getGroupState(groupId);
+        expect(Object.values(sequential!.settlements).map(entry => entry.concurrent)).toEqual([false, false]);
         await service.disableParticipantSlot(groupId, aliceDevice, bobId);
         const operations = await service.getOperations(groupId);
         expect(operations.some((operation) => operation.signatureSuite === 'ml-dsa-65')).toBe(true);
@@ -103,6 +126,28 @@ describe('GroupServiceV2', () => {
             '018cc251-f400-7000-8000-000000000099', sourceOperations,
         )).rejects.toThrow('another group');
         expect(await targetStorage.getGroupIds()).toEqual([groupId]);
+    });
+
+    it('requires a new invitation after reopening a disabled participant', async () => {
+        const service = new GroupServiceV2(new InMemoryOperationStorageV2());
+        const creator = generateKeyPair('ed25519');
+        const recipient = generateKeyPair('ed25519');
+        await service.createGroup({ groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId, creatorParticipantId: aliceId });
+        await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
+        const issue = () => service.issueInviteForGroup(groupId, {
+            actor: creator, participantId: bobId,
+            joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
+            relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
+        });
+        const old = await issue();
+        await service.disableParticipantSlot(groupId, creator, bobId);
+        const restored = appendCommandV2({ history: await service.getOperations(groupId), actor: creator,
+            payload: { type: 'ParticipantSlotRestored', participantId: bobId } });
+        await service.acceptOperations(groupId, [restored]);
+        await expect(service.claimInvite(recipient, old.invite.url)).rejects.toThrow('predates');
+        const current = await issue();
+        await service.claimInvite(recipient, current.invite.url);
+        expect((await service.getGroupState(groupId))?.participants[bobId]?.claimedRootPublicKey).toBe(recipient.publicKey);
     });
 
     it('lets a generic invite recipient choose one unclaimed participant slot', async () => {

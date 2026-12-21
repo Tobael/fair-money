@@ -1,3 +1,4 @@
+import { AppVersion } from './AppVersion';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 
@@ -11,6 +12,7 @@ export function Footer() {
                 <span>&middot;</span>
                 <Link to="/privacy" className="hover:text-[#004502] hover:underline">{t.footer.privacy}</Link>
             </div>
+            <div className="mb-1 flex justify-center"><AppVersion /></div>
             <div className="opacity-70">
                 &copy; {new Date().getFullYear()} Fair Money
             </div>

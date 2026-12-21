@@ -54,6 +54,7 @@ export {
 export { createGroupAccessV2, groupAccessFromInviteV2 } from './group-access.js';
 
 export {
+    appendBatchV2,
     appendCommandV2,
     authorizeDeviceCommandV2,
     claimParticipantSlotCommandV2,

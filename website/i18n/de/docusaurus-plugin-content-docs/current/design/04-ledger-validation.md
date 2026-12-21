@@ -35,6 +35,8 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 | Ausgabe erstellen | Aktives Gerät eines aktiven Teilnehmers |
 | Korrigieren oder aufheben | Zusätzlich durch die signierte Bearbeitungsregel zugelassen |
 | Ausgleich erfassen | Autorisiertes Gerät der zahlenden Person |
+| Deaktivierten Platz öffnen | Gruppenleitung, neue Einladung für die Übernahme erforderlich |
+| Zahlungseintrag stornieren | Autorisiertes Gerät der ursprünglich zahlenden Identität am selben Platz |
 | Gerät zulassen | Zugehörige Stammidentität |
 | Gerät widerrufen | Stammidentität oder ein anderes zugelassenes Gerät derselben Identität |
 

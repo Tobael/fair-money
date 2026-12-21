@@ -18,6 +18,18 @@ Fair Money ist in der Beta. Die Tags bis einschließlich v0.8.0 markieren rückw
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## v1.0.0-rc.1 — 2026-12-21
+
+[v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) ist ein Release-Kandidat. Vor der Nutzung alle Geräte einer Gruppe aktualisieren. Frühere Clients können neue Ausgabenfelder, Stornos und wieder geöffnete Plätze nicht lesen. Gültige bestehende v2-Verläufe, Einladungen und Sicherungen bleiben lesbar.
+
+- Version und Build-ID stehen in den Einstellungen, in der Fußzeile und im HTML-Quelltext. **Neu laden erzwingen** aktiviert eine neue Version. Für ältere Installationen gibt es die [Aktualisierungsseite](https://money.betz.coffee/reload.html).
+- Neue Ausgaben unterstützen Datum, Währung, Kategorien, wiederholte Einträge und Vorschau für Beträge, Prozent und Anteile. Suche und Filter berücksichtigen den ausgewählten Zeitraum. Auch aufgehobene Einträge behalten ihren Verlauf.
+- Die ursprünglich zahlende Person kann fehlerhafte Zahlungseinträge stornieren. Die Gruppenleitung kann deaktivierte Plätze für eine neue Einladung öffnen. Ein freier Platz verleiht unbekannten Geräten keine Buchungsrechte.
+- Die [Anleitung](flows/03-adding-expense.md) erklärt die Abrechnungsvorschau, den CSV-Export und den geprüften Splitwise-Import mit Dublettenerkennung.
+- Die Übersicht zeigt pro Währung, was du schuldest, was dir andere schulden und den Saldo. Gruppen ohne verfügbaren Verlauf fehlen in der Rechnung und lösen einen Hinweis aus.
+- Gruppen lassen sich auf diesem Gerät archivieren und wiederherstellen. Archivierte Gruppen bleiben in den Summen und im Abgleich. Nach einem Import sind sie wieder in der normalen Liste.
+- Trage den tatsächlich gezahlten Betrag ein. Die App zeigt den Restbetrag und den Zahlungsverlauf. Sie markiert parallel erfasste Zahlungen zur Prüfung. Alte offene Salden deaktivierter Plätze bleiben sichtbar und blockieren keine Vorschläge zwischen aktiven Personen.
+
 ## v0.9.0 Beta — 2026-12-21
 
 - Die Einstellungen und der Relay-Status zeigen die jeweilige Paketversion. Die [Produktversion](https://github.com/Tobael/split-ledger/tree/v0.9.0) ist unabhängig von Protokoll und Sicherungsformat.

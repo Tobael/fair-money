@@ -1,15 +1,69 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
-import { ArrowRight, LogIn, Plus, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRight, LogIn, Plus, Users } from 'lucide-react';
+import { dashboardTotals } from '../utils/dashboard';
+import { formatMoney } from '../utils/money';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl } from '../platform/BrowserPwa';
 
 export function Dashboard() {
-    const { groups } = useApp();
-    const { t } = useI18n();
+    const { groups, setArchived } = useApp();
+    const { t, locale } = useI18n();
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const totals = dashboardTotals(groups);
+    const archived = groups.filter(group => group.archived);
+    const waiting = groups.some(group => group.waitingForHistory);
+
+    const toggleArchive = async (group: typeof groups[number]) => {
+        setBusy(true);
+        setFailed(false);
+        try {
+            await setArchived(group.groupId, !group.archived);
+        } catch {
+            setFailed(true);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const groupCards = (items: typeof groups) => (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map(group => {
+                const action = group.archived ? t.dashboard.restore : t.dashboard.archive;
+                const Icon = group.archived ? ArchiveRestore : Archive;
+                return (
+                    <article key={group.groupId} className="flex min-w-0 flex-col rounded-xl border border-[#004502]/10 bg-white shadow-sm">
+                        <Link className="flex-1 space-y-3 rounded-xl p-4 hover:bg-[#004502]/5" to={`/group/${group.groupId}`}>
+                            <h3 className="flex items-center justify-between gap-2 text-lg font-semibold">
+                                <span className="truncate">{group.name}</span><ArrowRight className="size-4 shrink-0" />
+                            </h3>
+                            {group.waitingForHistory ? <p className="text-sm">{t.groupDetail.waitingForMemberTitle}</p>
+                                : Object.keys(group.balances).length === 0 ? <p className="text-sm text-[#716969]">{t.common.settledUp}</p>
+                                    : Object.entries(group.balances).map(([currency, amount]) => (
+                                        <div key={currency} className="flex flex-wrap items-center justify-between gap-1 text-sm">
+                                            {amount > 0 ? t.common.youAreOwed : t.common.youOwe}
+                                            <strong className={amount > 0 ? 'text-green-700' : 'text-red-700'}>
+                                                {formatMoney(BigInt(Math.abs(amount)), currency, locale)}
+                                            </strong>
+                                        </div>
+                                    ))}
+                        </Link>
+                        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#004502]/10 px-4 py-1 text-xs text-[#716969]">
+                            <span>{!group.waitingForHistory && <>{group.memberCount} {group.memberCount === 1 ? t.common.member : t.common.members}</>}</span>
+                            <Button variant="ghost" size="sm" disabled={busy} aria-label={`${action} ${group.name}`} onClick={() => void toggleArchive(group)}>
+                                <Icon className="size-4" />{action}
+                            </Button>
+                        </div>
+                    </article>
+                );
+            })}
+        </div>
+    );
 
     return (
         <div className="space-y-6">
@@ -38,52 +92,33 @@ export function Dashboard() {
                     </CardContent>
                 </Card>
             ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {groups.map((g, i) => (
-                        <Link
-                            key={g.groupId}
-                            to={`/group/${g.groupId}`}
-                            className={`group rounded-xl border border-[#004502]/10 bg-white p-5 text-inherit shadow-sm transition hover:-translate-y-0.5 hover:border-[#004502]/25 hover:shadow-md stagger-${Math.min(i + 1, 5)} animate-fade-in`}
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <h3 className="truncate text-lg font-semibold">
-                                        {g.name}
-                                    </h3>
-                                    {!g.waitingForHistory && <span className="mt-1 inline-flex rounded-full bg-[#004502]/10 px-2 py-0.5 text-xs font-medium">
-                                        {g.memberCount} {g.memberCount === 1 ? t.common.member : t.common.members}
-                                    </span>}
-                                </div>
-                                {g.waitingForHistory ? <span className="text-xs text-[#716969]">{t.groupDetail.waitingForMemberTitle}</span> : <BalanceDisplay amount={g.myBalance} currency={g.currency} />}
-                            </div>
-                            <div className="mt-4 flex items-center gap-1 text-xs text-[#716969] group-hover:text-[#004502]">
-                                {t.dashboard.viewDetails}<ArrowRight className="size-3.5" />
-                            </div>
-                        </Link>
-                    ))}
-                </div>
+                <>
+                    <section className="space-y-3 rounded-xl bg-[#004502] p-5 text-white">
+                        <h2 className="font-semibold">{t.dashboard.summary}</h2>
+                        {totals.length === 0 && !waiting && <p>{t.groupDetail.allSettled}</p>}
+                        {totals.map(([currency, { owed, owes }]) => (
+                            <dl key={currency} className="grid gap-2 border-t border-white/25 pt-3 sm:grid-cols-3">
+                                {([[t.dashboard.net, owed - owes], [t.common.youAreOwed, owed], [t.common.youOwe, owes]] as const).map(([label, amount]) => (
+                                    <div key={label} className="flex flex-wrap items-center justify-between gap-1 sm:block">
+                                        <dt className="text-sm text-white/85">{label}</dt>
+                                        <dd className="font-semibold tabular-nums">{formatMoney(amount, currency, locale)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        ))}
+                        {waiting && <p className="text-sm">{t.dashboard.incomplete}</p>}
+                    </section>
+                    {failed && <p role="alert" className="text-sm text-red-700">{t.dashboard.archiveFailed}</p>}
+                    {groupCards(groups.filter(group => !group.archived))}
+                    {archived.length > 0 && (
+                        <details open={archived.length === groups.length}>
+                            <summary className="cursor-pointer font-semibold">{t.dashboard.archived} ({archived.length})</summary>
+                            <p className="my-3 text-sm text-[#716969]">{t.dashboard.archiveHint}</p>
+                            {groupCards(archived)}
+                        </details>
+                    )}
+                </>
             )}
         </div>
     );
-}
-
-function BalanceDisplay({ amount, currency }: { amount: number; currency: string }) {
-    const { t } = useI18n();
-    const formatted = formatAmount(amount, currency);
-    const cls = amount > 0 ? 'text-green-700' : amount < 0 ? 'text-red-700' : 'text-[#716969]';
-    const label = amount > 0 ? t.common.youAreOwed : amount < 0 ? t.common.youOwe : t.common.settledUp;
-
-    return (
-        <div className="text-right">
-            <div className={`text-xl font-semibold ${cls}`}>{formatted}</div>
-            <div className="text-xs text-[#716969]">{label}</div>
-        </div>
-    );
-}
-
-function formatAmount(minorUnits: number, currency: string): string {
-    const abs = Math.abs(minorUnits);
-    const major = (abs / 100).toFixed(2);
-    const sign = minorUnits < 0 ? '-' : minorUnits > 0 ? '+' : '';
-    return `${sign}${currency} ${major}`;
 }

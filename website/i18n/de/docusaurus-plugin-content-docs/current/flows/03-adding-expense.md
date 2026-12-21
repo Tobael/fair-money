@@ -5,23 +5,35 @@ Du kannst alle eingetragenen Personen berücksichtigen, auch vor ihrem Beitritt.
 ## Ausgabe hinzufügen
 
 1. Öffne die Gruppe und wähle **Ausgabe hinzufügen**.
-2. Trage Beschreibung, Betrag und Währung ein. Wähle die Person, die bezahlt hat.
-3. Markiere alle Beteiligten und teile den Betrag gleichmäßig oder individuell auf.
-4. Speichere die Ausgabe. Die Gruppe berechnet die Salden in der gewählten Währung sofort neu.
+2. Gib Beschreibung, Betrag und Währung an. Die App schlägt das heutige Datum und dich als zahlende Person vor. Du kannst beides ändern und eine Kategorie ergänzen.
+3. Tippe auf die Namen der Beteiligten. Wähle **Gleichmäßig**, **Beträge**, **Prozent** oder **Anteile**. Prüfe die Beträge und speichere.
 
-Bezahlst du 120 Euro für drei Personen zu gleichen Teilen, entfallen auf jede Person 40 Euro. Die beiden anderen schulden dir je 40 Euro.
+Bei 120 Euro für drei Personen ergeben gleiche Anteile je 40 Euro. Mit den Anteilen 2, 1 und 1 entfallen 60, 30 und 30 Euro auf die drei Personen. Bei Prozenten muss die Summe 100 ergeben. Für Beträge und Prozente verteilt die App den Rest automatisch auf noch unbearbeitete Felder. Bei der Verteilung nach Gewichten erhalten die größten Bruchteile zuerst eine zusätzliche Einheit. Bei Gleichstand zählt die Reihenfolge der Personen.
 
-Bei individueller Aufteilung bleiben manuell eingetragene Anteile fest. Den Rest verteilt die App gleichmäßig auf die übrigen ausgewählten Personen. Ausgeschlossene Personen zahlen nichts. Kann die App den Rest nicht verteilen, musst du die Anteile vor dem Speichern auf die genaue Gesamtsumme bringen.
+Die Anzeige berücksichtigt die Nachkommastellen der Währung. Es findet keine Umrechnung statt. Gespeichert werden die endgültigen Beträge. Beim Bearbeiten oder Wiederholen erscheinen sie deshalb als individuelle Beträge.
 
-## Bearbeiten
+## Suchen und bearbeiten
 
-Mit **Ausgabe bearbeiten** korrigierst du einen Eintrag, mit **Entfernen** hebst du ihn auf. Die Gruppe zeigt Summen pro Währung. Du kannst nach Datum in beiden Richtungen sortieren oder nach zahlender Person gruppieren.
+Suche nach Beschreibung, Kategorie oder Zahler. Kombiniere die Suche mit Filtern für Kategorie, Zahler, Währung und Zeitraum. Die Summen gelten für die sichtbaren Ausgaben je Währung. Öffne eine Ausgabe, um die ursprüngliche Aufteilung, Änderungen und die aktuelle Fassung zu sehen. Unter **Gelöschte Ausgaben** bleiben aufgehobene Einträge nachvollziehbar.
 
-`ExpenseCorrected` enthält alle Ersatzdaten, `ExpenseVoided` markiert eine aufgehobene Ausgabe. Beide Vorgänge bleiben unveränderlich. Für Summen und Salden zählt nur die wirksame Fassung.
+**Ausgabe wiederholen** übernimmt die Daten mit dem heutigen Datum. **Ausgabe bearbeiten** erzeugt eine Korrektur mit optionaler Begründung. **Entfernen** hebt den Eintrag auf. Die ursprüngliche Buchung bleibt erhalten.
 
 ## Salden ausgleichen
 
-Die Gruppe schlägt Zahlungen pro Währung vor. Nach der tatsächlichen Zahlung wählt die zahlende Person **Als bezahlt markieren** und bestätigt. Der Ausgleich verändert die Salden, die ursprüngliche Ausgabensumme bleibt erhalten.
+Überweise den Betrag außerhalb der App. Trage anschließend unter **Zahlung eintragen** den tatsächlich gezahlten Betrag ein. Bei 10 Euro offenem Saldo und 3,25 Euro Zahlung bleiben 6,75 Euro. Der Ausgleich verändert die Salden und lässt die Ausgabensumme bestehen.
+
+Vergleiche parallel erfasste Zahlungen mit deinen Überweisungen. Hat die zahlende Person dieselbe Zahlung zweimal erfasst, kann sie im **Zahlungsverlauf** den falschen Eintrag stornieren. Ein Storno löst keine Rücküberweisung aus. Bei einem früher deaktivierten Platz kann die Gruppenleitung **Platz wieder öffnen** wählen und eine neue Einladung ausstellen. Der Saldo bleibt am Platz.
+
+Im Dashboard bleiben archivierte Gruppen in der Summe. Die Archivwahl gilt nur für dieses Gerät und wird beim Import der Identität zurückgesetzt.
+
+## Teilen und importieren
+
+Unter **Abrechnung teilen und CSV exportieren** kannst du Namen, Salden und Vorschläge vor dem Teilen prüfen. Die unverschlüsselte CSV enthält außerdem Beschreibungen, Kategorien, eine Zeile pro positivem Ausgabenanteil und Zahlungseinträge. Gib sie nur an vertraute Personen weiter. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-export-recovery.md).
+
+1. Öffne in der Zielgruppe **Splitwise-CSV importieren** und wähle den UTF-8-Gruppenexport. Unterstützt werden deutsche und englische Kopfzeilen, Komma oder Semikolon, bis zu 2 MB, 100 Personen und 1.000 Buchungen.
+2. Ordne jeder Personenspalte einen eigenen Platz zu. Die Gruppenleitung kann fehlende Plätze direkt anlegen. Prüfe die Zuordnung auch bei automatisch erkannten Namen.
+3. Vergleiche Beträge und Zahler mit dem Original. Die App leitet die Aufteilung aus Kosten und Nettobeträgen ab und setzt einen einzelnen Zahler voraus. Zeilen ohne eindeutigen positiven Nettobetrag oder mit fehlerhaften Summen bleiben gesperrt. Mögliche Dubletten sind abgewählt.
+4. Bestätige nur die gewünschten Zeilen. Die lokale Speicherung erfolgt gemeinsam. Die Gruppe synchronisiert die signierten Einträge. Als Zahlung erkannte Zeilen werden als importierte Buchungen ausgewiesen und zählen nur zu den Salden. Bei Fehlern entferne den Eintrag und importiere die geprüfte Zeile erneut.
 
 ## Was intern passiert
 

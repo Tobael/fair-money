@@ -5,7 +5,7 @@ Start a group for the people who will share expenses, such as friends on a weeke
 ## User flow
 
 1. Open [Fair Money](https://money.betz.coffee) in your usual browser. If this is your first visit, choose a display name and select **Create Identity**.
-2. Select **New Group**, enter a group name, and choose its currency.
+2. Select **New Group**, enter a group name and save. Choose a currency for each expense.
 3. Open the group and use **Add participant** to enter the other people's names.
 
 Your own participant is already claimed. The other participants can be included in expenses and balances immediately. When someone joins later, their existing expenses stay associated with their participant slot.

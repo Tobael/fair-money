@@ -6,12 +6,14 @@ import {
     type GroupId,
     type GroupStateV2,
     hasOpenBalance,
-    computeSettlements,
 } from '@splitledger/core';
-import { ArrowLeft, ArrowRight, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { SettlementPanel } from '../components/SettlementPanel';
+import { GroupExchange } from '../components/GroupExchange';
+import { ExpenseList } from '../components/ExpenseList';
 import { InviteCopy } from '../components/InviteCopy';
 import { ConfirmationAction } from '../components/ConfirmationAction';
 import { Alert } from '@/components/ui/alert';
@@ -98,19 +100,16 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
     const { t } = useI18n();
     const {
         identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
-        voidExpenseV2, createSettlementV2, renameParticipantV2, disableParticipantV2, resetParticipantV2,
+        renameParticipantV2, disableParticipantV2, resetParticipantV2,
     } = useApp();
     const groupId = state.groupId as GroupId;
     const [participantName, setParticipantName] = useState('');
     const [inviteLinks, setInviteLinks] = useState<Record<string, InviteLink>>({});
     const [participantBusy, setParticipantBusy] = useState(false);
     const [genericInviteLinks, setGenericInviteLinks] = useState<InviteLink[]>([]);
-    const [settling, setSettling] = useState<string | null>(null);
-    const [settlementError, setSettlementError] = useState('');
     const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
     const [editedParticipantName, setEditedParticipantName] = useState('');
     const [participantError, setParticipantError] = useState('');
-    const [expenseOrder, setExpenseOrder] = useState('newest');
     const participants = Object.values(state.participants).filter(({ status }) => status !== 'disabled');
     const activeCapabilities = Object.values(state.capabilities).filter(({ status }) => status === 'active');
     const linkIsActive = (capabilityId: string) => !state.capabilities[capabilityId] || state.capabilities[capabilityId].status === 'active';
@@ -118,30 +117,6 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
     const activeGenericLinks = genericInviteLinks.filter(({ capabilityId }) => linkIsActive(capabilityId));
     const hasUnclaimedSlots = participants.some(({ status }) => status === 'unclaimed');
     const hasActiveOpenInvites = activeCapabilities.some(({ scope }) => scope !== 'targeted') || activeGenericLinks.length > 0;
-    const expenses = Object.values(state.expenses).filter((expense) => expense.status === 'effective')
-        .sort((a, b) => {
-            const newestFirst = (b.createdAt ?? 0) - (a.createdAt ?? 0);
-            return (expenseOrder === 'oldest' ? -newestFirst : newestFirst) || a.expenseId.localeCompare(b.expenseId);
-        });
-    const payerName = (id: string) => state.participants[id]?.displayName ?? id;
-    const expenseTotals = new Map<string, bigint>();
-    const expensesByPayer = new Map<string, typeof expenses>();
-    for (const { expense } of expenses) {
-        const currency = String(expense.currency);
-        expenseTotals.set(currency, (expenseTotals.get(currency) ?? 0n) + BigInt(Number(expense.amountMinorUnits)));
-    }
-    if (expenseOrder === 'payer') {
-        for (const entry of expenses) {
-            const payer = String(entry.expense.paidBy);
-            const group = expensesByPayer.get(payer) ?? [];
-            group.push(entry);
-            expensesByPayer.set(payer, group);
-        }
-    }
-    const expenseSections = expenseOrder === 'payer'
-        ? [...expensesByPayer.entries()].sort(([a], [b]) => payerName(a).localeCompare(payerName(b)) || a.localeCompare(b))
-        : [[null, expenses]] as const;
-    const currencies = Object.keys(state.balances).filter(currency => Object.values(state.balances[currency] ?? {}).some(amount => amount !== 0)).sort();
     const creator = state.participants[state.creatorParticipantId];
     const isCreator = creator?.claimedRootPublicKey === identity?.rootKeyPair.publicKey;
     const myParticipant = participants.find(
@@ -194,23 +169,6 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
     const resetParticipant = (participantId: string) => runParticipantAction(
         t.groupDetail.resetParticipantFailed, () => resetParticipantV2(groupId, participantId),
     );
-
-    const settle = async (currency: string, from: string, to: string, amount: number) => {
-        const key = `${currency}:${from}:${to}`;
-        setSettling(key);
-        setSettlementError('');
-        try {
-            await createSettlementV2(groupId, from, to, amount, currency);
-        } catch {
-            setSettlementError(t.groupDetail.settlementFailed);
-        } finally {
-            setSettling(null);
-        }
-    };
-
-    const voidExpense = async (expenseId: string) => {
-        await voidExpenseV2(groupId, expenseId, t.groupDetail.voidExpenseReason);
-    };
 
     return (
         <div className="animate-fade-in space-y-6">
@@ -303,89 +261,10 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                     )}
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader><CardTitle>{t.groupDetail.balancesTitle}</CardTitle></CardHeader>
-                    <CardContent>
-                    {currencies.length === 0 ? <p className="text-sm text-[#716969]">{t.groupDetail.allSettled}</p> : currencies.map((currency) => (
-                        <div key={currency} className="mb-4 last:mb-0">
-                            <strong className="text-sm">{currency}</strong>
-                            <div className="mt-2 space-y-1">
-                            {Object.entries(state.balances[currency] ?? {}).map(([participantId, amount]) => (
-                                <div key={participantId} className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate text-[#716969]">{state.participants[participantId]?.displayName ?? participantId}</span><span className="shrink-0 font-medium">{currency} {(amount / 100).toFixed(2)}</span></div>
-                            ))}
-                            </div>
-                            <div className="mt-3 space-y-2 border-t border-[#004502]/10 pt-3">
-                                {computeSettlements(new Map(Object.entries(state.balances[currency] ?? {}))).map((suggestion) => {
-                                    const key = `${currency}:${suggestion.from}:${suggestion.to}`;
-                                    const payer = state.participants[suggestion.from];
-                                    const recipient = state.participants[suggestion.to];
-                                    const blocked = payer?.status === 'disabled' || recipient?.status === 'disabled';
-                                    const canRecord = !blocked && payer?.status === 'claimed' && myParticipant?.participantId === suggestion.from;
-                                    const guidance = blocked ? t.groupDetail.disabledBalance
-                                        : payer?.status === 'unclaimed' ? t.groupDetail.invitePayer : t.groupDetail.payerMustSettle;
-                                    return (
-                                        <div key={key} className="rounded-lg bg-[#004502]/[0.03] p-2 text-sm">
-                                            <div className="flex flex-wrap items-center gap-1"><span>{payer?.displayName}</span><ArrowRight className="size-3.5" /><span>{recipient?.displayName}</span><strong className="ml-auto">{currency} {(suggestion.amount / 100).toFixed(2)}</strong></div>
-                                            {canRecord ? (
-                                                <ConfirmationAction description={t.groupDetail.confirmSettleUp} onConfirm={() => settle(currency, suggestion.from, suggestion.to, suggestion.amount)}>
-                                                    <Button variant="secondary" size="sm" className="mt-2 w-full" disabled={settling !== null}>{settling === key ? t.groupDetail.settling : t.groupDetail.markAsPaid}</Button>
-                                                </ConfirmationAction>
-                                            ) : <div className="mt-1 text-xs text-[#716969]">{guidance}</div>}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    ))}
-                    {settlementError && <p role="alert" className="mt-3 text-sm text-red-600">{settlementError}</p>}
-                    </CardContent>
-                </Card>
+                <SettlementPanel state={state} myId={myParticipant?.participantId} />
             </div>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t.groupDetail.expensesTitle}</CardTitle>
-                    {expenses.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="text-sm">
-                                <span className="text-[#716969]">{t.groupDetail.expenseTotal} </span>
-                                <strong className="tabular-nums">{[...expenseTotals.entries()].sort(([a], [b]) => a.localeCompare(b))
-                                    .map(([currency, total]) => `${currency} ${total / 100n}.${String(total % 100n).padStart(2, '0')}`).join(' · ')}</strong>
-                            </div>
-                            <label className="flex items-center gap-2 text-sm">
-                                {t.groupDetail.expenseOrder}
-                                <select className="h-9 rounded-lg border border-[#004502]/15 bg-white px-2" value={expenseOrder} onChange={(event) => setExpenseOrder(event.target.value)}>
-                                    <option value="newest">{t.groupDetail.newestFirst}</option>
-                                    <option value="oldest">{t.groupDetail.oldestFirst}</option>
-                                    <option value="payer">{t.groupDetail.groupByPayer}</option>
-                                </select>
-                            </label>
-                        </div>
-                    )}
-                </CardHeader>
-                <CardContent className="space-y-4">
-                {expenses.length === 0 ? <p className="text-sm text-[#716969]">{t.groupDetail.noExpenses}</p> : expenseSections.map(([payer, entries]) => (
-                    <div key={payer ?? 'all'} className="space-y-2">
-                        {payer !== null && <h3 className="text-sm font-semibold text-[#004502]">{payerName(payer)}</h3>}
-                        {entries.map((expense) => (
-                            <div key={expense.expenseId} className="flex flex-col gap-3 rounded-lg border border-[#004502]/10 p-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="min-w-0">
-                                    <strong className="block truncate">{String(expense.expense.description)}</strong>
-                                    <div className="text-sm text-[#716969]">
-                                        {String(expense.expense.currency)} {(Number(expense.expense.amountMinorUnits) / 100).toFixed(2)} · {t.groupDetail.paidBy} {payerName(String(expense.expense.paidBy))}
-                                    </div>
-                                </div>
-                                <div className="flex shrink-0 gap-1 self-end sm:self-auto">
-                                    <Button asChild variant="ghost" size="icon"><Link title={t.groupDetail.editExpense} aria-label={t.groupDetail.editExpense} to={`/group/${state.groupId}/expense?edit=${expense.expenseId}`}><Pencil className="size-4" /></Link></Button>
-                                    <ConfirmationAction description={t.groupDetail.confirmVoidExpense} onConfirm={() => voidExpense(expense.expenseId)} destructive>
-                                        <Button variant="destructive" size="icon" title={t.groupDetail.voidExpense} aria-label={t.groupDetail.voidExpense}><Trash2 className="size-4" /></Button>
-                                    </ConfirmationAction>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ))}
-                </CardContent>
-            </Card>
+            <ExpenseList group={state} />
+            <GroupExchange key={state.groupId} group={state} isCreator={isCreator} />
             <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
                 <Button variant="destructive" className="w-full sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
             </ConfirmationAction>

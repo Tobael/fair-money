@@ -101,20 +101,31 @@ export function createGroupCommandV2(command: CreateGroupCommandV2): SignedOpera
 
 /** Build, sign, and authorize one operation against the current full frontier. */
 export function appendCommandV2(command: AppendCommandV2): SignedOperationV2 {
+    return appendBatchV2(command, [command.payload])[0]!;
+}
+
+/** Build one chain for a reviewed import, validating the complete union before storage. */
+export function appendBatchV2(
+    command: CommandContextV2, payloads: readonly AppendCommandV2['payload'][],
+): SignedOperationV2[] {
     const accepted = validateAuthorizationV2(command.history);
-    const frontier = currentFrontier(accepted);
-    const operation = signOperationV2({
-        protocolVersion: 2,
-        ...(signingSuiteForKey(command.actor.publicKey) === 'ml-dsa-65' ? { signatureSuite: 'ml-dsa-65' as const } : {}),
-        groupId: accepted[0]!.groupId,
-        parents: frontier.map(({ operationId }) => operationId).sort(),
-        lamportClock: Math.max(...frontier.map(({ lamportClock }) => lamportClock)) + 1,
-        createdAt: command.createdAt ?? Date.now(),
-        actorPublicKey: command.actor.publicKey,
-        payload: command.payload,
-    }, command.actor.secretKey);
-    validateAuthorizationV2([...accepted, operation]);
-    return operation;
+    let frontier = currentFrontier(accepted);
+    const additions = payloads.map(payload => {
+        const operation = signOperationV2({
+            protocolVersion: 2,
+            ...(signingSuiteForKey(command.actor.publicKey) === 'ml-dsa-65' ? { signatureSuite: 'ml-dsa-65' as const } : {}),
+            groupId: accepted[0]!.groupId,
+            parents: frontier.map(({ operationId }) => operationId).sort(),
+            lamportClock: Math.max(...frontier.map(({ lamportClock }) => lamportClock)) + 1,
+            createdAt: command.createdAt ?? Date.now(),
+            actorPublicKey: command.actor.publicKey,
+            payload,
+        }, command.actor.secretKey);
+        frontier = [operation];
+        return operation;
+    });
+    validateAuthorizationV2([...accepted, ...additions]);
+    return additions;
 }
 
 /** Issue a capability while keeping its bearer secret outside signed group history. */

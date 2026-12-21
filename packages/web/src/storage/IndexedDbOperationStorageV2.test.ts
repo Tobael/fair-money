@@ -42,6 +42,60 @@ describe('IndexedDbOperationStorageV2', () => {
         }
     });
 
+    it('applies reviewed imports atomically and rejects stale previews', async () => {
+        const name = crypto.randomUUID();
+        databases.push(name);
+        const storage = new IndexedDbOperationStorageV2(name);
+        storages.push(storage);
+        const service = new GroupServiceV2(storage);
+        const creator = generateKeyPair('ed25519');
+        const actor = generateKeyPair('ed25519');
+        const { groupId } = await service.createGroup({ creator, creatorDisplayName: 'Alex', groupName: 'Trip' });
+        await service.authorizeDevice(groupId, creator, actor.publicKey, 'Phone');
+        const state = (await service.getGroupState(groupId))!;
+        const participantId = crypto.randomUUID();
+        const changes = [
+            { type: 'ParticipantSlotCreated', participantId, displayName: 'Bob' },
+            { type: 'ExpenseCreated', expenseId: crypto.randomUUID(), expense: {
+                description: 'Tea', currency: 'EUR', paidBy: participantId, amountMinorUnits: 200, splits: { [state.creatorParticipantId]: 200 },
+            } },
+        ] as const;
+        const original = IDBObjectStore.prototype.add;
+        let writes = 0;
+        const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (this: IDBObjectStore, value) {
+            if (++writes === 2) throw new DOMException('Full', 'QuotaExceededError');
+            return original.call(this, value);
+        });
+        try {
+            await expect(storage.appendReviewedChanges(state, actor, changes)).rejects.toThrow('Full');
+        } finally { spy.mockRestore(); }
+        expect(await service.getGroupState(groupId)).toEqual(state);
+        await storage.appendReviewedChanges(state, actor, changes);
+        expect((await service.getGroupState(groupId))?.balances.EUR[participantId]).toBe(200);
+        await expect(storage.appendReviewedChanges(state, actor, changes)).rejects.toThrow('changed');
+    });
+
+    it('persists archives without hiding, deleting or replacing group access', async () => {
+        const name = crypto.randomUUID();
+        databases.push(name);
+        const storage = new IndexedDbOperationStorageV2(name);
+        const reopened = new IndexedDbOperationStorageV2(name);
+        storages.push(storage, reopened);
+        const id = crypto.randomUUID();
+        const access = createGroupAccessV2(id, 'wss://relay.example/ws');
+        await storage.storeGroupAccess(access);
+        await storage.setArchived(id, true);
+        expect(await reopened.archivedGroupIds()).toEqual(new Set([id]));
+        expect(await reopened.isGroupHidden(id)).toBe(false);
+        expect(await reopened.getGroupAccess(id)).toEqual(access);
+        await reopened.setArchived(id, false);
+        expect(await storage.archivedGroupIds()).toEqual(new Set());
+        await storage.setArchived(id, true);
+        await storage.deleteGroup(id);
+        expect(await reopened.isGroupHidden(id)).toBe(true);
+        expect(await reopened.archivedGroupIds()).toEqual(new Set());
+    });
+
     it('implements isolated, idempotent protocol-v2 operation-set persistence', async () => {
         const databaseName = `fair-money-v2-test-${crypto.randomUUID()}`;
         databases.push(databaseName);

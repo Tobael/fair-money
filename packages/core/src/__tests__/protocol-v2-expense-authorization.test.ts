@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { generateKeyPair } from '../crypto.js';
 import {
     signOperationV2,
+    expenseDataV2Schema,
+    deriveGroupStateV2,
     validateAuthorizationV2,
     type OperationPayloadV2,
     type SignedOperationV2,
@@ -110,5 +112,36 @@ describe('protocol v2 expense authorization', () => {
         }, device);
         expect(() => validateAuthorizationV2([root, authorization, guestSlot, settlement]))
             .toThrow('paying participant');
+    });
+});
+
+describe('payment corrections and restored slots', () => {
+    it('never treats an unknown signing key as an unclaimed participant', () => {
+        const { creator, root } = authorizedCreatorHistory();
+        const slot = child(root, { type: 'ParticipantSlotCreated', participantId: guestId, displayName: 'Bob' }, creator);
+        const expense = child(slot, { type: 'ExpenseCreated', expenseId, expense: expenseData() }, generateKeyPair('ed25519'));
+        expect(() => validateAuthorizationV2([root, slot, expense])).toThrow('authorized');
+    });
+
+    it('checks civil dates separately from the operation clock', () => {
+        expect(expenseDataV2Schema.safeParse({ ...expenseData(), expenseDate: '2024-02-29' }).success).toBe(true);
+        expect(expenseDataV2Schema.safeParse({ ...expenseData(), expenseDate: '2026-02-29' }).success).toBe(false);
+    });
+
+    it('reopens a disabled slot under creator control without losing its balance', () => {
+        const { creator, device, root, authorization } = authorizedCreatorHistory();
+        const slot = child(authorization, { type: 'ParticipantSlotCreated', participantId: guestId, displayName: 'Bob' }, creator);
+        const expense = child(slot, { type: 'ExpenseCreated', expenseId, expense: expenseData(1000, { [guestId]: 1000 }) }, device);
+        const disabled = child(expense, { type: 'ParticipantSlotDisabled', participantId: guestId }, creator);
+        const history = [root, authorization, slot, expense, disabled];
+        const payload = { type: 'ParticipantSlotRestored', participantId: guestId } as const;
+        expect(() => deriveGroupStateV2([...history, child(disabled, payload, generateKeyPair('ed25519'))])).toThrow('Creator');
+        const restored = child(disabled, payload, device);
+        const state = deriveGroupStateV2([...history, restored]);
+        expect(state.participants[guestId]?.status).toBe('unclaimed');
+        expect(state.balances.EUR?.[guestId]).toBe(-1000);
+        const next = child(restored, { type: 'ExpenseCreated', expenseId: guestId, expense: expenseData(100, { [guestId]: 100 }) }, device);
+        expect(deriveGroupStateV2([...history, restored, next]).balances.EUR?.[guestId]).toBe(-1100);
+        expect(() => deriveGroupStateV2([...history, restored, child(restored, payload, device)])).toThrow('disabled');
     });
 });

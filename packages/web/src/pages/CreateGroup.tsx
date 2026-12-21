@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 
 
 export function CreateGroup() {
-    const { createGroup } = useApp(); // Use createGroup which handles updates optimistically
+    const { createGroup } = useApp();
     const { t } = useI18n();
     const navigate = useNavigate();
     const [name, setName] = useState('');
@@ -22,8 +22,7 @@ export function CreateGroup() {
 
         setIsCreating(true);
         try {
-            // Optimistic createGroup returns the ID immediately after local creation
-            const groupId = await createGroup(name.trim(), 'EUR');
+            const groupId = await createGroup(name.trim());
             navigate(`/group/${groupId}`);
         } catch (err) {
             console.error('Failed to create group:', err);

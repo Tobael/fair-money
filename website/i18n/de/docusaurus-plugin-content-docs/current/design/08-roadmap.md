@@ -6,18 +6,20 @@ Die vollständige Web-App soll in jeder Entwicklungsphase nutzbar bleiben. Die [
 
 Stand vom 21. Dezember 2026. Fair Money nutzt SemVer. In der Beta erhalten Fehlerkorrekturen eine Patch-Version und Funktionspakete eine Minor-Version, etwa 0.10.0 nach 0.9.0. Inkompatible Änderungen vor 1.0 erfordern eine neue Minor-Version und einen Hinweis im Änderungsverlauf. Produktversionen ändern keine Formatnummern.
 
-1. **Abrechnung** (begonnen mit 0.9.0). Offene Salden schützen, unnötige Überweisungen vermeiden und blockierte Zahlungen erklären. Noch offen sind der Umgang mit früher deaktivierten Plätzen und gleichzeitigen Offline-Zahlungen.
-2. **Übersicht**. Persönliche Salden je Währung über Gruppen hinweg anzeigen und archivierte Gruppen wiederherstellen.
+Der Release-Kandidat `1.0.0-rc.1` enthält alle zehn Pakete. Die Prüfung auf echten Geräten steht noch aus.
+
+1. **Abrechnung**. Parallel erfasste Zahlungen erkennen, Fehleinträge stornieren und deaktivierte Plätze erneut öffnen.
+2. **Übersicht**. Persönliche Summen je Währung und ein lokales Archiv mit Wiederherstellung.
 3. **Ausgaben erfassen**. Häufige Eingaben vorbelegen und die Aufteilung vor dem Speichern prüfen.
 4. **Prozent und Anteile**. Rundungsreste nachvollziehbar verteilen und die exakte Summe erhalten.
 5. **Ausgabendetails**. Original, Korrekturen und Löschungen in der Historie zeigen.
-6. **Teilzahlungen**. Teilbeträge erfassen und Restbetrag sowie Zahlungsverlauf anzeigen.
+6. **Teilzahlungen**. Zahlungsbetrag, Restbetrag und Verlauf sind in der Gruppe sichtbar.
 7. **Suche und Kategorien**. Ausgaben über Text und kombinierbare Filter finden.
 8. **Währung und Datum**. Buchungsdatum und Währung wählen und Beträge mit passender Genauigkeit darstellen.
 9. **Abrechnung teilen**. Vorschau und CSV-Export ohne Schlüssel oder Einladungslinks anbieten.
 10. **Splitwise-Import**. Daten vor dem Import prüfen, Personen zuordnen und Dubletten erkennen.
 
-Nach den zehn Paketen folgt ein Release-Kandidat (1.0.0-rc.1). Für 1.0.0 müssen die zentralen Abläufe auf iOS, Android und Desktop einschließlich Offline-Start, Synchronisierung und Wiederherstellung geprüft sein. Offene Sicherheitsfragen und der Stand der externen Protokollprüfung bleiben sichtbar.
+Für 1.0.0 müssen die zentralen Abläufe auf iOS, Android und Desktop einschließlich Offline-Start, Synchronisierung und Wiederherstellung geprüft sein. Offene Sicherheitsfragen und der Stand der externen Protokollprüfung bleiben sichtbar.
 
 ## Umgesetzte Grundlage
 

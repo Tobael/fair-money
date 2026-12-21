@@ -1,23 +1,44 @@
 /* The production build injects a version and an allowlist of static files. */
 const CACHE_PREFIX = 'fair-money-app-';
-const CACHE_NAME = CACHE_PREFIX + __BUILD_VERSION__;
+const BUILD = __BUILD_VERSION__;
+const CACHE_NAME = CACHE_PREFIX + BUILD;
 const FILES = __PRECACHE_FILES__;
 const STATIC_PATHS = new Set(FILES);
 const APP_ROUTE = /^\/(?:dashboard|create-group|(?:join|invite)(?:\/[^/]+)?|group\/[^/]+(?:\/expense)?|settings|impressum|privacy)?\/?$/;
 
+async function cacheApplication() {
+    const cache = await caches.open(CACHE_NAME);
+    // addAll commits the complete batch or leaves the existing offline copy intact.
+    await cache.addAll(FILES.map((path) => new Request(path, { cache: 'reload', referrerPolicy: 'no-referrer' })));
+}
+
 self.addEventListener('install', (event) => {
+    event.waitUntil(cacheApplication());
+});
+
+// Only an explicit user request activates an update while other tabs are open.
+self.addEventListener('message', (event) => {
+    const port = event.ports[0];
+    if (!port || event.data?.type !== 'REFRESH_APPLICATION') return;
     event.waitUntil((async () => {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.addAll(FILES.map((path) => new Request(path, { cache: 'reload', referrerPolicy: 'no-referrer' })));
+        try {
+            if (event.data.build !== BUILD) throw new Error('Build changed');
+            if (event.data.recache) await cacheApplication();
+            else await self.skipWaiting();
+            port.postMessage({ build: BUILD });
+        } catch {
+            port.postMessage({ error: true });
+        }
     })());
 });
 
-// Wait until existing clients close before replacing their application bundle.
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
-            .map((name) => caches.delete(name)));
+        const previous = names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME);
+        // Keep one previous bundle for lazy imports in tabs with unsaved edits.
+        if ((await self.clients.matchAll({ includeUncontrolled: true })).length > 1) previous.pop();
+        await Promise.all(previous.map(name => caches.delete(name)));
         await self.clients.claim();
     })());
 });
@@ -31,7 +52,19 @@ self.addEventListener('fetch', (event) => {
     // paths, query strings, relay requests and user data never become cache keys.
     const path = request.mode === 'navigate' && APP_ROUTE.test(url.pathname) ? '/index.html'
         : !url.search && STATIC_PATHS.has(url.pathname) ? url.pathname : null;
-    if (!path) return;
+    if (!path) {
+        if (!url.search && /^\/assets\/[\w.-]+-[\w-]+\.(js|css)$/.test(url.pathname)) {
+            event.respondWith((async () => {
+                for (const name of await caches.keys()) {
+                    if (!name.startsWith(CACHE_PREFIX) || name === CACHE_NAME) continue;
+                    const cached = await (await caches.open(name)).match(url.pathname);
+                    if (cached) return cached;
+                }
+                return fetch(request);
+            })());
+        }
+        return;
+    }
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
         return await cache.match(path) || fetch(request);

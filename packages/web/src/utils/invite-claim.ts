@@ -50,7 +50,7 @@ export function inspectInviteClaim(
     }
     const available = participants.filter(({ participantId, status }) => status === 'unclaimed'
         && (invite.scope !== 'targeted' || participantId === invite.participantId)
-        && !history.some((operation) => operation.payload.type === 'ParticipantSlotReset'
+        && !history.some((operation) => (operation.payload.type === 'ParticipantSlotReset' || operation.payload.type === 'ParticipantSlotRestored')
             && operation.payload.participantId === participantId
             && claimPredatesResetV2(issue, operation)));
     if (!available.length) throw new InviteJoinError(reusable ? 'noOpenSlots' : 'participantUnavailable');

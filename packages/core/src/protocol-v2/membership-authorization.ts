@@ -69,11 +69,11 @@ export function projectSlotsV2(operations: readonly SignedOperationV2[], issuing
         } else if (payload.type === 'ParticipantSlotDisabled') {
             const slot = slots.get(payload.participantId);
             if (slot) slot.disabled = true;
-        } else if (payload.type === 'ParticipantSlotReset') {
+        } else if (payload.type === 'ParticipantSlotReset' || payload.type === 'ParticipantSlotRestored') {
             const slot = slots.get(payload.participantId);
             if (slot) {
                 delete slot.rootPublicKey;
-                if (effective) slot.disabled = false;
+                if (effective || payload.type === 'ParticipantSlotRestored') slot.disabled = false;
             }
             resets.set(payload.participantId, operation);
         } else if (payload.type === 'ClaimCapabilityIssued' && !issues.has(payload.capabilityId)) {
@@ -84,6 +84,8 @@ export function projectSlotsV2(operations: readonly SignedOperationV2[], issuing
             const slot = slots.get(payload.participantId);
             if (!slot || slot.rootPublicKey) continue;
             const issue = issues.get(payload.capabilityId);
+            const epoch = resets.get(payload.participantId);
+            if (epoch?.payload.type === 'ParticipantSlotRestored' && issue && claimPredatesResetV2(issue, epoch)) continue;
             if (issue?.payload.type === 'ClaimCapabilityIssued' && issue.payload.scope === 'any-unclaimed-slot-reusable') {
                 const reset = resets.get(payload.participantId);
                 if (payload.issueOperationId !== issue.operationId || revoked.has(payload.capabilityId) || slot.disabled
@@ -145,6 +147,11 @@ function assertMembershipAuthorized(
         requireCreator();
         if (payload.participantId === creatorParticipantId) throw new Error('Creator slot cannot be disabled');
         if (!slots.has(payload.participantId)) throw new Error('Participant slot does not exist');
+    } else if (payload.type === 'ParticipantSlotRestored') {
+        requireCreator();
+        if (payload.participantId === creatorParticipantId || !slots.get(payload.participantId)?.disabled) {
+            throw new Error('Only a disabled participant can be restored');
+        }
     } else if (payload.type === 'ParticipantSlotReset') {
         requireCreator();
         const slot = slots.get(payload.participantId);
@@ -191,7 +198,7 @@ function assertMembershipAuthorized(
         if (!slot || slot.disabled || slot.rootPublicKey) {
             throw new Error('An active unclaimed participant slot is required for claim');
         }
-        const latestReset = causal.filter((entry) => entry.payload.type === 'ParticipantSlotReset'
+        const latestReset = causal.filter((entry) => (entry.payload.type === 'ParticipantSlotReset' || entry.payload.type === 'ParticipantSlotRestored')
             && entry.payload.participantId === payload.participantId).at(-1);
         if (latestReset && claimPredatesResetV2(issue, latestReset)) {
             throw new Error('Claim capability predates the latest participant slot reset');

@@ -40,10 +40,19 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 
 ## Settlements
 
-1. Create expenses that produce a non-zero balance.
-2. Confirm both devices show identical payment suggestions.
-3. Confirm only the paying participant can record the suggested settlement.
-4. Record it and confirm balances update on both devices.
+1. Split a €20 expense equally between two people. Verify on both devices that only the payer can record the €10 settlement.
+2. Try €10.01 and confirm submission is disabled. Record €3.25 and check the €6.75 remainder on both devices.
+3. Archive the group on A. Reload and verify the total stays unchanged and the group stays in the main list on B.
+4. Restore the group on A, pay the remainder and verify a zero balance and two history entries.
+5. In a separate test group, record payments offline on two devices of the same payer in the same currency. After sync both entries must remain and be marked as parallel. Sequential payments should have no warning.
+
+## Release candidate expenses and exchange
+
+1. Split KWD 1.001 at 25 and 75 percent. Expect 0.250 and 0.751. Repeat the expense, verify the date and try shares of 2 to 1. Use whole units for JPY.
+2. Filter by person, date, currency and category. Correct then remove an expense. Check the original, correction, tombstone and totals after restart.
+3. Import a test file containing a duplicate and an unbalanced row. Verify mapping, cancellation, reimport and synchronization to another device. Compare CSV with the statement preview.
+4. Void a duplicate test payment as its original payer. Verify the balance on the second device. Reopen a disabled slot as creator and verify only a newly issued invitation works.
+5. Upgrade a 0.9.0 test profile through `/reload.html`. Check identity, group and preferences. Refresh through the footer on a test invitation and verify the full fragment. Retry offline and verify the next offline launch.
 
 ## Disposable relay behavior
 

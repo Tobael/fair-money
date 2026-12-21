@@ -37,6 +37,8 @@ Failure at any stage rejects the operation without mutating the accepted set.
 | Create expense | Active claimed participant device |
 | Correct/void expense | Active claimed participant device permitted by the group's signed edit policy |
 | Record a settlement | Authorized device of the paying participant |
+| Reopen disabled slot | Group creator, with a new invitation required to claim it |
+| Void payment | Authorized device of the original paying identity on the same slot |
 | Authorize device | Owning root identity |
 | Revoke device | Owning root identity or another authorized owner device |
 

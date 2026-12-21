@@ -14,6 +14,8 @@ export const expenseDataV2Schema = z.object({
     currency: z.string().regex(/^[A-Z]{3}$/),
     paidBy: lowercaseUuid,
     splits: z.record(lowercaseUuid, safeInteger),
+    expenseDate: z.iso.date().optional(),
+    importedPayment: z.literal(true).optional(),
     category: z.string().max(100).optional(),
 }).strict();
 
@@ -27,6 +29,7 @@ export const operationPayloadV2Schema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('ParticipantSlotCreated'), participantId: lowercaseUuid, displayName: name }).strict(),
     z.object({ type: z.literal('ParticipantSlotRenamed'), participantId: lowercaseUuid, displayName: name }).strict(),
     z.object({ type: z.literal('ParticipantSlotDisabled'), participantId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),
+    z.object({ type: z.literal('ParticipantSlotRestored'), participantId: lowercaseUuid }).strict(),
     z.object({ type: z.literal('ParticipantSlotReset'), participantId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),
     z.object({ type: z.literal('ClaimCapabilityIssued'), capabilityId: lowercaseUuid, scope: claimCapabilityScopeV2Schema, participantId: lowercaseUuid.optional(), secretCommitment: hash, proofPublicKey: reusableProofPublicKey.optional(), displayExpiresAt: positiveSafeInteger.optional() }).strict()
         .refine((payload) => (payload.scope === 'any-unclaimed-slot-reusable') === (payload.proofPublicKey !== undefined), 'Reusable capabilities require an ML-DSA-65 proof key'),
@@ -39,6 +42,7 @@ export const operationPayloadV2Schema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('ExpenseCreated'), expenseId: lowercaseUuid, expense: expenseDataV2Schema }).strict(),
     z.object({ type: z.literal('ExpenseCorrected'), expenseId: lowercaseUuid, expense: expenseDataV2Schema, reason: z.string().min(1).max(500) }).strict(),
     z.object({ type: z.literal('ExpenseVoided'), expenseId: lowercaseUuid, reason: z.string().max(500).optional() }).strict(),
+    z.object({ type: z.literal('SettlementVoided'), paymentOperationId: hash }).strict(),
     z.object({ type: z.literal('SettlementCreated'), settlementId: lowercaseUuid, from: lowercaseUuid, to: lowercaseUuid, amountMinorUnits: positiveSafeInteger, currency: z.string().regex(/^[A-Z]{3}$/) }).strict(),
     z.object({ type: z.literal('DeviceAuthorized'), ownerRootPublicKey: publicKey, devicePublicKey: publicKey, deviceName: name }).strict(),
     z.object({ type: z.literal('DeviceRevoked'), ownerRootPublicKey: publicKey, devicePublicKey: publicKey, reason: z.string().max(500).optional() }).strict(),

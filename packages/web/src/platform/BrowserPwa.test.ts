@@ -3,6 +3,8 @@ import workerTemplate from '../../pwa/service-worker.js?raw';
 import { BrowserInstallation } from './BrowserPwa';
 
 type WorkerEvent = {
+    ports?: { postMessage: (data: unknown) => void }[];
+    data?: { type: string; build: string; recache?: boolean };
     request?: { url: string; method: string; mode: string };
     respondWith?: (response: Promise<unknown>) => void;
     waitUntil?: (operation: Promise<unknown>) => void;
@@ -14,23 +16,69 @@ function setupWorker() {
     const fetch = vi.fn();
     const deleteCache = vi.fn(async () => true);
     const claim = vi.fn(async () => undefined);
+    const skipWaiting = vi.fn(async () => undefined);
+    const matchAll = vi.fn(async (): Promise<string[]> => []);
+    const addAll = vi.fn(async () => undefined);
     const self = {
+        skipWaiting,
         location: { origin: 'https://money.example' },
-        clients: { claim },
+        clients: { claim, matchAll },
         addEventListener: (type: string, handler: (event: WorkerEvent) => void) => handlers.set(type, handler),
     };
     const caches = {
-        open: async () => ({ match }),
+        open: async () => ({ match, addAll }),
         keys: async () => ['fair-money-app-previous', 'fair-money-app-current', 'unrelated'],
         delete: deleteCache,
     };
     const script = workerTemplate.replace('__BUILD_VERSION__', '"current"')
         .replace('__PRECACHE_FILES__', '["/index.html", "/assets/Settings-hash.js"]');
-    new Function('self', 'caches', 'fetch', script)(self, caches, fetch);
-    return { handlers, match, fetch, deleteCache, claim };
+    new Function('self', 'caches', 'fetch', 'Request', script)(self, caches, fetch,
+        class { url: string; constructor(url: string) { this.url = url; } });
+    return { handlers, match, fetch, deleteCache, claim, skipWaiting, addAll, matchAll };
 }
 
 describe('PWA static application cache', () => {
+    it('activates the expected waiting build only after an explicit request', async () => {
+        const { handlers, skipWaiting, addAll } = setupWorker();
+        const waitUntil = vi.fn();
+        const postMessage = vi.fn();
+        const message = handlers.get('message')!;
+        message({ data: { type: 'REFRESH_APPLICATION', build: 'wrong' }, ports: [{ postMessage }], waitUntil });
+        await waitUntil.mock.calls[0][0];
+        expect(skipWaiting).not.toHaveBeenCalled();
+        expect(postMessage).toHaveBeenCalledWith({ error: true });
+        message({ data: { type: 'REFRESH_APPLICATION', build: 'current' }, ports: [{ postMessage }], waitUntil });
+        await waitUntil.mock.calls[1][0];
+        expect(skipWaiting).toHaveBeenCalledOnce();
+        expect(addAll).not.toHaveBeenCalled();
+        expect(postMessage).toHaveBeenLastCalledWith({ build: 'current' });
+    });
+
+    it('retains the offline cache if the manual refresh fails', async () => {
+        const { handlers, deleteCache, addAll, skipWaiting } = setupWorker();
+        const waitUntil = vi.fn();
+        const postMessage = vi.fn();
+        addAll.mockRejectedValueOnce(new Error('offline'));
+        handlers.get('message')!({ data: { type: 'REFRESH_APPLICATION', build: 'current', recache: true }, ports: [{ postMessage }], waitUntil });
+        await waitUntil.mock.calls[0][0];
+        expect(postMessage).toHaveBeenCalledWith({ error: true });
+        expect(deleteCache).not.toHaveBeenCalled();
+        expect(skipWaiting).not.toHaveBeenCalled();
+    });
+
+    it('keeps the previous bundle available for an open tab without serving the old shell', async () => {
+        const { handlers, matchAll, deleteCache, match } = setupWorker();
+        matchAll.mockResolvedValueOnce(['first', 'second']);
+        const waitUntil = vi.fn();
+        handlers.get('activate')!({ waitUntil });
+        await waitUntil.mock.calls[0][0];
+        expect(deleteCache).not.toHaveBeenCalled();
+        const respondWith = vi.fn();
+        handlers.get('fetch')!({ request: { url: 'https://money.example/assets/Settings-old.js', method: 'GET', mode: 'cors' }, respondWith });
+        await respondWith.mock.calls[0][0];
+        expect(match).toHaveBeenCalledWith('/assets/Settings-old.js');
+    });
+
     it.each(['/join/abc', '/invite?token=abc', '/join?token=abc'])('opens %s using the same offline shell', async (path) => {
         const { handlers, match } = setupWorker();
         const respondWith = vi.fn();
@@ -54,6 +102,8 @@ describe('PWA static application cache', () => {
     });
 
     it.each([
+        ['https://money.example/reload.html', 'GET', 'navigate'],
+        ['https://money.example/version.json', 'GET', 'cors'],
         ['https://money.example/api/v2/health', 'GET', 'navigate'],
         ['https://relay.example/api/v2/health', 'GET', 'cors'],
         ['https://money.example/index.html?key=synthetic', 'GET', 'cors'],

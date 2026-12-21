@@ -40,7 +40,19 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 
 ## Ausgleich
 
-Erzeuge offene Salden. Vergleiche die Vorschläge beider Geräte. Nur die zahlende Person darf die Zahlung eintragen. Prüfe anschließend die neuen Salden auf beiden Geräten.
+1. Lege eine Ausgabe von 20 € für zwei Personen an. Prüfe auf beiden Geräten, dass nur die zahlende Person den Ausgleich über 10 € erfassen kann.
+2. Versuche 10,01 €. Die Bestätigung muss gesperrt bleiben. Trage 3,25 € ein und prüfe 6,75 € Restbetrag auf beiden Geräten.
+3. Archiviere die Gruppe auf A. Lade neu und prüfe, dass die Summe unverändert ist und die Gruppe auf B in der normalen Liste bleibt.
+4. Stelle die Gruppe auf A wieder her, trage den Rest ein und prüfe den ausgeglichenen Saldo und zwei Zahlungen im Verlauf.
+5. Erfasse in einer separaten Testgruppe auf zwei Geräten derselben zahlenden Person offline je eine Zahlung in derselben Währung. Nach dem Abgleich müssen beide Einträge erhalten und als parallel markiert sein. Prüfe, dass aufeinanderfolgende Zahlungen ohne Warnung erscheinen.
+
+## Ausgaben und Datenaustausch im Release-Kandidaten
+
+1. Teile 1,001 KWD zu 25 und 75 Prozent auf. Erwartet werden 0,250 und 0,751. Wiederhole die Ausgabe, prüfe das Datum und teste Anteile von 2 zu 1. Verwende für JPY nur ganze Einheiten.
+2. Filtere nach Person, Datum, Währung und Kategorie. Korrigiere und entferne eine Ausgabe. Prüfe Original, Korrektur, Aufhebung und Summen nach dem Neustart.
+3. Importiere eine Testdatei mit einer Dublette und einer unausgeglichenen Zeile. Prüfe Zuordnung, Abbruch, erneuten Import und den Abgleich auf dem zweiten Gerät. Vergleiche die CSV mit der Abrechnungsvorschau.
+4. Storniere eine doppelte Testzahlung mit dem ursprünglichen Zahler. Prüfe auf dem anderen Gerät den Saldo. Öffne als Gruppenleitung einen deaktivierten Platz und prüfe, dass nur eine neu ausgestellte Einladung funktioniert.
+5. Aktualisiere ein Testprofil von 0.9.0 über `/reload.html`. Prüfe Identität, Gruppe und Einstellungen. Wiederhole die Aktualisierung über die Fußzeile mit einer Testeinladung und prüfe das vollständige Fragment. Versuche es offline erneut und prüfe den nächsten Offline-Start.
 
 ## Austauschbares Relay
 

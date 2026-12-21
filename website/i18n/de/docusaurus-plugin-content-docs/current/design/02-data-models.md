@@ -67,6 +67,8 @@ interface ExpenseData {
   paidBy: ParticipantId;
   splits: Record<ParticipantId, number>;
   category?: string;
+  expenseDate?: string;
+  importedPayment?: true;
 }
 ```
 
@@ -82,11 +84,13 @@ Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht ne
 | `ClaimCapabilityIssued` | Persönliche oder offene Einladung ausstellen |
 | `ClaimCapabilityRevoked` | Aktive Einladung widerrufen |
 | `ParticipantSlotClaimed` | Platz an Identität binden und Einmal-Link verbrauchen oder wiederverwendbaren Link aktiv lassen |
+| `ParticipantSlotRestored` | Gruppenleitung öffnet einen deaktivierten Platz ohne bisherige Identität |
 | `ParticipantSlotReset` | Platz nachvollziehbar zur Neuzuweisung freigeben |
 | `ParticipantSlotDisabled` | Künftige Teilnahme unter Erhalt des Verlaufs sperren |
 | `ExpenseCreated` | Ausgabe anlegen |
 | `ExpenseCorrected` | Wirksame Ausgabendaten ersetzen |
 | `ExpenseVoided` | Ausgabe als aufgehoben markieren |
+| `SettlementVoided` | Aktives Gerät der ursprünglich zahlenden Identität storniert einen eigenen Eintrag |
 | `SettlementCreated` | Ausgleichszahlung erfassen |
 | `DeviceAuthorized` | Geräteschlüssel zulassen |
 | `DeviceRevoked` | Geräteschlüssel widerrufen |

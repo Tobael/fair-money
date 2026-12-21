@@ -7,6 +7,15 @@ export class BrowserTextSharing implements TextSharing {
         this.writeText = writeText;
     }
 
+    async share(text: string) {
+        if (typeof navigator.share !== 'function') {
+            await this.copy(text);
+            return 'copied';
+        }
+        await navigator.share({ text });
+        return 'shared';
+    }
+
     copy(text: string): Promise<void> {
         return this.writeText(text);
     }

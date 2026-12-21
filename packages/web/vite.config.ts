@@ -15,6 +15,10 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: {
+        app: path.resolve(__dirname, 'index.html'),
+        reload: path.resolve(__dirname, 'reload.html'),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/@noble/post-quantum/')) return 'post-quantum';

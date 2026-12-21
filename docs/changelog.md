@@ -18,6 +18,18 @@ Fair Money is in beta. Tags through v0.8.0 mark retrospective milestones on main
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobile onboarding and messenger links |
 
+## v1.0.0-rc.1 — 2026-12-21
+
+[v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) is a release candidate. Update every device in a group before use. Older clients cannot read new expense fields, payment voids or reopened slots. Existing valid v2 histories, invitations and backups remain readable.
+
+- Settings, the footer and HTML source identify the version and build. **Force reload** activates an update. Older installations can use the [update page](https://money.betz.coffee/reload.html).
+- Expense entry supports dates, currencies, categories, repeat entry and previews for amounts, percentages and shares. Search and filters respect the selected date range. Removed entries retain their history.
+- Original payers can void incorrect payment records. Group creators can reopen disabled slots for fresh invitations. Free slots no longer allow an unknown device to record expenses.
+- The [guide](flows/03-adding-expense.md) covers settlement previews, CSV export and reviewed Splitwise import with duplicate detection.
+- The dashboard shows what you owe, what others owe you and the net balance per currency. A notice identifies incomplete totals when group history is unavailable.
+- Archive and restore groups on this device. Archived groups stay in totals and sync. After import they return to the main list.
+- Enter the amount actually paid and review the remainder and payment history. Parallel payments are flagged for review. Outstanding balances on disabled slots remain visible without blocking suggestions between active participants.
+
 ## v0.9.0 Beta — 2026-12-21
 
 - Settings and relay health report their package versions. The [product version](https://github.com/Tobael/split-ledger/tree/v0.9.0) is independent of protocol and backup formats.

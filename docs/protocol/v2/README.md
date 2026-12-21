@@ -115,10 +115,12 @@ An optional `displayExpiresAt` is advisory metadata. Authorization uses the sign
 | `ClaimCapabilityIssued` | Creator-authorized key; targeted slot or at least one generic candidate is unclaimed |
 | `ClaimCapabilityRevoked` | Creator-authorized key; capability is active in causal state (reusable links can be revoked after claims) |
 | `ParticipantSlotClaimed` | Claimant root key plus a valid single-use secret or reusable signature proof |
+| `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Creator-authorized key; target is claimed and not creator |
 | `ExpenseCreated` | Authorized device of an active claimed participant |
 | `ExpenseCorrected` | Active claimed participant device allowed by the group's signed edit policy |
 | `ExpenseVoided` | Active claimed participant device allowed by the group's signed edit policy |
+| `SettlementVoided` | Active device of the original payer voids its own payment record |
 | `SettlementCreated` | Authorized device of the paying participant |
 | `DeviceAuthorized` | Owning root key |
 | `DeviceRevoked` | Owning root key or another already authorized owner device |
@@ -136,6 +138,12 @@ The product default remains provisional, but each group's selected policy is sig
 - Payer and every split participant MUST exist and be active in causal state.
 - Shares MUST be non-negative safe integers whose sum equals the positive amount.
 - Currency MUST be one uppercase ISO-style three-letter code; mixed-currency balance presentation is per currency.
+
+- Optional `expenseDate` is a valid `YYYY-MM-DD` civil date. It does not determine authorization or operation order.
+- `importedPayment: true` denotes a historical transfer represented as an expense with the entire share assigned to one other participant. It affects balances only and can be voided but cannot be corrected. It does not attest a native payer-signed settlement.
+- `SettlementVoided.paymentOperationId` references a causal payment. Both payer slot and original identity must match. A known void prevents a second void. Concurrent voids take effect once.
+- `ParticipantSlotRestored` starts a fresh slot epoch. Older invitations cannot claim that slot. History stays intact.
+- The additional fields and operations require updated clients. Existing valid v2 operations remain readable.
 
 ## Device rules
 

@@ -6,7 +6,11 @@ Der [Ausblick](08-roadmap.md) fasst die Reihenfolge zusammen. Browser und instal
 
 Die Anwendung ist eine Vorabversion. Für v1-Code, Entwicklungsspeicher, Schnittstellen und signierte v1-Verläufe ist keine Kompatibilität erforderlich. Entferne abgelöste Implementierungen und Tests, sobald der Ersatz in v2 angebunden ist. Baue keine v1-Migrationsschicht ein.
 
-Ab 0.9.0 prüft der lokale Gruppendienst vor dem Signieren pro Währung, ob die Zahlung gedeckt und ein zu deaktivierender Platz ausgeglichen ist. Die Prüfung verwendet den lokal bekannten Verlauf. Sie ändert weder die Validierung bestehender Operationen noch verhindert sie parallele Zahlungen auf getrennten Geräten.
+Ab 0.9.0 prüft der lokale Gruppendienst vor dem Signieren pro Währung, ob die Zahlung gedeckt und ein zu deaktivierender Platz ausgeglichen ist. Die Prüfung verwendet den lokal bekannten Verlauf. Getrennte Geräte können parallel Zahlungen erfassen.
+
+Der aktuelle Entwicklungsstand kennzeichnet Zahlungen derselben Person in derselben Währung als parallel, wenn keine der beiden Buchungen im Vorgängerverlauf der anderen liegt. Beide zählen zum Saldo. Zeitstempel dienen der Anzeige. Die App speichert die Archivwahl als lokalen IndexedDB-Eintrag, getrennt von Löschmarkierungen. Sie hat keinen Einfluss auf Sicherung, Abgleich oder Salden und wird beim Ersetzen der Identität zurückgesetzt.
+
+Der Release-Kandidat ergänzt die signierte Historie um Stornos und das erneute Öffnen deaktivierter Plätze. Importe erzeugen nach der Vorschau eine Kette einzeln signierter Vorgänge. Vor dem gemeinsamen Schreiben prüft eine IndexedDB-Transaktion den bekannten Verlauf erneut. Die Ausgabenerfassung speichert exakte Einzelbeträge. CSV-Dateien und die Archivwahl werden nicht an das Relay übertragen.
 
 ## 1. Produktziele
 
@@ -29,7 +33,7 @@ WhatsApp, Telegram und andere Messenger öffnen Links teilweise mit eigener Inde
 
 Eine eigenständige iOS-Web-App hat getrennten Speicher. Für die eigene Domain gilt die Ausnahme von WebKits Sieben-Tage-Regel zum Tracking-Schutz. WebKit berücksichtigt die Installation und weitere Merkmale bei der Speicherzusage. Die App beantragt dauerhaften Speicher und zeigt das Ergebnis in den Einstellungen. Das Löschen von Websitedaten, Deinstallation oder Geräteverlust können Schlüssel trotzdem entfernen. Verschlüsselte Sicherungen bleiben wichtig. Siehe [WebKits Ausnahme](https://webkit.org/blog/11338/), [Speicherrichtlinie](https://webkit.org/blog/14403/updates-to-storage-policy/) und [Apple-Anleitung](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios).
 
-Das Manifest definiert die eigenständige Ansicht und eine feste Startadresse. Der Service Worker hält den versionierten statischen App-Rahmen und alle nachgeladenen Routen vor. Für Einladungen nutzt er einen kanonischen Eintrag. Nur Build-Dateien liegen im Cache. Verlauf, Identität und Relay-Zugang bleiben in IndexedDB. Updates warten auf das Schließen bisheriger Clients. Bei erneuter Verbindung synchronisiert die App verschlüsselte Vorgänge.
+Das Manifest definiert die eigenständige Ansicht und eine feste Startadresse. Der Service Worker hält den versionierten statischen App-Rahmen und alle nachgeladenen Routen vor. Für Einladungen nutzt er einen kanonischen Eintrag. Nur Build-Dateien liegen im Cache. Verlauf, Identität und Relay-Zugang bleiben in IndexedDB. Automatische Updates warten auf das Schließen bisheriger Clients. Bei einer ausdrücklichen Aktualisierung prüft die App die Build-ID über `/version.json` und aktiviert den vollständig installierten Worker. Bei gleicher Version lädt der Worker alle statischen Dateien gemeinsam neu. Die separate Seite `/reload.html` bleibt außerhalb der zwischengespeicherten Routen. Bei erneuter Verbindung synchronisiert die App verschlüsselte Vorgänge.
 
 ```mermaid
 flowchart TD
@@ -157,9 +161,9 @@ Jeder Vorgang benötigt Protokollversion, inhaltsbasierte eindeutige ID, Gruppen
 
 ### Prüfstand
 
-- 98 Kerntests für Vektoren, bestehende Formate, kompakte Links, gemischte Signaturen, überlappende Zulassungsanfragen und parallele Übernahmen.
+- 102 Kerntests für Vektoren, bestehende Formate, kompakte Links, gemischte Signaturen, überlappende Zulassungsanfragen und parallele Übernahmen.
 - 31 Relay-Tests für persönliche, ältere offene und wiederverwendbare Einladungen, Identitätsverzeichnis, Zulassung, Seiten, Bearbeitung und Widerruf.
-- 111 Webtests einschließlich älterer Sicherungen, Dateiprüfung, Vorschau, Beitritt, Offline-Übertragung, atomarer Speicherung, Schlüsselwechsel, Gruppenerkennung, Relay-Wiederbefüllung, Widerruf und Cache.
+- 128 Webtests einschließlich älterer Sicherungen, Dateiprüfung, Vorschau, Beitritt, Offline-Übertragung, atomarer Speicherung, Schlüsselwechsel, Gruppenerkennung, Relay-Wiederbefüllung, Widerruf und Cache.
 - Die bisherigen Node.js-24-Container bestanden lokale Zustandsprüfungen. Ein isoliertes Chromium-Profil behielt das Fragment bei der Einrichtung und trat einer Ed25519-Gruppe bei. Ein separates Profil behielt Identität und Gruppe über einen vollständigen Offline-Neustart. Einstellungen und Einladungsroute luden offline. Nur statische Dateien lagen im Cache. Echte Gerätetests stehen aus.
 - Lint und Produktionsbuild bestehen. `better-sqlite3` 12.11.1 unterstützt Node 26. Frühere Warnungen zu großen Paketen und gemischtem Laden des Exports sind behoben.
 

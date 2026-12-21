@@ -11,6 +11,12 @@ After the group history has reached your device, you can continue recording expe
 | A group is waiting for history | Ask a member who has the missing history to come online. Fair Money can then retrieve it. |
 | The relay has lost its copy or been replaced | A connected member with a sufficiently complete local history can republish the encrypted operations. |
 
+## Update the app
+
+Settings and the footer show the version and build ID. Save unfinished edits, go online and choose **Force reload**. It refreshes app files while preserving identity, groups, preferences and the current address. Refresh other open tabs before continuing.
+
+If the button is missing, open [the update page](https://money.betz.coffee/reload.html) in the same browser. For an installed PWA with separate storage, close all windows of that app and reopen it online. Verify the displayed version. Keep site data intact. A failed network refresh leaves the previous offline copy available.
+
 ## What happens internally
 
 ```mermaid

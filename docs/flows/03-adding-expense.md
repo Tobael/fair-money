@@ -5,23 +5,35 @@ With participants in the group, record what each person paid and how the cost sh
 ## Add an expense
 
 1. Open the group and select **Add expense**.
-2. Enter a description, amount, and currency. Choose the person who paid.
-3. Select the participants sharing the cost, and choose an equal or custom split.
-4. Save the expense. The group immediately recomputes the balances in that currency.
+2. Enter the description, amount and currency. The form defaults to today and selects you as payer. Change either field if needed and optionally enter a category.
+3. Tap names to include or exclude people. Choose **Equal**, **Custom**, **Percent** or **Shares**. Review each amount before saving.
 
-For example, one person paying EUR 120 for three participants with equal shares has paid EUR 40 for each person. The other two each owe that payer EUR 40.
+Splitting EUR 120 equally among three people gives EUR 40 each. Shares of 2, 1 and 1 allocate EUR 60, 30 and 30. Percentages must add up to 100. For amounts and percentages the form distributes the remainder among untouched fields. Weighted splits award leftover minor units to the largest fractions first, using participant order for ties.
 
-For a custom split, the form divides the remaining amount evenly among included participants whose shares have not been edited. Manually entered shares stay fixed while other shares adjust. Excluded participants have zero shares. If the remaining fields cannot absorb the difference, the form requires the split total to match the expense amount before saving.
+The form uses the currency’s decimal precision. No conversion takes place. The group stores final amounts, so editing or repeating an expense opens the exact individual amounts.
 
-## Editing
+## Search and edit
 
-Use **Edit expense** to correct an entry, or **Remove** to void it. The group view shows totals by currency, with newest-first, oldest-first, and payer-grouped views.
+Search descriptions, categories and payer names. Combine category, payer, currency and date filters. Totals reflect visible expenses by currency. Expand an expense to inspect the original split, corrections and current version. **Deleted expenses** retains the history of removed records.
 
-An edit creates one immutable `ExpenseCorrected` operation with complete replacement data. A deletion creates `ExpenseVoided`. Balances and totals use the deterministic effective expense.
+**Repeat expense** copies the data with today’s date. **Edit expense** adds a correction with an optional reason. **Remove** voids the entry and preserves the original record.
 
 ## Settle balances
 
-The group shows suggested payments per currency. After a payment has been made, the paying participant can choose **Mark as Paid** and confirm the settlement. Settlement operations adjust balances separately from the original expense totals.
+Send money outside the app. Use **Record payment** to enter what you actually paid. A payment of EUR 3.25 against EUR 10 leaves EUR 6.75. Payments affect balances and leave expense totals unchanged.
+
+Compare parallel records with actual transfers. If a payment was entered twice, the payer can void the extra record in **Payment history**. This does not transfer money back. For previously disabled participants the group creator can **Reopen slot** and issue a new invitation. The slot keeps its balance.
+
+The dashboard includes archived groups in totals. Archiving applies only on this device and resets on identity import.
+
+## Share and import
+
+Use **Share balances and export CSV** to preview names, balances and payment suggestions. The unencrypted CSV also includes descriptions, categories, one row per positive expense share and payment records. Only share it with trusted people. For device transfer use the [encrypted backup](../identity-export-recovery.md).
+
+1. Open **Import Splitwise CSV** in the destination group and select a UTF-8 group export. The importer accepts English or German headers, commas or semicolons and up to 2 MB, 100 people and 1,000 records.
+2. Assign each person column to a distinct slot. The group creator can add missing slots directly. Check automatically matched names.
+3. Compare amounts and payers with the original. The importer reconstructs shares from cost and net amounts assuming a single payer. Rows with no unique positive net amount or inconsistent totals stay disabled. Possible duplicates start unchecked.
+4. Confirm the selected rows. The app saves the batch locally in one transaction and syncs signed entries. Recognized payment rows appear as imported records affecting balances only. To fix an imported payment, remove it and review the corrected row again.
 
 ## What happens internally
 

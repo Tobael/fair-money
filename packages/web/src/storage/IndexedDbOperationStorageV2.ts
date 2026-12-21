@@ -1,4 +1,8 @@
 import {
+    appendBatchV2,
+    type AppendCommandV2,
+    type SigningKeyPair,
+    type GroupStateV2,
     signedOperationV2Schema,
     storedRootIdentitySchema,
     deviceIdentitySchema,
@@ -106,6 +110,35 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         await transactionDone(transaction);
     }
 
+    async appendReviewedChanges(
+        { groupId, operationCount, frontier }: GroupStateV2,
+        actor: SigningKeyPair,
+        changes: readonly AppendCommandV2['payload'][],
+    ): Promise<void> {
+        const history = await this.getOperations(groupId);
+        if (history.length !== operationCount || frontier.some(id => !history.some(op => op.operationId === id))) {
+            throw new Error('Group changed since preview');
+        }
+        const additions = appendBatchV2({ history, actor }, changes);
+        const transaction = (await this.database).transaction(OPERATIONS, 'readwrite');
+        const done = transactionDone(transaction);
+        const store = transaction.objectStore(OPERATIONS);
+        try {
+            const keys = new Set(await requestResult(store.index('groupId').getAllKeys(groupId)));
+            if (history.length !== keys.size || history.some(op => !keys.has(op.operationId))) {
+                throw new Error('History changed during review');
+            }
+            for (const operation of additions) {
+                store.add({ operationId: operation.operationId, groupId, operation } satisfies StoredOperationV2);
+            }
+        } catch (error) {
+            try { transaction.abort(); } catch { /* The browser may have aborted the transaction already. */ }
+            await done.catch(() => undefined);
+            throw error;
+        }
+        await done;
+    }
+
     async getOperation(operationId: string): Promise<SignedOperationV2 | null> {
         const transaction = (await this.database).transaction(OPERATIONS, 'readonly');
         const stored = await requestResult(
@@ -164,8 +197,26 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         await done;
     }
 
+    // Compound keys keep presentation preferences separate from deletion markers.
+    async setArchived(groupId: string, archived: boolean): Promise<void> {
+        const transaction = (await this.database).transaction(HIDDEN_GROUPS, 'readwrite');
+        const store = transaction.objectStore(HIDDEN_GROUPS);
+        const key = ['archive', groupId];
+        if (archived) store.put(true, key);
+        else store.delete(key);
+        await transactionDone(transaction);
+    }
+
+    async archivedGroupIds(): Promise<Set<string>> {
+        const store = (await this.database).transaction(HIDDEN_GROUPS).objectStore(HIDDEN_GROUPS);
+        const keys = await requestResult(store.getAllKeys());
+        return new Set(keys.flatMap(key => Array.isArray(key) && key.length === 2
+            && key[0] === 'archive' && typeof key[1] === 'string' ? [key[1]] : []));
+    }
+
     async deleteGroup(groupId: string): Promise<void> {
         const transaction = (await this.database).transaction([OPERATIONS, GROUP_ACCESS, HIDDEN_GROUPS], 'readwrite');
+        transaction.objectStore(HIDDEN_GROUPS).delete(['archive', groupId]);
         transaction.objectStore(HIDDEN_GROUPS).put(true, groupId);
         const store = transaction.objectStore(OPERATIONS);
         const keys = await requestResult(store.index('groupId').getAllKeys(groupId));

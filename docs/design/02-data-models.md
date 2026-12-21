@@ -67,6 +67,8 @@ interface ExpenseData {
   paidBy: ParticipantId;
   splits: Record<ParticipantId, number>;
   category?: string;
+  expenseDate?: string;
+  importedPayment?: true;
 }
 ```
 
@@ -82,11 +84,13 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `ClaimCapabilityIssued` | Issue a targeted or open invitation with its signed usage rules |
 | `ClaimCapabilityRevoked` | Revoke an active capability, including a reusable link after claims |
 | `ParticipantSlotClaimed` | Bind a root to a slot and consume a single-use capability, or retain an active reusable capability |
+| `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Auditable administrative reassignment |
 | `ParticipantSlotDisabled` | Remove future participation without rewriting history |
 | `ExpenseCreated` | Add an expense |
 | `ExpenseCorrected` | Replace effective expense data |
 | `ExpenseVoided` | Tombstone an expense |
+| `SettlementVoided` | Active device of the original payer voids its own payment record |
 | `SettlementCreated` | Record a settlement transfer |
 | `DeviceAuthorized` | Add a device key for an identity |
 | `DeviceRevoked` | Revoke a device key |

@@ -12,10 +12,10 @@ if (domain) {
     if (origin.host !== domain.toLowerCase()) throw new Error('Expected a public hostname in FAIR_MONEY_DOMAIN');
     const shell = join(output, 'index.html');
     const html = await readFile(shell, 'utf8');
-    await writeFile(shell, html.replace('content="/icon-512.png"', `content="${origin.origin}/icon-512.png"`));
+    await writeFile(shell, html.replace('content="/euro-lock-512.png"', `content="${origin.origin}/euro-lock-512.png"`));
 }
 
-const staticFiles = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const staticFiles = ['index.html', 'manifest.webmanifest', 'euro-lock.svg', 'euro-lock-192.png', 'euro-lock-512.png', 'euro-lock-180.png'];
 const assets = await readdir(join(output, 'assets'), { recursive: true, withFileTypes: true });
 for (const asset of assets) {
     if (asset.isFile()) staticFiles.push(relative(output, join(asset.parentPath, asset.name)).split(sep).join('/'));

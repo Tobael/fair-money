@@ -8,7 +8,7 @@ const config = {
   baseUrl: '/fair-money/',
   organizationName: 'Tobael',
   projectName: 'fair-money',
-  favicon: 'img/logo.svg',
+  favicon: 'img/euro-lock.svg',
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
   markdown: {
@@ -48,7 +48,7 @@ const config = {
     docs: { sidebar: { autoCollapseCategories: true, hideable: true } },
     navbar: {
       title: 'Fair Money',
-      logo: { alt: 'Fair Money', src: 'img/logo.svg' },
+      logo: { alt: 'Fair Money', src: 'img/euro-lock.svg' },
       items: [
         { to: '/guide/', label: 'Guide', position: 'left', exact: true },
         { to: '/design/00-overview', label: 'Architecture', position: 'left' },

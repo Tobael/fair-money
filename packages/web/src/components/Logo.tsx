@@ -1,3 +1,3 @@
 export function BrandLogo({ size }: { size: number }) {
-    return <img src="/favicon.svg" width={size} height={size} alt="" />;
+    return <img src="/euro-lock.svg" width={size} height={size} alt="" />;
 }

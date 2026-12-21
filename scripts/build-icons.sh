@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 public=packages/web/public
-cp "$public/favicon.svg" website/static/img/logo.svg
+cp "$public/euro-lock.svg" website/static/img/euro-lock.svg
 render_icon() {
     # Give OS masks a full-bleed background and a little extra safe space.
     size=$1
@@ -11,8 +11,8 @@ render_icon() {
     rsvg-convert --background-color '#113f32' -w "$inset" -h "$inset" \
         --page-width "$size" --page-height "$size" \
         --left "$(((size - inset) / 2))" --top "$(((size - inset) / 2))" \
-        -o "$public/$2" "$public/favicon.svg"
+        -o "$public/$2" "$public/euro-lock.svg"
 }
-render_icon 180 apple-touch-icon.png
-render_icon 192 icon-192.png
-render_icon 512 icon-512.png
+render_icon 180 euro-lock-180.png
+render_icon 192 euro-lock-192.png
+render_icon 512 euro-lock-512.png

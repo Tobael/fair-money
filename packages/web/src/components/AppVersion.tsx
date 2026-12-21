@@ -37,7 +37,7 @@ export function Recovery() {
     const { t } = useI18n();
     return (
         <main className="mx-auto mt-12 max-w-md space-y-4 rounded-xl bg-surface p-6 text-center shadow">
-            <img className="mx-auto size-14" src="/icon-192.png" alt="" />
+            <img className="mx-auto size-14" src="/euro-lock-192.png" alt="" />
             <h1 className="text-xl font-semibold">Fair Money</h1>
             <p className="text-sm">{t.pwa.recovery}</p>
             <AppVersion recoveryPage />

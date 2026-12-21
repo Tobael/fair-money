@@ -25,7 +25,7 @@ npm --workspace=packages/web run dev -- --host
 
 Öffne `http://localhost:5173`. Vite leitet lokale Relay-Anfragen an Port 8443 weiter. Für öffentliche Instanzen brauchst du eine [sichere WebSocket-Adresse](relay-self-hosting.md).
 
-Das App-Symbol stammt aus `packages/web/public/favicon.svg`. Nach Änderungen erzeugt `sh scripts/build-icons.sh` mit `rsvg-convert` die PNG-Dateien und kopiert das SVG für die Dokumentation.
+Das App-Symbol stammt aus `packages/web/public/euro-lock.svg`. Nach Änderungen erzeugt `sh scripts/build-icons.sh` mit `rsvg-convert` die PNG-Dateien und kopiert das SVG für die Dokumentation.
 
 Der Webbuild erzeugt aus `FAIR_MONEY_DOMAIN` die absolute HTTPS-Bildadresse für Messenger. Compose übergibt den öffentlichen Frontend-Hostnamen. Bei einem separaten Build setze die Variable etwa auf `expenses.example.com`. Ohne Angabe verwendet der lokale Build einen relativen Bildpfad.
 

@@ -18,6 +18,10 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
 
+## v1.0.3 — 2026-12-21
+
+New icon filenames prevent browsers and shared caches from reusing the old logo.
+
 ## v1.0.2 — 2026-12-21
 
 The app and documentation share a euro padlock icon. The app uses the homepage palette and local system fonts, eliminating the request to Google Fonts.

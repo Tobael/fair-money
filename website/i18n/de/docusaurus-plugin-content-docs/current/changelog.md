@@ -18,6 +18,10 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## v1.0.3 — 2026-12-21
+
+Neue Dateinamen für das Schloss-Symbol verhindern, dass Browser und vorgeschaltete Caches noch das alte Logo anzeigen.
+
 ## v1.0.2 — 2026-12-21
 
 App und Dokumentation verwenden ein Schloss mit Eurozeichen als gemeinsames Symbol. Die App übernimmt die Farben der Startseite und verwendet lokale Systemschriften. Dadurch entfällt die Verbindung zu Google Fonts.

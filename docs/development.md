@@ -57,7 +57,14 @@ npm ci --prefix website
 npm run docs:dev
 ```
 
-To validate the production site and its links:
+English is the default language. Keep the same relative page paths under `website/i18n/de/docusaurus-plugin-content-docs/current/` for German. Use [Docusaurus translation files](https://docusaurus.io/docs/i18n/tutorial) for sidebar, navigation, footer and search labels. Keep the protocol schemas and fixtures in the English source directory as the single reference. Preview the German locale with the following commands.
+
+```bash
+npm --prefix website run write-translations -- --locale de
+npm --prefix website run start -- --locale de
+```
+
+Build both languages and check internal links before publishing.
 
 ```bash
 npm run docs:build
@@ -66,4 +73,4 @@ npm run docs:serve
 
 The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/split-ledger/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
 
-Add user-facing changes to the [changelog](changelog.md) under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.
+Keep both [changelog](changelog.md) translations in sync. Add user-facing changes under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.

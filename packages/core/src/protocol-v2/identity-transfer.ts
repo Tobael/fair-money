@@ -7,9 +7,26 @@ import { groupAccessMatches, groupAccessV2Schema } from './storage.js';
 import { parseIdentityDirectoryRecord, projectIdentityDirectory } from './identity-directory.js';
 
 export const storedRootIdentitySchema = rootIdentitySchema.extend({ directoryAccess: groupAccessV2Schema }).strict();
+
+// The snapshot format is independent of the password envelope and group protocol.
+const IDENTITY_TRANSFER_FORMAT = 'fair-money-identity-transfer';
+const IDENTITY_SNAPSHOT_VERSION = 3;
+
+// Recognize the old header for guidance. Only the standalone tool reads these credentials.
+const accessOnlyHeader = z.object({
+    format: z.literal(IDENTITY_TRANSFER_FORMAT),
+    version: z.literal(2),
+    groupAccess: z.array(z.unknown()),
+    identity: z.object({}),
+});
+
+export function isAccessOnlyTransfer(value: unknown): value is z.infer<typeof accessOnlyHeader> {
+    return accessOnlyHeader.safeParse(value).success;
+}
+
 const transferSchema = z.object({
-    format: z.literal('fair-money-identity-transfer'),
-    version: z.literal(3),
+    format: z.literal(IDENTITY_TRANSFER_FORMAT),
+    version: z.literal(IDENTITY_SNAPSHOT_VERSION),
     identity: storedRootIdentitySchema.omit({ createdAt: true }),
     directoryRecords: z.array(z.unknown()),
     groups: z.array(z.object({
@@ -20,8 +37,13 @@ const transferSchema = z.object({
 
 export type IdentityTransfer = z.infer<typeof transferSchema>;
 
+export function createIdentityTransfer(snapshot: Omit<IdentityTransfer, 'format' | 'version'>): IdentityTransfer {
+    return parseIdentityTransfer({ ...snapshot, format: IDENTITY_TRANSFER_FORMAT, version: IDENTITY_SNAPSHOT_VERSION });
+}
+
 /** Validate the entire snapshot before replacing any local data. */
 export function parseIdentityTransfer(value: unknown): IdentityTransfer {
+    if (isAccessOnlyTransfer(value)) throw new Error('ACCESS_ONLY_TRANSFER');
     const transfer = transferSchema.parse(value);
     const root = transfer.identity.rootKeyPair as SigningKeyPair;
     transfer.directoryRecords = transfer.directoryRecords.map((record) => parseIdentityDirectoryRecord(

@@ -1,19 +1,33 @@
-# Recover groups from a version 2 identity export
+# Recover an older identity export
 
-If a Fair Money session still shows your expenses, open **Settings** there and select **Export identity and groups** under **Account Transfer** to create a current backup. It includes the locally retained expense history and can be imported directly.
+**If you can still see your expenses**, open **Settings**, find **Account Transfer** and select **Export identity and groups**. This creates a current backup you can import directly, even offline.
 
-The recovery tool is for older access-only exports with inner transfer version 2. These exports hold the root identity and group access credentials. The outer encrypted file can also say `"v": 2`, which identifies the encryption format and does not identify the inner transfer version.
+**If you only have a file**, try importing it in a separate browser profile. Import replaces that profile’s identity and groups. If the app reports that the file has no group history, follow its recovery link or use the tool below. A wrong password or a damaged file can also prevent import.
 
-From the repository root, install dependencies with `npm ci` and run the following in a terminal with Node.js 22 or newer:
+## Recover missing history
 
-```bash
-npm run recover:identity -- "/path/to/fair-money-identity.json"
-```
+1. From the repository root, use Node.js 24 LTS and run the following in a terminal.
 
-Enter the original export password at the hidden prompt. The tool requests encrypted operations from the relay associated with each group. It decrypts them locally, verifies signatures, validates the operation graph and authorization, and requires the exported identity to own a claimed participant slot. For each group it reports the number of accepted operations or the reason it could not recover the history.
+   ```bash
+   npm ci
+   npm run recover:identity -- "/path/to/fair-money-identity.json"
+   ```
 
-If at least one group was recovered, the tool writes a new encrypted transfer version 3 file and prints its path. Copy the file out of the temporary directory if you want to keep it. In a separate browser profile, open Fair Money and import the new file using the original password. Import replaces the identity and groups in the receiving profile. Check the recovered expenses before using the new session as your main copy.
+2. Enter the original password at the hidden prompt. The tool recognizes a current backup and tells you to import it directly. For an older file, it asks each group’s relay for encrypted history and reports the result per group.
+3. If at least one group was recovered, copy the new encrypted backup from the printed temporary path to a safe place. Import it in a separate browser profile using the same password. Check every group and its latest expenses before switching profiles.
 
-If a relay cannot supply the necessary history, have a device or another group member with that history come online and synchronize. Then rerun the tool against the original export. A malicious relay can delay, omit, replay, or reorder ciphertext even though it cannot forge valid operations. A valid recovered history may still omit recent operations that the relay never received or chose not to return.
+If history is missing, ask someone who still has it to come online and synchronize. Run the tool again with the original file. A malicious relay can delay, omit, replay or reorder ciphertext even though it cannot forge valid operations. A verified history can still be incomplete.
 
-The tool leaves the input file and browser storage untouched and publishes no operations. The resulting snapshot retains the original root identity and recovered group histories. It creates a fresh identity directory because the old export does not contain one. Devices using another directory for that same identity can still synchronize histories through the individual group relays if they share group access.
+## What the tool checks
+
+The tool decrypts locally, verifies signatures, the operation graph and permissions, and checks that the identity owns a participant slot. It keeps the original root identity, creates a new private directory and includes only recovered groups. Devices using a different directory can still sync groups they share. The tool leaves the original file and browser storage untouched and publishes no operations.
+
+## What the numbers mean
+
+| Field | Meaning |
+|---|---|
+| Outer `v: 2` | Password encryption format, common to both kinds of backup |
+| Encrypted content with `version: 3` | Current snapshot with identity, directory and group histories. The app reads and writes this format. |
+| Encrypted content with `version: 2` | Older identity and group access without history. Only the recovery tool reads this format. |
+
+The group protocol has its own version. You do not need to look up or change any number to restore a backup.

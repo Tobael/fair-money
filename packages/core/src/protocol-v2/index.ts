@@ -46,7 +46,10 @@ export {
 export type { GroupAccessStorageV2, GroupAccessV2, OperationStorageV2 } from './storage.js';
 
 export { GroupServiceV2 } from './group-service.js';
-export { parseIdentityTransfer, storedRootIdentitySchema, type IdentityTransfer } from './identity-transfer.js';
+export {
+    createIdentityTransfer, isAccessOnlyTransfer,
+    parseIdentityTransfer, storedRootIdentitySchema, type IdentityTransfer,
+} from './identity-transfer.js';
 
 export { createGroupAccessV2, groupAccessFromInviteV2 } from './group-access.js';
 

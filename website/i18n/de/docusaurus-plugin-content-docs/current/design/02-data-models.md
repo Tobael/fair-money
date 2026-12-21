@@ -1,0 +1,96 @@
+# Datenmodelle des Protokolls v2
+
+Bei der [Reiseausgabe](../flows/03-adding-expense.md) haben Zahler und Beteiligte feste IDs. Der Betrag ist ganzzahlig in der kleinsten Währungseinheit angegeben. Die signierten Vorgänge erhalten die Beziehungen zwischen Personen, Ausgaben und Korrekturen über Geräte hinweg. Verbindliche Schemata und Testdaten stehen in der [Spezifikation](../protocol/v2/README.md).
+
+`GroupServiceV2` prüft die Vereinigung lokaler und empfangener Vorgänge vor dem Speichern. Nur geprüfte signierte Vorgänge sind maßgeblich. `GroupStateV2` wird bei Bedarf berechnet.
+
+```ts
+type GroupId = string;
+type OperationId = string;
+type ParticipantId = string;
+type CapabilityId = string;
+type PublicKey = string;
+type Signature = string;
+
+interface SignedOperation<T extends OperationPayload> {
+  protocolVersion: 2;
+  signatureSuite?: 'ml-dsa-65';
+  operationId: OperationId;
+  groupId: GroupId;
+  parents: OperationId[];
+  lamportClock: number;
+  createdAt: number;
+  actorPublicKey: PublicKey;
+  payload: T;
+  signature: Signature;
+}
+```
+
+`operationId` ist der Hash des kanonischen unsignierten Inhalts. `parents` nennt die bekannten Endpunkte des Graphen und erlaubt parallele Zweige.
+
+## Teilnehmer
+
+```ts
+interface ParticipantSlot {
+  participantId: ParticipantId;
+  displayName: string;
+  status: 'unclaimed' | 'claimed' | 'disabled';
+  claimedRootPublicKey?: PublicKey;
+}
+```
+
+Salden und Ausgaben beziehen sich immer auf die `ParticipantId`. Ein Schlüsselwechsel ändert diese Zuordnung nicht.
+
+## Berechtigungen zur Platzübernahme
+
+```ts
+interface ClaimCapability {
+  capabilityId: CapabilityId;
+  scope: 'targeted' | 'any-unclaimed-slot' | 'any-unclaimed-slot-reusable';
+  participantId?: ParticipantId;
+  displayExpiresAt?: number;
+  secretCommitment: string;
+  proofPublicKey?: string;
+  status: 'active' | 'consumed' | 'revoked';
+}
+```
+
+Der verschlüsselte Link enthält das Geheimnis. Persönliche und ältere offene Einmal-Links binden ein zufälliges Geheimnis von 32 Byte über einen Prüfwert. Die Übernahme legt es im verschlüsselten Verlauf offen. Wiederverwendbare Links binden einen Signatur-Seed und enthalten den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede neue Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Der Link bleibt bis zum signierten Widerruf aktiv. `displayExpiresAt` ist ein Hinweis.
+
+## Ausgaben
+
+```ts
+interface ExpenseData {
+  description: string;
+  amountMinorUnits: number;
+  currency: string;
+  paidBy: ParticipantId;
+  splits: Record<ParticipantId, number>;
+  category?: string;
+}
+```
+
+Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht negativ und ergeben exakt den Betrag.
+
+## Vorgänge
+
+| Vorgang | Zweck |
+|---|---|
+| `GroupCreated` | Gruppendaten und ersten Platz anlegen |
+| `ParticipantSlotCreated` | Freien Platz hinzufügen |
+| `ParticipantSlotRenamed` | Anzeigenamen ändern |
+| `ClaimCapabilityIssued` | Persönliche oder offene Einladung ausstellen |
+| `ClaimCapabilityRevoked` | Aktive Einladung widerrufen |
+| `ParticipantSlotClaimed` | Platz an Identität binden und Einmal-Link verbrauchen oder wiederverwendbaren Link aktiv lassen |
+| `ParticipantSlotReset` | Platz nachvollziehbar zur Neuzuweisung freigeben |
+| `ParticipantSlotDisabled` | Künftige Teilnahme unter Erhalt des Verlaufs sperren |
+| `ExpenseCreated` | Ausgabe anlegen |
+| `ExpenseCorrected` | Wirksame Ausgabendaten ersetzen |
+| `ExpenseVoided` | Ausgabe als aufgehoben markieren |
+| `SettlementCreated` | Ausgleichszahlung erfassen |
+| `DeviceAuthorized` | Geräteschlüssel zulassen |
+| `DeviceRevoked` | Geräteschlüssel widerrufen |
+
+## Abgeleiteter Zustand
+
+Die Projektion lässt sich jederzeit neu berechnen. Sie umfasst Gruppendaten, Plätze, Einladungen, Geräte, wirksame Ausgaben, Zahlungen, Salden je Währung und die aktuellen Endpunkte des gerichteten azyklischen Graphen. Ein Zurücksetzen macht frühere Einladungen für diesen Platz ungültig. Widerrufene Geräteschlüssel bleiben gesperrt. Die [kryptografischen Verfahren](03-crypto-flows.md) schützen die zugrunde liegenden Vorgänge.

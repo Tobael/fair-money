@@ -79,8 +79,8 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `GroupCreated` | Establish group metadata and creator slot |
 | `ParticipantSlotCreated` | Add an unclaimed participant |
 | `ParticipantSlotRenamed` | Change participant display name |
-| `ClaimCapabilityIssued` | Authorize one targeted claim or one choice among any unclaimed slot |
-| `ClaimCapabilityRevoked` | Invalidate an unused capability |
+| `ClaimCapabilityIssued` | Issue a targeted or open invitation with its signed usage rules |
+| `ClaimCapabilityRevoked` | Revoke an active capability, including a reusable link after claims |
 | `ParticipantSlotClaimed` | Bind a root to a slot and consume a single-use capability, or retain an active reusable capability |
 | `ParticipantSlotReset` | Auditable administrative reassignment |
 | `ParticipantSlotDisabled` | Remove future participation without rewriting history |

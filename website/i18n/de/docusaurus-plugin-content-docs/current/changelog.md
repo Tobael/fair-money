@@ -1,0 +1,159 @@
+---
+title: Änderungen
+description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
+---
+
+# Änderungen
+
+Fair Money ist in der Beta. Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte auf main. Das Datum bezeichnet den jeweiligen Commit. Historische Paketversionen bleiben unverändert. Die [Planung für 1.0](design/08-roadmap.md) beschreibt die nächsten Schritte.
+
+| Tag | Datum | Commit | Meilenstein |
+| --- | --- | --- | --- |
+| [v0.1.0](https://github.com/Tobael/split-ledger/tree/v0.1.0) | 2026-02-13 | [1de6622](https://github.com/Tobael/split-ledger/commit/1de6622) | Erste Ausgaben |
+| [v0.2.0](https://github.com/Tobael/split-ledger/tree/v0.2.0) | 2026-02-21 | [80652ad](https://github.com/Tobael/split-ledger/commit/80652ad) | Identitätsübertragung und Synchronisierung |
+| [v0.3.0](https://github.com/Tobael/split-ledger/tree/v0.3.0) | 2026-03-09 | [16a167f](https://github.com/Tobael/split-ledger/commit/16a167f) | Ausgleichszahlungen |
+| [v0.4.0](https://github.com/Tobael/split-ledger/tree/v0.4.0) | 2026-07-17 | [1fc6107](https://github.com/Tobael/split-ledger/commit/1fc6107) | Protokoll v2 und responsive Web-App |
+| [v0.5.0](https://github.com/Tobael/split-ledger/tree/v0.5.0) | 2026-07-19 | [defe041](https://github.com/Tobael/split-ledger/commit/defe041) | Relay-Limits und Zugangskontrolle |
+| [v0.6.0](https://github.com/Tobael/split-ledger/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a) | Mehrere Geräte und Wiederherstellung des Verlaufs |
+| [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
+| [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
+
+## v0.9.0 Beta — 2026-12-21
+
+- Die Einstellungen und der Relay-Status zeigen die jeweilige Paketversion. Die [Produktversion](https://github.com/Tobael/split-ledger/tree/v0.9.0) ist unabhängig von Protokoll und Sicherungsformat.
+- Die App vergleicht zwei Zahlungspläne und bevorzugt den mit weniger Überweisungen. Vor dem Speichern prüft sie offene Beträge pro Währung. Plätze mit offenem Saldo bleiben aktiv. Bei blockierten Zahlungen erklärt sie den Grund.
+- Die Dokumentation gibt es auf Deutsch und Englisch mit Sprachwahl und lokaler Suche.
+- App und Wiederherstellungswerkzeug verwenden dieselbe geprüfte Funktion zum Erstellen von Sicherungen. Bei einer aktuellen Datei verweist das Werkzeug auf den direkten Import. Beim Import einer alten Datei ohne Verlauf verlinkt die App die passende Anleitung. Bestehende Sicherungen und Einladungen behalten ihre Formate.
+- Die [Anleitung für ältere Sicherungen](identity-export-recovery.md) erklärt, wann ein Relay nötig ist. Das Ablaufdiagramm zum Beitritt ist korrigiert, die Hinweise zur Aufbewahrung sind aktualisiert. Der [manuelle Prüfplan](manual-web-test-plan.md) trennt den Gerätewiderruf von späteren Synchronisationstests.
+
+## 21. Dezember 2026 – Mobile Installation und Einladungen
+
+Mit [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) als Vorabversion zum Testen bereitgestellt.
+
+- iOS, iPadOS und Android erhalten passende Installationshinweise. Am Desktop erfolgt die Installation über den Browser.
+- Einladungen bleiben bei blockierter Zwischenablage oder fehlendem Speicher vollständig kopierbar. Verspätete Vorschauen früherer Links werden verworfen.
+- Bei erkannten eingebetteten Browsern erklärt die App den Wechsel zu Safari, Chrome oder zur installierten App. Messenger zeigen Logo und allgemeine Beitrittshinweise.
+- Vor dem Erstellen einer Identität prüft die App Schreibzugriffe auf IndexedDB. Bei blockierten Einstellungen gelten Sprach- und Relay-Wechsel bis zum Neuladen.
+- In beiden Sprachen zeigt die Navigation nur ein Pfeilsymbol pro Aktion.
+
+## 19. Dezember 2026 – Einladungen, PWA und kryptografische Migration
+
+Der [Teststand](https://github.com/Tobael/split-ledger/commit/d3cba15) baut auf dem [Stabilitätsbuild](https://github.com/Tobael/split-ledger/commit/4e3eb91), dem [Dokumentationsportal](https://github.com/Tobael/split-ledger/commit/bdd66be) und dem [Lesepfad](https://github.com/Tobael/split-ledger/commit/86946a6) auf. Messenger- und Browsertests auf echten Geräten sowie die externe Prüfung stehen aus. Siehe [Prüfprotokoll](manual-web-test-results.md).
+
+### Neu
+
+- Neue Identitäten und Geräte signieren mit ML-DSA-65. Gemischte Ed25519- und ML-DSA-Verläufe verwenden dieselben Berechtigungsregeln.
+- Der Geräteschlüsselwechsel autorisiert den Nachfolger und widerruft den Vorgänger atomar. Stammidentität und Gruppenverlauf bleiben erhalten.
+- Neue Relay-Bereiche verwenden versionierte AES-256-GCM-Nachrichten mit authentifizierter Gruppen- und Vorgangs-ID.
+- Reproduzierbare Testvektoren für kompakte Einladungen, Relay-Verschlüsselung und ML-DSA-Vorgänge.
+- Installierbare PWA mit eigenständiger Ansicht, App-Symbolen und versioniertem Offline-Cache. Die Einstellungen zeigen Speicherzusage, Installation und Sicherung. Nach dem Beitritt und in der Übersicht erscheint die Hauptadresse. Unterstützte Browser können den Installationsdialog öffnen.
+- Docusaurus-Portal mit Anleitungen, Architektur, lokaler Suche, Mermaid-Diagrammen und dieser Übersicht.
+
+### Geändert
+
+- Gemeinsamer Client für Browser und installierte PWA. Auf iOS erfolgt die Installation über den Home-Bildschirm.
+- Offene Gruppenlinks erlauben mehreren Identitäten die Wahl eines freien Platzes. Format 2 verwendet einen gebundenen ML-DSA-65-Nachweis. Der Seed bleibt geheim. Widerruf ist auch bei voller Gruppe möglich. Bisherige Einmal-Links behalten ihre Bedeutung.
+- AES-256-GCM-verschlüsseltes CBOR verkürzt persönliche und offene Beispiellinks von 805 und 745 auf 417 und 395 Zeichen. Vorhandene JSON-Links des Protokolls v2 bleiben lesbar.
+- Die Einstellungen zeigen die Signaturverfahren. Eine Ed25519-Stammidentität kann ML-DSA-65-Geräte aufnehmen.
+- Direkte Traefik-Route mit Ratenbegrenzung und Cloudflare-Prüfung. Der eigene Anubis-Container entfiel.
+- Anwendung und Dokumentation liegen gemeinsam auf `main`. GitHub Pages veröffentlicht von dort. CI und App-Container nutzen Node.js 24 LTS.
+- Abhängigkeiten nach Sicherheitsprüfung aktualisiert, darunter `ws` 8.23.4 im Relay.
+
+### Behoben
+
+- Das Einladungsfragment bleibt bei Einrichtung und Import erhalten. Fehlt der Schlüssel, erklärt eine eigene Meldung das Einfügen des Originallinks.
+- Die Linkeingabe deaktiviert Großschreibung, Autokorrektur und Rechtschreibprüfung. Sie zeigt die vollständige URL und lokale Identität.
+- Verbrauchte und widerrufene Links, fehlende Plätze und fehlender Verlauf werden vor Bestätigung erkannt. Mitglieder können die Gerätefreigabe nachholen, ohne erneut einen Platz zu beanspruchen.
+- Parallele Zulassungsanfragen teilen sich einen Nachweis. Doppelte Antworten stören die Kontrollabfrage nach dem Versand nicht mehr.
+
+Stammschlüsselwechsel, ML-KEM und Gruppenschlüsselepochen sind [geplant](design/15-cryptographic-agility.md).
+
+## 25. November 2026 – Mehrere Geräte und Ausgabenübersicht
+
+### Neu
+
+- Passwortgeschützte Sicherungen enthalten geprüfte lokale Gruppenverläufe und Zugänge. Gruppen funktionieren direkt offline. Ein privates verschlüsseltes Verzeichnis vermittelt später hinzugekommene Gruppen.
+- Geräteanmeldung und Widerruf gelten für die gesamte Identität, einschließlich später entdeckter Gruppen.
+- Summen nach Währung, Sortierung nach Datum und Gruppierung nach Zahler.
+- Eigenes Werkzeug für ältere Dateien ohne Verlauf. Es ruft verfügbare Relay-Daten ab und erstellt eine aktuelle Sicherung.
+
+### Behoben
+
+- Nach unvollständigem Abruf werden lokale Vorgänge erneut gesendet. So kann ein Mitglied ein gekürztes oder ersetztes Relay wieder befüllen.
+- Zeitlimits, Prüfung des Seitenfortschritts und Erkennung verlorener Schreibvorgänge. Unabhängige Gruppen synchronisieren auch bei Ausfall eines anderen Relays oder des Verzeichnisses.
+- Lokal gelöschte Gruppen bleiben entfernt. Der Import prüft Sicherungen vor dem atomaren Austausch und weist widersprüchliche Zugänge zurück.
+- Sensible Synchronisationsprotokolle entfernt und Cloudflare-Prüfung vor Auswertung von Besucheradressen verschärft. Der damals vorgeschaltete Anubis-Schutz entfiel im Dezember.
+- Abhängigkeiten nach der Sicherheitsprüfung aktualisiert.
+
+**Quellstand** [87175d2](https://github.com/Tobael/split-ledger/commit/87175d2), [1a741dd](https://github.com/Tobael/split-ledger/commit/1a741dd), [69bd505](https://github.com/Tobael/split-ledger/commit/69bd505), [fd60d65](https://github.com/Tobael/split-ledger/commit/fd60d65), [a9fc8aa](https://github.com/Tobael/split-ledger/commit/a9fc8aa), [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a).
+
+## 10. November 2026 – Bereitstellung
+
+Der Zugriff auf die WireGuard-Konfiguration unter Ubuntu 26.04 wurde korrigiert, sodass der Bereitstellungsauftrag wieder eine Verbindung herstellen konnte.
+
+**Quellstand** [9ff3745](https://github.com/Tobael/split-ledger/commit/9ff3745).
+
+## 19. Juli 2026 – Schutz vor Relay-Missbrauch
+
+- Grenzen für verschlüsselte Vorgänge, Gruppenspeicher und Gesamtspeicher, Bereiche, Verbindungen und Uploads je Quelle.
+- Konfigurierbarer Arbeitsnachweis für neue Bereiche, gebunden an Gruppenkennung und Berechtigung.
+- Optionale geschützte Speicherstatistik sowie gezieltes Löschen und Sperren von Bereichen.
+- Prüfprotokoll für Identität, Einladungen, Korrekturen, Zahlungen, Offline-Nutzung, Übertragung und Messenger auf echten Geräten.
+- Gemeinsame Übergabe der Relay-Konfiguration und des Verwaltungstokens. Betreiber können Kontingente und Zulassung selbst einstellen.
+
+**Quellstand** [4f4886d](https://github.com/Tobael/split-ledger/commit/4f4886d), [cc2aad2](https://github.com/Tobael/split-ledger/commit/cc2aad2), [e410047](https://github.com/Tobael/split-ledger/commit/e410047), [4ef1f4b](https://github.com/Tobael/split-ledger/commit/4ef1f4b), [2bb9c2a](https://github.com/Tobael/split-ledger/commit/2bb9c2a), [60c58a3](https://github.com/Tobael/split-ledger/commit/60c58a3), [defe041](https://github.com/Tobael/split-ledger/commit/defe041).
+
+## 16. und 17. Juli 2026 – Weboberfläche und Plattformgrenzen
+
+- shadcn/ui und Tailwind CSS für responsive Gruppen, Ausgaben, Einstellungen, Einrichtung, App und öffentliche Seiten. Verbesserte mobile Teilnehmerverwaltung und kleinere Routenpakete.
+- Getestete Adapter für Relay-Wahl, Verbindung, Sprache, Lebenszyklus, Teilen, Downloads und Geräteinformationen.
+- Passwortgeschützten Import und Export vereinheitlicht. Experimentelle QR-Codes mit vollständiger Identität entfernt und verschlüsselte Einmalbereiche für künftige Übergaben ergänzt.
+- Überholte v1-Implementierung, Komponenten und Stile entfernt. Eigene Bestätigungsdialoge eingeführt.
+- Relay-Routing, IPv4-Zustandsprüfung, Ersteinrichtung von Bereichen und native Abhängigkeiten im Container korrigiert.
+
+**Quellstand** [38b9d4d](https://github.com/Tobael/split-ledger/commit/38b9d4d), [75fc64d](https://github.com/Tobael/split-ledger/commit/75fc64d), [5134a9c](https://github.com/Tobael/split-ledger/commit/5134a9c), [8a642d0](https://github.com/Tobael/split-ledger/commit/8a642d0), [9fb5339](https://github.com/Tobael/split-ledger/commit/9fb5339), [7860448](https://github.com/Tobael/split-ledger/commit/7860448), [1c31dcb](https://github.com/Tobael/split-ledger/commit/1c31dcb), [3d4053c](https://github.com/Tobael/split-ledger/commit/3d4053c), [3d4053c...2eed7b1](https://github.com/Tobael/split-ledger/compare/3d4053c...2eed7b1), [1fc6107](https://github.com/Tobael/split-ledger/commit/1fc6107).
+
+## 15. Juli 2026 – Umstellung auf Protokoll v2
+
+- Signierter Graph mit inhaltsbasierten IDs, parallelen Änderungen, deterministischer Prüfung und Projektion sowie Testvektoren für Kodierung und Konflikte.
+- Feste Teilnehmerplätze vor dem Beitritt, persönliche und offene Einmal-Links, signierte Übernahmen und Widerruf.
+- Unveränderliche Ausgabenkorrekturen und Aufhebungen, mehrere Währungen, Ausgleichszahlungen und Teilnehmerverwaltung.
+- IndexedDB mit getrennten Gruppenzugängen und Schnittstellen für den gemeinsamen Webclient.
+- Selbst betreibbares Relay mit geschützten Bereichen, Duplikaterkennung anhand der Vorgangs-ID, Cursor-Seiten und verschlüsseltem Mengenabgleich.
+- Wiederherstellung durch andere Mitglieder und den für parallele Änderungen ungeeigneten linearen Verlauf entfernt. Passwortgeschützte Übertragung beibehalten.
+- Falschen Gerätewiderruf bei der Einrichtung behoben. CI für Protokoll, Relay, Lint, Builds und Container eingerichtet.
+
+**Quellstand** [ed0c96e](https://github.com/Tobael/split-ledger/commit/ed0c96e), [9773dfc](https://github.com/Tobael/split-ledger/commit/9773dfc).
+
+## 8. und 9. März 2026 – Identitätsverwaltung und Zahlungen vor v2
+
+- Namensänderungen übermittelt und selbst autorisierte Stammschlüsselwechsel im ursprünglichen Verlauf erprobt.
+- Ausgleichszahlungen getrennt von Ausgabensummen erfasst.
+- Einrichtung und Import verbessert.
+
+**Quellstand** [998cc01](https://github.com/Tobael/split-ledger/commit/998cc01), [9a7b114](https://github.com/Tobael/split-ledger/commit/9a7b114), [16a167f](https://github.com/Tobael/split-ledger/commit/16a167f).
+
+## 19. bis 21. Februar 2026 – Frühe Synchronisation vor v2
+
+- Verbindungsstatus ergänzt und Relay-Abgleich, Duplikate, Löschen und Verlassen von Gruppen verbessert.
+- Automatische Gerätefreigabe, Gruppenaktualisierung, Identitätsimport und Währungen im damaligen Modell überarbeitet.
+
+**Quellstand** [5bc0454](https://github.com/Tobael/split-ledger/commit/5bc0454), [5adfb1a](https://github.com/Tobael/split-ledger/commit/5adfb1a), [5adfb1a...02c1ef7](https://github.com/Tobael/split-ledger/compare/5adfb1a...02c1ef7), [02c1ef7...80652ad](https://github.com/Tobael/split-ledger/compare/02c1ef7...80652ad).
+
+## 14. bis 16. Februar 2026 – Name und Gerätewechsel vor v2
+
+- SplitLedger in Fair Money umbenannt, Gestaltung, Datenschutz und rechtliche Seiten ergänzt.
+- Erste verschlüsselte Dateisicherungen, eigene Import- und Exportkomponenten und experimentelle QR-Übertragung eingeführt. Die vollständige QR-Übertragung und die damaligen Wiederherstellungsverfahren entfielen später.
+- Gerätegruppen synchronisiert und Formulare, Laden von Gruppen, Zugriffsfehler und Kameranutzung verbessert.
+
+**Quellstand** [4a873fa](https://github.com/Tobael/split-ledger/commit/4a873fa), [d731790...88250cd](https://github.com/Tobael/split-ledger/compare/d731790...88250cd), [b6778de](https://github.com/Tobael/split-ledger/commit/b6778de), [22b7671](https://github.com/Tobael/split-ledger/commit/22b7671), [f92e5ca](https://github.com/Tobael/split-ledger/commit/f92e5ca), [77403fa](https://github.com/Tobael/split-ledger/commit/77403fa), [9e3c489](https://github.com/Tobael/split-ledger/commit/9e3c489).
+
+## 13. Februar 2026 – Projektstart
+
+- TypeScript-Kern, React-App, SQLite-Relay und Bereitstellung mit lokalen Identitäten, verschlüsseltem Gruppenabgleich, Salden und Einladungen eingerichtet.
+- Erster signierter Verlauf, Relay- und experimenteller Direkttransport sowie Grundlagen für Einheiten- und Integrationstests. Im Juli ersetzte v2 das ursprüngliche Protokoll.
+- Erste Korrekturen an Bereitstellung, Datenbankstart, Beitritt und Gruppenerstellung.
+
+**Quellstand** [580867f](https://github.com/Tobael/split-ledger/commit/580867f), [580867f...1de6622](https://github.com/Tobael/split-ledger/compare/580867f...1de6622).
+
+Der [vollständige Git-Verlauf](https://github.com/Tobael/split-ledger/commits/main/) enthält alle Änderungen, Zwischenstände und Zusammenführungen.

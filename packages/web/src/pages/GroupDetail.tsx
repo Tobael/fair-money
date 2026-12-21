@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import {
     type GroupId,
     type GroupStateV2,
-    type PublicKey,
+    hasOpenBalance,
     computeSettlements,
 } from '@splitledger/core';
 import { ArrowLeft, ArrowRight, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
@@ -141,7 +141,7 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
     const expenseSections = expenseOrder === 'payer'
         ? [...expensesByPayer.entries()].sort(([a], [b]) => payerName(a).localeCompare(payerName(b)) || a.localeCompare(b))
         : [[null, expenses]] as const;
-    const currencies = Object.keys(state.balances).sort();
+    const currencies = Object.keys(state.balances).filter(currency => Object.values(state.balances[currency] ?? {}).some(amount => amount !== 0)).sort();
     const creator = state.participants[state.creatorParticipantId];
     const isCreator = creator?.claimedRootPublicKey === identity?.rootKeyPair.publicKey;
     const myParticipant = participants.find(
@@ -201,8 +201,8 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
         setSettlementError('');
         try {
             await createSettlementV2(groupId, from, to, amount, currency);
-        } catch (error) {
-            setSettlementError(error instanceof Error ? error.message : t.groupDetail.settlementFailed);
+        } catch {
+            setSettlementError(t.groupDetail.settlementFailed);
         } finally {
             setSettling(null);
         }
@@ -248,11 +248,13 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                                 <Button variant="secondary" size="icon" title={t.groupDetail.resetParticipant} aria-label={t.groupDetail.resetParticipant} disabled={participantBusy}><RotateCcw className="size-4" /></Button>
                                             </ConfirmationAction>
                                         )}
-                                        {participant.participantId !== state.creatorParticipantId && (
+                                        {participant.participantId !== state.creatorParticipantId && (hasOpenBalance(state.balances, participant.participantId) ? (
+                                            <span className="text-xs text-[#716969]">{t.groupDetail.openBalance}</span>
+                                        ) : (
                                             <ConfirmationAction description={t.groupDetail.confirmDisableParticipant} onConfirm={() => disableParticipant(participant.participantId)} destructive>
                                                 <Button variant="destructive" size="icon" title={t.groupDetail.disableParticipant} aria-label={t.groupDetail.disableParticipant} disabled={participantBusy}><UserMinus className="size-4" /></Button>
                                             </ConfirmationAction>
-                                        )}
+                                        ))}
                                     </div>
                                 )}
                                 {isCreator && participant.status === 'unclaimed' && (
@@ -313,27 +315,29 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                             ))}
                             </div>
                             <div className="mt-3 space-y-2 border-t border-[#004502]/10 pt-3">
-                                {computeSettlements(new Map(
-                                    Object.entries(state.balances[currency] ?? {})
-                                        .map(([participantId, amount]) => [participantId as PublicKey, amount]),
-                                )).map((suggestion) => {
+                                {computeSettlements(new Map(Object.entries(state.balances[currency] ?? {}))).map((suggestion) => {
                                     const key = `${currency}:${suggestion.from}:${suggestion.to}`;
-                                    const canRecord = myParticipant?.participantId === suggestion.from;
+                                    const payer = state.participants[suggestion.from];
+                                    const recipient = state.participants[suggestion.to];
+                                    const blocked = payer?.status === 'disabled' || recipient?.status === 'disabled';
+                                    const canRecord = !blocked && payer?.status === 'claimed' && myParticipant?.participantId === suggestion.from;
+                                    const guidance = blocked ? t.groupDetail.disabledBalance
+                                        : payer?.status === 'unclaimed' ? t.groupDetail.invitePayer : t.groupDetail.payerMustSettle;
                                     return (
                                         <div key={key} className="rounded-lg bg-[#004502]/[0.03] p-2 text-sm">
-                                            <div className="flex flex-wrap items-center gap-1"><span>{state.participants[suggestion.from]?.displayName}</span><ArrowRight className="size-3.5" /><span>{state.participants[suggestion.to]?.displayName}</span><strong className="ml-auto">{currency} {(suggestion.amount / 100).toFixed(2)}</strong></div>
+                                            <div className="flex flex-wrap items-center gap-1"><span>{payer?.displayName}</span><ArrowRight className="size-3.5" /><span>{recipient?.displayName}</span><strong className="ml-auto">{currency} {(suggestion.amount / 100).toFixed(2)}</strong></div>
                                             {canRecord ? (
                                                 <ConfirmationAction description={t.groupDetail.confirmSettleUp} onConfirm={() => settle(currency, suggestion.from, suggestion.to, suggestion.amount)}>
                                                     <Button variant="secondary" size="sm" className="mt-2 w-full" disabled={settling !== null}>{settling === key ? t.groupDetail.settling : t.groupDetail.markAsPaid}</Button>
                                                 </ConfirmationAction>
-                                            ) : <div className="mt-1 text-xs text-gray-400">{t.groupDetail.payerMustSettle}</div>}
+                                            ) : <div className="mt-1 text-xs text-[#716969]">{guidance}</div>}
                                         </div>
                                     );
                                 })}
                             </div>
                         </div>
                     ))}
-                    {settlementError && <p className="mt-3 text-sm text-red-600">{settlementError}</p>}
+                    {settlementError && <p role="alert" className="mt-3 text-sm text-red-600">{settlementError}</p>}
                     </CardContent>
                 </Card>
             </div>

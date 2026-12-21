@@ -1,9 +1,11 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { version } from '../../package.json';
+import { type ReactNode, useState, useRef, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n, supportedLocales, localeLabels } from '../i18n';
 import {
     encryptIdentity,
+    identityImportErrorKey,
     decryptIdentity,
     readFileAsText,
 } from '../utils/identity-export';
@@ -12,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { IdentityImportMessage } from '../components/IdentityImportMessage';
 import { Alert } from '@/components/ui/alert';
 import { Download, KeyRound, Languages, Pencil, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';
@@ -29,7 +32,7 @@ export function Settings() {
         identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked, persistenceStatus, protectStorage,
         getAuthorizedDevicesV2, revokeDeviceV2,
         upgradeDeviceSigningKey,
-        exportIdentityTransferV2, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
+        exportIdentityBackup, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
     const { t, locale, setLocale, temporaryLocale } = useI18n();
     const { hash } = useLocation();
@@ -43,7 +46,7 @@ export function Settings() {
     const [isEditingName, setIsEditingName] = useState(false);
     const [editNameValue, setEditNameValue] = useState(identity?.displayName ?? '');
     const [importFile, setImportFile] = useState<File | null>(null);
-    const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+    const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: ReactNode } | null>(null);
     const [busy, setBusy] = useState(false);
     const [relayUrl, setRelayUrl] = useState(preferredRelayUrl);
     const [relayStatus, setRelayStatus] = useState<'relaySaved' | 'relayInvalid' | 'relayTemporary' | null>(null);
@@ -102,7 +105,7 @@ export function Settings() {
         setBusy(true);
         setStatus(null);
         try {
-            const transfer = await exportIdentityTransferV2();
+            const transfer = await exportIdentityBackup();
             const encrypted = await encryptIdentity(transfer, exportPassword);
             fileDownload.download('fair-money-identity.json', encrypted, 'application/json');
             setStatus({ type: 'success', msg: t.settings.exportSuccess });
@@ -132,12 +135,7 @@ export function Settings() {
             setImportFile(null);
             setImportPassword('');
         } catch (err) {
-            const msg = err instanceof Error && err.message === 'WRONG_PASSWORD'
-                ? t.settings.wrongPassword
-                : err instanceof Error && err.message === 'INVALID_FILE'
-                    ? t.settings.importError
-                    : t.settings.importError;
-            setStatus({ type: 'error', msg });
+            setStatus({ type: 'error', msg: <IdentityImportMessage reason={identityImportErrorKey(err)} /> });
         } finally {
             setBusy(false);
         }
@@ -177,6 +175,7 @@ export function Settings() {
             <div className="mb-2">
                 <h1 className="text-3xl font-bold tracking-tight text-[#004502]">{t.settings.title}</h1>
                 <p className="mt-1 text-sm text-[#716969]">{t.settings.subtitle}</p>
+                <p className="mt-1 text-xs text-[#716969]">Fair Money {version}{version.startsWith('0.') && ' Beta'}</p>
             </div>
 
             {/* Status banner */}

@@ -116,7 +116,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
 
 Blocking is local to this relay and cannot identify a person or determine whether the content was actually abusive. Clients retaining the group can continue using it locally or move to another relay, but cannot recreate that namespace on the blocking relay. Rotate the admin token immediately if it is disclosed.
 
-Retention is deliberately disabled by default while complete reconnect anti-entropy is still being connected. The target protocol republishes a member's retained encrypted operation set whenever that member comes online, allowing an empty or pruned relay to recover. Until that behavior is implemented for every group, enabling retention can strand a device that is missing history.
+Automatic pruning is disabled by default. Members republish retained encrypted operations on reconnect. If the relay has pruned required history, a member who still has that history must come online.
 
 ## Backup
 

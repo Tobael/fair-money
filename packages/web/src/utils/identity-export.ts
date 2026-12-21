@@ -8,10 +8,10 @@
 const PBKDF2_ITERATIONS = 100_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
-const EXPORT_VERSION = 2;
+const ENVELOPE_VERSION = 2;
 
 interface EncryptedEnvelope {
-    v: number;       // version
+    v: typeof ENVELOPE_VERSION;
     s: string;       // salt (base64)
     iv: string;      // iv (base64)
     ct: string;      // ciphertext (base64)
@@ -64,7 +64,7 @@ export async function encryptIdentity(identityJson: string, password: string): P
     );
 
     const envelope: EncryptedEnvelope = {
-        v: EXPORT_VERSION,
+        v: ENVELOPE_VERSION,
         s: toBase64(salt.buffer),
         iv: toBase64(iv.buffer),
         ct: toBase64(ciphertext),
@@ -83,13 +83,23 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
         throw new Error('INVALID_FILE');
     }
 
-    if (envelope.v !== EXPORT_VERSION || !envelope.s || !envelope.iv || !envelope.ct) {
+    if (envelope?.v !== ENVELOPE_VERSION || typeof envelope.s !== 'string'
+        || typeof envelope.iv !== 'string' || typeof envelope.ct !== 'string') {
         throw new Error('INVALID_FILE');
     }
 
-    const salt = new Uint8Array(fromBase64(envelope.s));
-    const iv = new Uint8Array(fromBase64(envelope.iv));
-    const ciphertext = fromBase64(envelope.ct);
+    let salt, iv, ciphertext;
+    try {
+        salt = new Uint8Array(fromBase64(envelope.s));
+        iv = new Uint8Array(fromBase64(envelope.iv));
+        ciphertext = fromBase64(envelope.ct);
+    } catch {
+        throw new Error('INVALID_FILE');
+    }
+    if (salt.byteLength !== SALT_BYTES || iv.byteLength !== IV_BYTES || ciphertext.byteLength < 16) {
+        throw new Error('INVALID_FILE');
+    }
+
     const key = await deriveKey(password, salt);
 
     try {
@@ -102,6 +112,14 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
     } catch {
         throw new Error('WRONG_PASSWORD');
     }
+}
+
+export function identityImportErrorKey(error: unknown): 'wrongPassword' | 'accessOnlyBackup' | 'importError' {
+    if (error instanceof Error) {
+        if (error.message === 'WRONG_PASSWORD') return 'wrongPassword';
+        if (error.message === 'ACCESS_ONLY_TRANSFER') return 'accessOnlyBackup';
+    }
+    return 'importError';
 }
 
 export function readFileAsText(file: File): Promise<string> {

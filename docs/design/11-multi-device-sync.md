@@ -9,7 +9,7 @@ If you started the trip on your phone, you can continue with the same identity a
 3. On the receiving device, choose the identity import option during onboarding or in **Settings**. Select the file and enter its password.
 4. Open your groups. The receiving device creates its own device key and can use the transferred history offline. Later group updates and newly joined groups synchronize when both the directory and group relays are reachable.
 
-Import replaces the receiving browser's existing identity and local groups. Keep the encrypted file and its password somewhere you can access if your device is lost. For an older access-only export, use the [specialized recovery instructions](../identity-export-recovery.md).
+Import replaces the receiving browser's existing identity and local groups. Keep the encrypted file and its password somewhere you can access if your device is lost.
 
 ## How device identity works
 
@@ -28,9 +28,7 @@ flowchart TD
 
 ## Current file transfer
 
-Password-encrypted file transfer copies the root identity, per-group relay capabilities and encryption secrets, and each group's complete locally retained signed operation history. Transfer format version 3 carries protocol-v2 operations. Access-only exports are superseded; generate a fresh export from the source device.
-
-If the source session is gone, the [standalone recovery tool](../identity-export-recovery.md) can turn an older access-only export and available relay history into a new version 3 file. The app continues to import only version 3.
+Password-encrypted file transfer copies the root identity, per-group relay capabilities and encryption secrets, and each group's complete locally retained signed operation history. The app imports this complete snapshot directly. If you have only an old file without history, follow the [recovery guide](../identity-export-recovery.md).
 
 Import validates the root key pair, device ownership, all operation signatures and authorization, group IDs, participant ownership, directory records, and access schemas before replacing local data. Identity, device, group histories, access, and directory records are replaced in one IndexedDB transaction. The receiving session creates a fresh device key and signs its authorization locally with the transferred root. Groups are visible and editable without a relay; the source session remains usable. Reconnect synchronization exchanges both sessions' encrypted operation sets, including device authorization and revocation.
 

@@ -20,6 +20,7 @@ import {
     type IssuedEncryptedInviteV2,
 } from './commands.js';
 import { parseInviteV2 } from './invite.js';
+import { hasOpenBalance } from '../balance.js';
 import { deriveGroupStateV2, type GroupStateV2 } from './projector.js';
 import { signedOperationV2Schema, type ExpenseDataV2, type SignedOperationV2 } from './schemas.js';
 import type { OperationStorageV2 } from './storage.js';
@@ -105,9 +106,12 @@ export class GroupServiceV2 {
         participantId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => disableParticipantSlotCommandV2(
-            { history, actor }, participantId, reason,
-        ));
+        return this.commit(groupId, (history) => {
+            if (hasOpenBalance(deriveGroupStateV2(history).balances, participantId)) {
+                throw new Error('Participant has an open balance');
+            }
+            return disableParticipantSlotCommandV2({ history, actor }, participantId, reason);
+        });
     }
 
     async resetParticipantSlot(
@@ -193,9 +197,13 @@ export class GroupServiceV2 {
         currency: string,
         settlementId?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => createSettlementCommandV2(
-            { history, actor }, from, to, amountMinorUnits, currency, settlementId,
-        ));
+        return this.commit(groupId, (history) => {
+            const balances = deriveGroupStateV2(history).balances[currency];
+            if (amountMinorUnits > -(balances?.[from] ?? 0) || amountMinorUnits > (balances?.[to] ?? 0)) {
+                throw new Error('Payment exceeds the open balance');
+            }
+            return createSettlementCommandV2({ history, actor }, from, to, amountMinorUnits, currency, settlementId);
+        });
     }
 
     async revokeDevice(

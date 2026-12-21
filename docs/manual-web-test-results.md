@@ -6,8 +6,8 @@ Complete this record against the deployed HTTPS application in browser and insta
 
 | Field | Value |
 |---|---|
-| Web commit | Pending deployment |
-| Relay commit | Pending deployment |
+| Web commit | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) |
+| Relay commit | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) |
 | Web URL | `https://money.betz.coffee` |
 | Relay URL | `https://relay.betz.coffee` |
 | Test date | Pending |

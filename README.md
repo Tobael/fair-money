@@ -1,5 +1,7 @@
 # Fair Money
 
+**0.9.0 Beta** · [Changelog](docs/changelog.md) · [Road to 1.0](docs/design/08-roadmap.md)
+
 **Private, offline-first expense splitting with a signed operation history.**
 
 Fair Money is a privacy-first application for managing shared expenses. It uses end-to-end encryption and signed, tamper-evident operations so relay servers cannot read group contents or forge valid changes.
@@ -14,9 +16,9 @@ Fair Money is a privacy-first application for managing shared expenses. It uses 
 
 ## Documentation
 
-Visit the [Fair Money documentation site](https://tobael.github.io/split-ledger/) for user guides, self-hosting instructions, architecture, protocol and security documentation, the development roadmap, and changelog.
+Visit the [Fair Money documentation site](https://tobael.github.io/split-ledger/) or the [German guide](https://tobael.github.io/split-ledger/de/) for user guides, self-hosting instructions, architecture, protocol and security documentation, the development roadmap, and changelog.
 
-The Markdown sources live in [docs](docs/index.md) on main alongside the application. Read the [changelog](docs/changelog.md) for development milestones. The project is pre-release and awaits external cryptographic and protocol review.
+The [English source](docs/index.md) and [German translation](website/i18n/de/docusaurus-plugin-content-docs/current/index.md) live on main alongside the application. Read the changelog in [English](docs/changelog.md) or [German](website/i18n/de/docusaurus-plugin-content-docs/current/changelog.md) for development milestones. The project is pre-release and awaits external cryptographic and protocol review.
 
 ## Quick Start (Development)
 

@@ -8,6 +8,8 @@ This document tracks the intended architecture, completed migration slices and r
 
 The application has never been deployed to production. Backward compatibility with v1 code, development storage, APIs, or signed history is explicitly not required. Delete superseded implementations and tests as soon as their v2 replacement is connected; do not add or retain migration shims.
 
+Since 0.9.0 the local group service checks outstanding amounts by currency before signing payments or disabling a participant. These checks use locally available history. Existing operation validation stays unchanged and disconnected devices can still record concurrent payments.
+
 ## 1. Product goals
 
 Fair Money is intended to be an open-source, privacy-first expense and debt tracker with:
@@ -194,9 +196,9 @@ The active protocol-v2 runtime now provides:
 
 Current validation baseline:
 
-- 95 core tests pass, including protocol vectors, legacy compatibility, compact invites, mixed signing suites, overlapping relay admission challenges, reusable capability authentication and concurrent claims.
+- 98 core tests pass, including protocol vectors, legacy compatibility, compact invites, mixed signing suites, overlapping relay admission challenges, reusable capability authentication and concurrent claims.
 - 31 relay tests pass, including targeted, historical generic and concurrent reusable claims, encrypted identity discovery, admission, pagination, edit and revocation integration.
-- 72 web tests cover reusable invitation preview and completion, offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery, device-wide revocation, storage persistence decisions, static offline caching, and invitation preflight and retry.
+- 111 web tests cover recovery from older backups, envelope validation, reusable invitation preview and completion, offline transfer, atomic identity storage, device signing-key upgrade, automatic group discovery, pruning recovery, device-wide revocation, storage persistence decisions, static offline caching, and invitation preflight and retry.
 - The previous Node.js 24 web and relay containers built and passed a local health check. An isolated Chromium smoke test created a new identity from a compact invitation, preserved its fragment through onboarding, claimed a group created with an Ed25519 root, and converged through the relay. The PWA production build was also tested in a separate Chromium profile: an identity and group survived a full offline browser restart, lazy settings and invitation routes loaded, and the cache contained only static files. The physical-device checklist remains pending.
 - Full workspace lint passes.
 - Full production build passes.
@@ -336,8 +338,8 @@ Exit criterion: two independent implementations could produce identical hashes a
 - [x] Connect deterministic per-currency settlement suggestions and payer-signed settlement operations to the active v2 group UI.
 - [x] Connect creator-authorized participant rename, disable, and explicit lost-identity slot reassignment to the active v2 group UI.
 - [x] Connect v2 authorized-device aggregation and owner-signed device revocation to settings while retaining transfer/export support.
-- [x] Replace access-only identity exports with transfer format 3 containing the root identity, per-group access, and complete retained protocol-v2 histories; imports validate the full snapshot before atomically replacing identity, directory, and group storage and authorize a fresh device key locally, so both sessions work offline. See [multi-device behavior and limitations](11-multi-device-sync.md).
-- [x] Document a [standalone recovery tool](../identity-export-recovery.md) that retrieves and validates available relay histories for access-only exports and writes a current encrypted snapshot outside the app.
+- [x] Replace access-only identity exports with a snapshot containing the root identity, per-group access, and complete retained protocol-v2 histories; imports validate the full snapshot before atomically replacing identity, directory, and group storage and authorize a fresh device key locally, so both sessions work offline. See [multi-device behavior and limitations](11-multi-device-sync.md).
+- [x] Use a shared snapshot writer for the app and the [standalone recovery tool](../identity-export-recovery.md) that retrieves and validates available relay histories for access-only exports. Keep the password envelope and snapshot version independent.
 - [x] Implement encrypted identity-private group discovery and a monotonic device registry, so enrolled sessions automatically receive later groups without another export. Keep the directory out of the product group list and preserve explicit local deletion.
 - [x] Retain access-only groups in synchronization retries; use device signatures for normal administration and revocation, show revoked current-device status, and keep local edits/revocations successful when publication is unavailable.
 - [x] Delete the legacy invite-token and member-add fallback from the active join route; the web application now accepts only encrypted v2 invitations.
@@ -382,13 +384,16 @@ Exit criterion: web clients on separate devices can use either the project relay
 - [x] Add an installable standalone manifest, app icons and a versioned production service worker cache for offline launch, including lazy routes. Keep service worker and shell HTTP responses revalidatable.
 - [x] Request persistent storage, expose the browser's decision, and explain installation, identity import and storage isolation. Promote installation in mobile browsers during onboarding, after joining, on the dashboard and in Settings. Present the main URL for subsequent visits and invoke the browser installation dialog where available.
 - [x] Diagnose consumed, revoked and unavailable invitations before claim confirmation. Permit an existing member to reopen a group and finish device authorization; support reusable open invites and explicit revocation even after the group is full.
-- Deploy the reviewed commit to the test environment and record the [physical-device results](../manual-web-test-results.md).
+- [x] Deploy [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) to the test environment.
+- Record the [physical-device results](../manual-web-test-results.md).
 - Test installation, cold and warm starts, offline reload and updates, long-idle storage retention, and embedded messenger browsers on physical devices.
 - Add a compact, single-use, end-to-end encrypted relay pairing flow for device-transfer QR codes with only a locator and decryption key in the QR.
 
 Exit criterion: browser and installed PWA sessions preserve identities and retained groups through normal restarts and offline launches. Full invitations work without installation and when pasted into the installed app. Record persistence results on physical iOS and Android devices.
 
 ### Phase G — Open-source and release readiness
+
+- [x] Build English and German pages from one Docusaurus portal with localized navigation, search and shared protocol downloads.
 
 - Choose an OSI-approved license; do not guess this choice during implementation.
 - Replace the current “Private — All rights reserved” README statement.
@@ -430,7 +435,7 @@ Do not silently decide these:
 3. Whether the creator may reset an already claimed slot alone or needs participant/group approval.
 4. Whether only the creator can correct all expenses, or participants can correct entries according to authorship/payer rules.
 5. Whether a canonical static join domain is acceptable, and who operates it.
-7. Whether Rust/WASM protocol implementation is desired after the TypeScript v2 protocol stabilizes.
+6. Whether Rust/WASM protocol implementation is desired after the TypeScript v2 protocol stabilizes.
 
 ## 14. Instructions for the next implementation session
 

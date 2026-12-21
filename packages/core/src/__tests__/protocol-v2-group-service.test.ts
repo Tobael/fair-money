@@ -71,6 +71,13 @@ describe('GroupServiceV2', () => {
         expect(state?.expenses['018cc251-f400-7000-8000-000000000010']).toMatchObject({ status: 'effective' });
         expect(state?.expenses['018cc251-f400-7000-8000-000000000011']).toMatchObject({ status: 'void' });
         expect(state?.balances.EUR).toEqual({ [aliceId]: 700, [bobId]: -700 });
+        await expect(service.disableParticipantSlot(groupId, aliceDevice, bobId)).rejects.toThrow('open balance');
+        const pay = (amount: number) => service.createSettlement(groupId, bobDevice, bobId, aliceId, amount, 'EUR');
+        await pay(300);
+        await expect(pay(700)).rejects.toThrow('exceeds');
+        expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
+        await pay(400);
+        await service.disableParticipantSlot(groupId, aliceDevice, bobId);
         const operations = await service.getOperations(groupId);
         expect(operations.some((operation) => operation.signatureSuite === 'ml-dsa-65')).toBe(true);
         expect(operations.some((operation) => operation.signatureSuite === undefined)).toBe(true);

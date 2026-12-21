@@ -1,0 +1,34 @@
+{
+  "title": {
+    "message": "Fair Money",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "Fair Money",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.Guide": {
+    "message": "Anleitung",
+    "description": "Navbar item with label Guide"
+  },
+  "item.label.Architecture": {
+    "message": "Architektur",
+    "description": "Navbar item with label Architecture"
+  },
+  "item.label.Self-host": {
+    "message": "Selbst betreiben",
+    "description": "Navbar item with label Self-host"
+  },
+  "item.label.Changelog": {
+    "message": "Änderungen",
+    "description": "Navbar item with label Changelog"
+  },
+  "item.label.Open app": {
+    "message": "App öffnen",
+    "description": "Navbar item with label Open app"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

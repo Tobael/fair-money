@@ -2,11 +2,14 @@
 // SplitLedger Relay — REST API (Hono)
 // =============================================================================
 
+import { createRequire } from 'node:module';
 import { Hono } from 'hono';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { RelayConfig } from './config.js';
 import type { RelayDatabase } from './db.js';
 import type { RoomManager } from './ws-handler.js';
+
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
 
 function tokenMatches(provided: string | undefined, expected: string): boolean {
     if (!provided?.startsWith('Bearer ')) return false;
@@ -23,7 +26,7 @@ export function createRestApi(db: RelayDatabase, rooms: RoomManager, config: Rel
     app.get('/api/v2/health', (c) => {
         return c.json({
             status: 'ok',
-            version: '0.1.0',
+            version,
             connectedPeers: rooms.getTotalConnections(),
             groups: db.getGroupCount(),
         });

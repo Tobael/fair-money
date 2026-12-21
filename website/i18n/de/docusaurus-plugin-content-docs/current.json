@@ -1,0 +1,122 @@
+{
+  "version.label": {
+    "message": "Nächste Version",
+    "description": "The label for version current"
+  },
+  "sidebar.documentation.category.Use Fair Money": {
+    "message": "Fair Money nutzen",
+    "description": "The label for category 'Use Fair Money' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.category.How it works": {
+    "message": "Funktionsweise",
+    "description": "The label for category 'How it works' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.category.Self-host": {
+    "message": "Selbst betreiben",
+    "description": "The label for category 'Self-host' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.category.Develop and contribute": {
+    "message": "Entwicklung",
+    "description": "The label for category 'Develop and contribute' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.category.Reference": {
+    "message": "Referenz",
+    "description": "The label for category 'Reference' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.category.Testing and reviews": {
+    "message": "Tests und Reviews",
+    "description": "The label for category 'Testing and reviews' in sidebar 'documentation'"
+  },
+  "sidebar.documentation.doc.Create a group": {
+    "message": "Gruppe erstellen",
+    "description": "The label for the doc item 'Create a group' in sidebar 'documentation', linking to the doc flows/01-group-creation"
+  },
+  "sidebar.documentation.doc.Invite and join": {
+    "message": "Einladen und beitreten",
+    "description": "The label for the doc item 'Invite and join' in sidebar 'documentation', linking to the doc flows/02-invitation-join"
+  },
+  "sidebar.documentation.doc.Expenses and settlements": {
+    "message": "Ausgaben und Ausgleich",
+    "description": "The label for the doc item 'Expenses and settlements' in sidebar 'documentation', linking to the doc flows/03-adding-expense"
+  },
+  "sidebar.documentation.doc.Work offline and sync": {
+    "message": "Offline arbeiten und synchronisieren",
+    "description": "The label for the doc item 'Work offline and sync' in sidebar 'documentation', linking to the doc flows/04-synchronization"
+  },
+  "sidebar.documentation.doc.Use multiple devices": {
+    "message": "Mehrere Geräte nutzen",
+    "description": "The label for the doc item 'Use multiple devices' in sidebar 'documentation', linking to the doc design/11-multi-device-sync"
+  },
+  "sidebar.documentation.doc.System architecture": {
+    "message": "Systemarchitektur",
+    "description": "The label for the doc item 'System architecture' in sidebar 'documentation', linking to the doc design/01-architecture"
+  },
+  "sidebar.documentation.doc.Participants and operations": {
+    "message": "Teilnehmer und Vorgänge",
+    "description": "The label for the doc item 'Participants and operations' in sidebar 'documentation', linking to the doc design/02-data-models"
+  },
+  "sidebar.documentation.doc.Keys and encryption": {
+    "message": "Schlüssel und Verschlüsselung",
+    "description": "The label for the doc item 'Keys and encryption' in sidebar 'documentation', linking to the doc design/03-crypto-flows"
+  },
+  "sidebar.documentation.doc.Validate and project history": {
+    "message": "Verlauf prüfen und auswerten",
+    "description": "The label for the doc item 'Validate and project history' in sidebar 'documentation', linking to the doc design/04-ledger-validation"
+  },
+  "sidebar.documentation.doc.Synchronization protocol": {
+    "message": "Synchronisationsprotokoll",
+    "description": "The label for the doc item 'Synchronization protocol' in sidebar 'documentation', linking to the doc design/05-sync-protocol"
+  },
+  "sidebar.documentation.doc.The relay": {
+    "message": "Das Relay",
+    "description": "The label for the doc item 'The relay' in sidebar 'documentation', linking to the doc design/06-relay-server"
+  },
+  "sidebar.documentation.doc.Threat model": {
+    "message": "Bedrohungsmodell",
+    "description": "The label for the doc item 'Threat model' in sidebar 'documentation', linking to the doc design/07-threat-model"
+  },
+  "sidebar.documentation.doc.Cryptographic migration": {
+    "message": "Kryptografische Migration",
+    "description": "The label for the doc item 'Cryptographic migration' in sidebar 'documentation', linking to the doc design/15-cryptographic-agility"
+  },
+  "sidebar.documentation.doc.Run a relay": {
+    "message": "Relay betreiben",
+    "description": "The label for the doc item 'Run a relay' in sidebar 'documentation', linking to the doc relay-self-hosting"
+  },
+  "sidebar.documentation.doc.Secure ingress": {
+    "message": "Zugriff absichern",
+    "description": "The label for the doc item 'Secure ingress' in sidebar 'documentation', linking to the doc traefik-security"
+  },
+  "sidebar.documentation.doc.Capacity and retention": {
+    "message": "Kapazität und Aufbewahrung",
+    "description": "The label for the doc item 'Capacity and retention' in sidebar 'documentation', linking to the doc design/12-scalability"
+  },
+  "sidebar.documentation.doc.Local development": {
+    "message": "Lokale Entwicklung",
+    "description": "The label for the doc item 'Local development' in sidebar 'documentation', linking to the doc development"
+  },
+  "sidebar.documentation.doc.Roadmap": {
+    "message": "Ausblick",
+    "description": "The label for the doc item 'Roadmap' in sidebar 'documentation', linking to the doc design/08-roadmap"
+  },
+  "sidebar.documentation.doc.Implementation plan": {
+    "message": "Umsetzungsplan",
+    "description": "The label for the doc item 'Implementation plan' in sidebar 'documentation', linking to the doc design/14-product-rearchitecture-plan"
+  },
+  "sidebar.documentation.doc.Protocol v2 specification": {
+    "message": "Spezifikation für Protokoll v2",
+    "description": "The label for the doc item 'Protocol v2 specification' in sidebar 'documentation', linking to the doc protocol/v2/README"
+  },
+  "sidebar.documentation.doc.Identity UX design": {
+    "message": "Identitätsverwaltung",
+    "description": "The label for the doc item 'Identity UX design' in sidebar 'documentation', linking to the doc design/10-key-management-ux"
+  },
+  "sidebar.documentation.doc.Recover an older identity export": {
+    "message": "Ältere Sicherung wiederherstellen",
+    "description": "The label for the doc item 'Recover an older identity export' in sidebar 'documentation', linking to the doc identity-export-recovery"
+  },
+  "sidebar.documentation.doc.Library decisions": {
+    "message": "Bibliotheken",
+    "description": "The label for the doc item 'Library decisions' in sidebar 'documentation', linking to the doc design/09-libraries"
+  }
+}

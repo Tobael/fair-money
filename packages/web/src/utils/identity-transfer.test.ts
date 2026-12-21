@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@splitledger/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
-import { decryptIdentity, encryptIdentity } from './identity-export';
+import { decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';
 
 const stores: IndexedDbOperationStorageV2[] = [];
 const names: string[] = [];
@@ -38,6 +38,27 @@ async function phone() {
 }
 
 describe('identity snapshot transfer across sessions', () => {
+    it('distinguishes malformed envelopes from failed decryption', async () => {
+        const file = await encryptIdentity('{}', 'test-password');
+        const envelope = JSON.parse(file);
+        for (const invalid of [null, { ...envelope, v: 3 }, { ...envelope, iv: '!' }, { ...envelope, s: 'AA==' }]) {
+            await expect(decryptIdentity(JSON.stringify(invalid), 'test-password')).rejects.toThrow('INVALID_FILE');
+        }
+        await expect(decryptIdentity(file, 'other-password')).rejects.toThrow('WRONG_PASSWORD');
+    });
+
+    it('directs access-only backups to recovery before replacing any local data', async () => {
+        const { storage, identity, groupIds } = await phone();
+        const old = JSON.stringify({
+            format: 'fair-money-identity-transfer', version: 2,
+            identity: { displayName: identity.displayName, rootKeyPair: identity.rootKeyPair },
+            groupAccess: [await storage.getGroupAccess(groupIds[0])],
+        });
+        await expect(importIdentitySnapshot(old, 'Browser', storage).catch(identityImportErrorKey))
+            .resolves.toBe('accessOnlyBackup');
+        expect(await storage.getGroupIds()).toEqual([...groupIds].sort());
+    });
+
     it('encrypts histories larger than the JavaScript argument limit', async () => {
         const history = JSON.stringify({ history: 'x'.repeat(1_000_000) });
         expect(await decryptIdentity(await encryptIdentity(history, 'test-password'), 'test-password')).toBe(history);
@@ -48,7 +69,10 @@ describe('identity snapshot transfer across sessions', () => {
         const target = session();
         const snapshot = await exportIdentitySnapshot(source.identity, source.storage);
         const encrypted = await encryptIdentity(snapshot, 'test-password');
-        const browser = await importIdentitySnapshot(await decryptIdentity(encrypted, 'test-password'), 'Browser', target.storage);
+        expect(JSON.parse(encrypted).v).toBe(2);
+        const decrypted = await decryptIdentity(encrypted, 'test-password');
+        expect(JSON.parse(decrypted).version).toBe(3);
+        const browser = await importIdentitySnapshot(decrypted, 'Browser', target.storage);
         expect((await target.storage.loadIdentity())?.device).toEqual(browser.device);
         expect(browser.rootKeyPair).toEqual(source.identity.rootKeyPair);
         expect(browser.device.deviceKeyPair.publicKey).not.toBe(source.identity.device.deviceKeyPair.publicKey);
@@ -89,6 +113,7 @@ describe('identity snapshot transfer across sessions', () => {
         const previousIdentity = await target.storage.loadIdentity();
         const before = await target.storage.getOperations(target.groupIds[0]);
         const mutations = [
+            (data: typeof snapshot) => { data.version = 2; },
             (data: typeof snapshot) => { data.identity.rootKeyPair.publicKey = target.identity.rootKeyPair.publicKey; },
             (data: typeof snapshot) => { data.groups[1].operations[0].signature = '00'.repeat(64); },
             (data: typeof snapshot) => { data.groups[1].operations.pop(); data.groups[1].operations.shift(); },

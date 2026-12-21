@@ -117,8 +117,8 @@ An optional `displayExpiresAt` is advisory metadata. Authorization uses the sign
 | `ParticipantSlotClaimed` | Claimant root key plus a valid single-use secret or reusable signature proof |
 | `ParticipantSlotReset` | Creator-authorized key; target is claimed and not creator |
 | `ExpenseCreated` | Authorized device of an active claimed participant |
-| `ExpenseCorrected` | Any active claimed participant device, provisionally |
-| `ExpenseVoided` | Any active claimed participant device, provisionally |
+| `ExpenseCorrected` | Active claimed participant device allowed by the group's signed edit policy |
+| `ExpenseVoided` | Active claimed participant device allowed by the group's signed edit policy |
 | `SettlementCreated` | Authorized device of the paying participant |
 | `DeviceAuthorized` | Owning root key |
 | `DeviceRevoked` | Owning root key or another already authorized owner device |

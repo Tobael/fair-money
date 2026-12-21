@@ -1,5 +1,5 @@
 import {
-    authorizeDeviceCommandV2, createDeviceIdentity, deriveGroupStateV2, parseIdentityTransfer,
+    authorizeDeviceCommandV2, createDeviceIdentity, createIdentityTransfer, deriveGroupStateV2, parseIdentityTransfer,
     signIdentityDirectoryRecord, parseIdentityDirectoryRecord, projectIdentityDirectory,
     type GroupAccessV2, type DeviceIdentity, type SigningKeyPair, type IdentityTransfer,
 } from '@splitledger/core';
@@ -30,8 +30,7 @@ export async function exportIdentitySnapshot(identity: TransferIdentity, storage
         if (!access) throw new Error('Group access is unavailable');
         groups.push({ access, operations });
     }
-    return JSON.stringify(parseIdentityTransfer({
-        format: 'fair-money-identity-transfer', version: 3,
+    return JSON.stringify(createIdentityTransfer({
         identity: { displayName: identity.displayName, rootKeyPair: identity.rootKeyPair, directoryAccess: identity.directoryAccess },
         directoryRecords, groups,
     }));

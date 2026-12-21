@@ -87,7 +87,7 @@ interface AppContextValue {
 
     deleteGroup: (groupId: GroupId) => Promise<void>;
     importIdentityFromJson: (jsonPayload: string) => Promise<void>;
-    exportIdentityTransferV2: () => Promise<string>;
+    exportIdentityBackup: () => Promise<string>;
     createGroup: (name: string, currency: string) => Promise<GroupId>;
     lastUpdate: number;
     persistenceWarning: string | null;
@@ -367,7 +367,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCurrentDeviceRevoked(false);
     }, [identity, identitySyncService, operationStorageV2]);
 
-    const exportIdentityTransferV2 = useCallback(async () => {
+    const exportIdentityBackup = useCallback(async () => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
         return exportIdentitySnapshot(identity, operationStorageV2);
@@ -639,7 +639,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         groupsWaitingForHistory,
         deleteGroup,
         importIdentityFromJson,
-        exportIdentityTransferV2,
+        exportIdentityBackup,
         createGroup,
         lastUpdate,
         persistenceWarning,

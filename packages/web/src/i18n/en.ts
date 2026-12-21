@@ -128,6 +128,9 @@ export interface Translations {
         voidExpenseReason: string;
         confirmVoidExpense: string;
         editExpense: string;
+        disabledBalance: string;
+        invitePayer: string;
+        openBalance: string;
         payerMustSettle: string;
         settling: string;
         renameParticipant: string;
@@ -228,6 +231,8 @@ export interface Translations {
         renameSuccess: string;
         importWarning: string;
         importError: string;
+        accessOnlyBackup: string;
+        recoveryGuide: string;
         wrongPassword: string;
         authorizedDevices: string;
         unknownDevice: string;
@@ -402,6 +407,9 @@ const en: Translations = {
         voidExpenseReason: 'Expense removed',
         confirmVoidExpense: 'Remove this expense? The signed history remains available for audit.',
         editExpense: 'Edit expense',
+        disabledBalance: 'Payment blocked because a participant is disabled. Check the original expenses.',
+        invitePayer: 'The group creator needs to invite the payer. They can record the payment after joining.',
+        openBalance: 'Settle all balances before disabling this participant.',
         payerMustSettle: 'The paying participant must record this payment.',
         settling: 'Recording…',
         renameParticipant: 'Rename',
@@ -420,7 +428,7 @@ const en: Translations = {
         inviteFailed: 'Could not create the invitation. Reload the group and try again.',
         participantClaimed: 'Joined',
         participantUnclaimed: 'Not joined',
-        settlementFailed: 'Unable to record settlement',
+        settlementFailed: 'Payment failed. Check current balances and device permissions.',
         renameParticipantFailed: 'Unable to rename participant',
         disableParticipantFailed: 'Unable to disable participant',
         resetParticipantFailed: 'Unable to reset participant identity',
@@ -503,6 +511,8 @@ const en: Translations = {
         renameSuccess: 'Name updated successfully!',
         importWarning: 'This will replace your current identity. Make sure you have a backup.',
         importError: 'Failed to import identity',
+        accessOnlyBackup: 'This older backup has no group history. Export again from a device that still shows your expenses.',
+        recoveryGuide: 'Recover an older identity export',
         wrongPassword: 'Wrong password',
         authorizedDevices: 'Authorized Devices',
         unknownDevice: 'Unknown Device',

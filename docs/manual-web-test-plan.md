@@ -27,7 +27,7 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 4. Open the link in a third unrelated context while the group is full. Confirm the message explains that no eligible spots are available. Add a new participant and verify the same link can claim that new place.
 5. Load the link on two devices while two spots are free. Claim different places concurrently and confirm both claims converge. Repeat by trying the same place and confirm only one identity becomes its owner and the other can choose a remaining place.
 6. Reset a claimed participant and confirm the old link cannot claim that reset place. Issue a new invite and verify reassignment preserves the participant history.
-7. Select Revoke all open invites even while the group is full. Add a new place and confirm the old open links are rejected as revoked. Open an earlier unused compact format-1 generic invite and confirm it still authorizes only one claim.
+7. Select Revoke all open invites even while the group is full. Add a new place and confirm the old open links are rejected as revoked. In a separate group, open an earlier unused compact format-1 generic invite and confirm it still authorizes only one claim.
 
 ## Expenses and corrections
 
@@ -58,11 +58,11 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 1. Export the password-encrypted identity-transfer file from device A; confirm no full identity package is offered as a QR code.
 2. Disconnect the relay and import it into a clean device B profile. Confirm all transferred groups and expenses appear immediately, and B has a distinct device public key.
 3. Add and correct expenses on both A and B offline. Reconnect the relay, wait for synchronization, and confirm both sessions converge after reload.
-4. Disconnect the relay on A and revoke B. Confirm the revocation is saved without reporting a relay failure. Reconnect both devices and wait for synchronization.
+4. Use a separate pair of test profiles for steps 4 and 5 so the original devices can continue with step 6. Disconnect the relay on A and revoke B. Confirm the revocation is saved without reporting a relay failure. Reconnect both devices and wait for synchronization.
 5. Confirm B displays its revoked status and can no longer edit expenses or administer the transferred groups. Confirm A remains usable and historical operations attributed to B remain visible.
 6. Create a new group on A after exporting and another group on B. Without another export, synchronize both sessions and confirm both groups appear and are editable on each device. Repeat with a group joined through an invitation.
 7. Delete a group locally on B, reload and synchronize. Confirm it stays removed on B while A retains it. Temporarily remove a group root from a test relay and verify the waiting-for-history message; bring a complete member online and verify recovery without another export.
-8. Import a malformed snapshot and confirm the existing identity, devices, directory, and group data are preserved. Use a fresh format-3 export; obsolete access-only files are unsupported.
+8. Import a malformed snapshot and confirm the existing identity, devices, directory, and group data are preserved. Use a fresh backup with group history. The app rejects older access-only files.
 9. Create a fresh identity and confirm its root and device use ML-DSA-65. Import an earlier Ed25519 identity export and confirm its root and groups remain available and the new device uses ML-DSA-65.
 10. With a retained Ed25519 device and locally available group history, disconnect networking and use the device signing upgrade in Settings. Confirm the new device can edit locally, the old key is revoked, prior expenses remain visible after reload, and the revocation and new operations propagate after reconnecting.
 

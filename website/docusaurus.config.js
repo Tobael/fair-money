@@ -10,12 +10,13 @@ const config = {
   projectName: 'split-ledger',
   favicon: 'img/logo.svg',
   onBrokenLinks: 'throw',
+  onBrokenAnchors: 'throw',
   markdown: {
     format: 'detect',
     mermaid: true,
     hooks: { onBrokenMarkdownLinks: 'throw' },
   },
-  i18n: { defaultLocale: 'en', locales: ['en'] },
+  i18n: { defaultLocale: 'en', locales: ['en', 'de'] },
   presets: [
     ['classic', {
       docs: {
@@ -23,7 +24,10 @@ const config = {
         routeBasePath: '/',
         numberPrefixParser: false,
         sidebarPath: './sidebars.js',
-        editUrl: ({ docPath }) => `https://github.com/Tobael/split-ledger/edit/main/docs/${docPath}`,
+        editUrl: ({ locale, docPath }) => {
+          const source = locale === 'en' ? 'docs' : `website/i18n/${locale}/docusaurus-plugin-content-docs/current`;
+          return `https://github.com/Tobael/split-ledger/edit/main/${source}/${docPath}`;
+        },
       },
       blog: false,
       pages: false,
@@ -35,6 +39,7 @@ const config = {
     ['@easyops-cn/docusaurus-search-local', {
       hashed: true,
       indexBlog: false,
+      language: ['en', 'de'],
       docsDir: '../docs',
       docsRouteBasePath: '/',
       highlightSearchTermsOnTargetPage: true,
@@ -50,6 +55,7 @@ const config = {
         { to: '/design/00-overview', label: 'Architecture', position: 'left' },
         { to: '/relay-self-hosting', label: 'Self-host', position: 'left' },
         { to: '/changelog', label: 'Changelog', position: 'left' },
+        { type: 'localeDropdown', position: 'right' },
         { href: 'https://money.betz.coffee', label: 'Open app', position: 'right' },
         { href: 'https://github.com/Tobael/split-ledger', label: 'GitHub', position: 'right' },
       ],

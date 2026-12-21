@@ -21,7 +21,7 @@ export {
 } from "./crypto.js";
 
 export { createDeviceIdentity, createRootIdentity, identityKeyPairSchema, rootIdentitySchema, deviceIdentitySchema } from './identity.js';
-export { computeSettlements, type Settlement } from "./balance.js";
+export { computeSettlements, hasOpenBalance, type Settlement } from "./balance.js";
 export {
     deriveGroupKey,
     encryptForRelay,

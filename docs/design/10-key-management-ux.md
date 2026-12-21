@@ -20,7 +20,7 @@ The web client persists identities in IndexedDB and requests persistent storage.
 
 The current join screen shows the targeted participant name or lets the recipient select an unclaimed slot. It requires explicit confirmation and reports a missing fragment key or unavailable group history. Showing relay operator details and advisory expiry is target work.
 
-Onboarding recommends installing before creating an identity and allows copying the complete invitation directly. The join screen identifies the current local identity and allows the user to copy the complete link or import an existing encrypted identity. The post-join confirmation and dashboard display the deployment’s main URL, explain that the invitation is needed for the initial claim, and promote opening the installed app thereafter. The installation UI requests the browser’s native installation dialog when available and provides manual instructions otherwise. Already-consumed links instruct the recipient to return to their original identity or request a fresh invitation.
+On mobile devices, onboarding recommends installing before creating an identity and allows copying the complete invitation directly. The join screen identifies the current local identity and allows the user to copy the complete link or import an existing encrypted identity. The post-join confirmation and dashboard display the deployment’s main URL, explain that the invitation is needed for the initial claim, and promote opening the installed app thereafter. The installation UI requests the browser’s native installation dialog when available and provides manual instructions otherwise. Already-consumed links instruct the recipient to return to their original identity or request a fresh invitation.
 
 ## Devices
 

@@ -5,11 +5,30 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-Fair Money has no version tags in its Git history. This changelog groups the pre-release development commits into dated milestones, using commit diffs and source history where the commit messages were ambiguous. Dates identify development changes rather than formal releases.
+Fair Money is in beta. Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Historical package versions remain unchanged. See the [road to 1.0](design/08-roadmap.md) for upcoming work.
+
+| Tag | Date | Commit | Milestone |
+| --- | --- | --- | --- |
+| [v0.1.0](https://github.com/Tobael/split-ledger/tree/v0.1.0) | 2026-02-13 | [1de6622](https://github.com/Tobael/split-ledger/commit/1de6622) | Initial expense tracking |
+| [v0.2.0](https://github.com/Tobael/split-ledger/tree/v0.2.0) | 2026-02-21 | [80652ad](https://github.com/Tobael/split-ledger/commit/80652ad) | Identity transfer and synchronization |
+| [v0.3.0](https://github.com/Tobael/split-ledger/tree/v0.3.0) | 2026-03-09 | [16a167f](https://github.com/Tobael/split-ledger/commit/16a167f) | Settlement tracking |
+| [v0.4.0](https://github.com/Tobael/split-ledger/tree/v0.4.0) | 2026-07-17 | [1fc6107](https://github.com/Tobael/split-ledger/commit/1fc6107) | Protocol v2 and responsive web app |
+| [v0.5.0](https://github.com/Tobael/split-ledger/tree/v0.5.0) | 2026-07-19 | [defe041](https://github.com/Tobael/split-ledger/commit/defe041) | Relay quotas and admission controls |
+| [v0.6.0](https://github.com/Tobael/split-ledger/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a) | Multiple devices and history recovery |
+| [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installable PWA and reusable invitations |
+| [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobile onboarding and messenger links |
+
+## v0.9.0 Beta — 2026-12-21
+
+- Settings and relay health report their package versions. The [product version](https://github.com/Tobael/split-ledger/tree/v0.9.0) is independent of protocol and backup formats.
+- The app compares two settlement plans and prefers fewer payments. It checks outstanding amounts per currency before recording payments, keeps participants with open balances active and explains blocked payments.
+- Added German documentation, language switching and search alongside the English guide.
+- The app and recovery tool now create backups through the same validated snapshot writer. The tool recognizes a current backup and directs you to import it in the app. When importing an older access-only backup, the app links to recovery instructions. Existing backups and invitations keep their formats.
+- The [recovery guide](identity-export-recovery.md) explains when an older file needs relay history and how to identify a current backup. Fixed the invite sequence diagram, updated the relay retention guidance and separated device revocation from subsequent sync checks in the [manual test plan](manual-web-test-plan.md).
 
 ## December 21, 2026 — Mobile installation guidance and invitation handling
 
-Unreleased changes since the [December 19 candidate](https://github.com/Tobael/split-ledger/commit/d3cba15).
+Deployed for pre-release testing in [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51).
 
 - Fair Money shows platform-specific installation instructions on iOS, iPadOS and Android. Desktop installation uses the browser’s controls.
 - Invitation screens keep the complete link available for manual copying when clipboard or storage access fails. Switching invitations discards late previews from earlier links.
@@ -19,7 +38,7 @@ Unreleased changes since the [December 19 candidate](https://github.com/Tobael/s
 
 ## December 19, 2026 — Invitation reliability, installable web app and cryptographic agility
 
-This milestone is a candidate for stability testing. Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
+The [December 19 candidate](https://github.com/Tobael/split-ledger/commit/d3cba15) builds on the [stability build](https://github.com/Tobael/split-ledger/commit/4e3eb91), [documentation portal](https://github.com/Tobael/split-ledger/commit/bdd66be) and [guided reading path](https://github.com/Tobael/split-ledger/commit/86946a6). Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
 
 ### Added
 

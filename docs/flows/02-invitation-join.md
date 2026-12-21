@@ -50,16 +50,16 @@ The creator can use **Replace invite** to revoke active targeted invitations for
 sequenceDiagram
     actor Creator
     participant CreatorApp
-    participant Link as HTTPS join link
+    participant InviteURL as HTTPS join link
     participant Recipient
     participant Client as Browser or PWA
     participant Relay
     Creator->>CreatorApp: Create targeted or generic invite
     CreatorApp->>CreatorApp: Create scoped claim capability
     CreatorApp->>Relay: Publish encrypted issue operation
-    CreatorApp-->>Link: Share encrypted invite
-    Recipient->>Link: Open from messenger
-    Link->>Client: Open web join page
+    CreatorApp-->>InviteURL: Share encrypted invite
+    Recipient->>InviteURL: Open from messenger
+    InviteURL->>Client: Open web join page
     Client->>Relay: Fetch encrypted group history
     Client->>Client: Decrypt and validate signed capability
     opt Open group invite

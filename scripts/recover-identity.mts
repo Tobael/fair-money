@@ -5,6 +5,7 @@ import { Writable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import {
+    createIdentityTransfer, isAccessOnlyTransfer,
     createGroupAccessV2, createRelayForAccess, createRecordCipher,
     deriveGroupStateV2, groupAccessV2Schema, parseIdentityTransfer, rootIdentitySchema,
     signedOperationV2Schema, signIdentityDirectoryRecord,
@@ -13,13 +14,18 @@ import {
 import { decryptIdentity, encryptIdentity } from '../packages/web/src/utils/identity-export.ts';
 
 export async function recover(json: string, relay: (access: GroupAccessV2) => Transport = createRelayForAccess) {
-    const data = JSON.parse(json);
-    if (data?.format !== 'fair-money-identity-transfer' || data.version !== 2
-        || !Array.isArray(data.groupAccess) || data.groupAccess.length === 0) {
-        throw new Error('UNSUPPORTED_TRANSFER');
+    const data: unknown = JSON.parse(json);
+    if (!isAccessOnlyTransfer(data)) {
+        try {
+            parseIdentityTransfer(data);
+            return 'current' as const;
+        } catch {
+            throw new Error('UNSUPPORTED_TRANSFER');
+        }
     }
+    if (!data.groupAccess.length) throw new Error('UNSUPPORTED_TRANSFER');
     const root = rootIdentitySchema.omit({ createdAt: true }).parse(data.identity);
-    const accesses = (data.groupAccess as unknown[]).map((entry: unknown) => groupAccessV2Schema.safeParse(entry));
+    const accesses = data.groupAccess.map((entry) => groupAccessV2Schema.safeParse(entry));
     const groups: IdentityTransfer['groups'] = [];
     const names: string[] = [];
     for (const [index, parsed] of accesses.entries()) {
@@ -80,8 +86,7 @@ export async function recover(json: string, relay: (access: GroupAccessV2) => Tr
     }
     if (!groups.length) return null;
     const directoryAccess = createGroupAccessV2(crypto.randomUUID(), groups[0].access.relayUrl);
-    return parseIdentityTransfer({
-        format: 'fair-money-identity-transfer', version: 3,
+    return createIdentityTransfer({
         identity: { ...root, directoryAccess }, groups,
         directoryRecords: groups.map(({ access }, index) => signIdentityDirectoryRecord(
             root.rootKeyPair as SigningKeyPair, directoryAccess.groupId,
@@ -120,6 +125,10 @@ async function main() {
     const password = await readPassword();
     const json = await decryptIdentity(contents, password);
     const snapshot = await recover(json);
+    if (snapshot === 'current') {
+        console.log('This backup is already in the current format. Import it directly in Fair Money.');
+        return;
+    }
     if (!snapshot) {
         console.log('No importable history found.');
         process.exitCode = 2;
@@ -137,7 +146,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     main().catch((error) => {
         const code = error instanceof Error ? error.message : '';
         if (code === 'WRONG_PASSWORD') console.error('Decryption failed. Check the export password.');
-        else if (code === 'UNSUPPORTED_TRANSFER') console.error('Expected an access-only transfer version 2 with group credentials.');
+        else if (code === 'UNSUPPORTED_TRANSFER') console.error('Expected an older Fair Money backup with group access but no history.');
         else console.error('Recovery could not be completed.');
         process.exitCode = 1;
     });

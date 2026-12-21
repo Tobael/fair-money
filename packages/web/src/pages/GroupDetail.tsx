@@ -1,22 +1,21 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
+import { useApp, type InviteLink } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import {
     type GroupId,
     type GroupStateV2,
     type PublicKey,
     computeSettlements,
-    parseInviteV2,
 } from '@splitledger/core';
-import { ArrowLeft, ArrowRight, Check, Clock3, Copy, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { BrowserTextSharing } from '../platform/BrowserTextSharing';
+import { InviteCopy } from '../components/InviteCopy';
 import { ConfirmationAction } from '../components/ConfirmationAction';
 import { Alert } from '@/components/ui/alert';
-import { InstallInstructions } from '../components/InstallInstructions';
+import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl } from '../platform/BrowserPwa';
 
 export function GroupDetail() {
@@ -26,20 +25,16 @@ export function GroupDetail() {
     const { getGroupStateV2, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
     const { t } = useI18n();
     const groupId = id as GroupId;
-    const [state, setState] = useState<GroupStateV2 | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    const refresh = useCallback(async () => {
-        try {
-            setState(await getGroupStateV2(groupId));
-        } finally {
-            setLoading(false);
-        }
-    }, [getGroupStateV2, groupId]);
+    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV2 | null | 'error' }>();
 
     useEffect(() => {
-        void refresh();
-    }, [refresh, lastUpdate]);
+        let active = true;
+        void getGroupStateV2(groupId).then(
+            (state) => { if (active) setLoaded({ groupId, state }); },
+            () => { if (active) setLoaded({ groupId, state: 'error' }); },
+        );
+        return () => { active = false; };
+    }, [getGroupStateV2, groupId, lastUpdate]);
 
     const handleDeleteGroup = async () => {
         try {
@@ -50,11 +45,16 @@ export function GroupDetail() {
         }
     };
 
-    if (loading) {
+    if (!loaded || loaded.groupId !== groupId) {
         return <div className="p-8 text-[#716969]">{t.common.loading}</div>;
     }
 
-    if (!state) {
+    const { state } = loaded;
+    if (state === 'error' && !groupsWaitingForHistory.has(groupId)) {
+        return <Alert role="alert">{t.groupDetail.loadFailed}</Alert>;
+    }
+
+    if (!state || state === 'error') {
         const waitingForHistory = groupsWaitingForHistory.has(groupId);
         return (
             <Card className="mx-auto max-w-lg animate-fade-in text-center" role="status">
@@ -82,7 +82,7 @@ export function GroupDetail() {
                         <p className="text-sm text-[#716969]">{t.dashboard.returnHint} <Link to="/" className="break-all font-medium text-[#004502] underline underline-offset-2">{applicationHomeUrl()}</Link>. {t.dashboard.inviteHint}</p>
                     </div>
                 </div>
-                <InstallInstructions />
+                <BrowserGuidance />
                 <Button variant="secondary" size="sm" onClick={() => navigate(location.pathname, { replace: true, state: null })}>{t.joinGroup.understood}</Button>
             </Card>
         )}
@@ -97,24 +97,24 @@ export function GroupDetail() {
 function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDelete: () => Promise<void> }) {
     const { t } = useI18n();
     const {
-        identity, createParticipantSlotV2, createOrReplaceInviteV2, createGenericInviteV2, revokeOpenInvitesV2,
+        identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
         voidExpenseV2, createSettlementV2, renameParticipantV2, disableParticipantV2, resetParticipantV2,
     } = useApp();
+    const groupId = state.groupId as GroupId;
     const [participantName, setParticipantName] = useState('');
-    const [inviteLinks, setInviteLinks] = useState<Record<string, { url: string; capabilityId: string }>>({});
-    const [copiedParticipantId, setCopiedParticipantId] = useState<string | null>(null);
-    const [busyParticipantId, setBusyParticipantId] = useState<string | null>(null);
-    const [genericInviteLinks, setGenericInviteLinks] = useState<{ url: string; capabilityId: string }[]>([]);
+    const [inviteLinks, setInviteLinks] = useState<Record<string, InviteLink>>({});
+    const [participantBusy, setParticipantBusy] = useState(false);
+    const [genericInviteLinks, setGenericInviteLinks] = useState<InviteLink[]>([]);
     const [settling, setSettling] = useState<string | null>(null);
     const [settlementError, setSettlementError] = useState('');
     const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
     const [editedParticipantName, setEditedParticipantName] = useState('');
     const [participantError, setParticipantError] = useState('');
     const [expenseOrder, setExpenseOrder] = useState('newest');
-    const textSharing = useMemo(() => new BrowserTextSharing(), []);
     const participants = Object.values(state.participants).filter(({ status }) => status !== 'disabled');
     const activeCapabilities = Object.values(state.capabilities).filter(({ status }) => status === 'active');
     const linkIsActive = (capabilityId: string) => !state.capabilities[capabilityId] || state.capabilities[capabilityId].status === 'active';
+    const invitedParticipants = new Set(activeCapabilities.map(({ participantId }) => participantId));
     const activeGenericLinks = genericInviteLinks.filter(({ capabilityId }) => linkIsActive(capabilityId));
     const hasUnclaimedSlots = participants.some(({ status }) => status === 'unclaimed');
     const hasActiveOpenInvites = activeCapabilities.some(({ scope }) => scope !== 'targeted') || activeGenericLinks.length > 0;
@@ -148,76 +148,59 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
         ({ claimedRootPublicKey }) => claimedRootPublicKey === identity?.rootKeyPair.publicKey,
     );
 
-    const addParticipant = async () => {
+    const runParticipantAction = async (failureMessage: string, action: () => Promise<void>) => {
+        if (participantBusy) return;
+        setParticipantBusy(true);
+        setParticipantError('');
+        try {
+            await action();
+        } catch {
+            setParticipantError(failureMessage);
+        } finally {
+            setParticipantBusy(false);
+        }
+    };
+
+    const addParticipant = () => runParticipantAction(t.groupDetail.addParticipantFailed, async () => {
         if (!participantName.trim()) return;
-        setBusyParticipantId('new');
-        try {
-            await createParticipantSlotV2(state.groupId as GroupId, participantName);
-            setParticipantName('');
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
+        await createParticipantSlotV2(groupId, participantName);
+        setParticipantName('');
+    });
 
-    const replaceInvite = async (participantId: string) => {
-        setBusyParticipantId(participantId);
-        setParticipantError('');
-        try {
-            const url = await createOrReplaceInviteV2(state.groupId as GroupId, participantId);
-            setInviteLinks((current) => ({ ...current, [participantId]: { url, capabilityId: parseInviteV2(url).capabilityId } }));
-            setCopiedParticipantId(null);
-        } catch {
-            setParticipantError(t.groupDetail.inviteFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
+    const replaceInvite = (participantId: string) => runParticipantAction(t.groupDetail.inviteFailed, async () => {
+        const link = await issueInviteV2(groupId, { scope: 'targeted', participantId });
+        setInviteLinks((current) => ({ ...current, [participantId]: link }));
+    });
 
-    const copyInvite = async (participantId: string) => {
-        await textSharing.copy(inviteLinks[participantId].url);
-        setCopiedParticipantId(participantId);
-    };
+    const createGenericInvite = () => runParticipantAction(t.groupDetail.inviteFailed, async () => {
+        const link = await issueInviteV2(groupId, { scope: 'any-unclaimed-slot-reusable' });
+        setGenericInviteLinks((current) => [...current, link]);
+    });
 
-    const createGenericInvite = async () => {
-        setBusyParticipantId('generic');
-        setParticipantError('');
-        try {
-            const url = await createGenericInviteV2(state.groupId as GroupId);
-            const link = { url, capabilityId: parseInviteV2(url).capabilityId };
-            setGenericInviteLinks((current) => [...current, link]);
-            setCopiedParticipantId(null);
-        } catch {
-            setParticipantError(t.groupDetail.inviteFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
+    const revokeOpenInvites = () => runParticipantAction(t.groupDetail.revokeOpenInvitesFailed, async () => {
+        await revokeOpenInvitesV2(groupId);
+        setGenericInviteLinks([]);
+    });
 
-    const revokeOpenInvites = async () => {
-        setBusyParticipantId('generic');
-        setParticipantError('');
-        try {
-            await revokeOpenInvitesV2(state.groupId as GroupId);
-            setGenericInviteLinks([]);
-            setCopiedParticipantId(null);
-        } catch {
-            setParticipantError(t.groupDetail.revokeOpenInvitesFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
+    const saveParticipantName = (participantId: string) => runParticipantAction(t.groupDetail.renameParticipantFailed, async () => {
+        await renameParticipantV2(groupId, participantId, editedParticipantName);
+        setEditingParticipantId(null);
+    });
 
-    const copyGenericInvite = async (link: { url: string; capabilityId: string }) => {
-        await textSharing.copy(link.url);
-        setCopiedParticipantId(link.capabilityId);
-    };
+    const disableParticipant = (participantId: string) => runParticipantAction(
+        t.groupDetail.disableParticipantFailed, () => disableParticipantV2(groupId, participantId),
+    );
+
+    const resetParticipant = (participantId: string) => runParticipantAction(
+        t.groupDetail.resetParticipantFailed, () => resetParticipantV2(groupId, participantId),
+    );
 
     const settle = async (currency: string, from: string, to: string, amount: number) => {
         const key = `${currency}:${from}:${to}`;
         setSettling(key);
         setSettlementError('');
         try {
-            await createSettlementV2(state.groupId as GroupId, from, to, amount, currency);
+            await createSettlementV2(groupId, from, to, amount, currency);
         } catch (error) {
             setSettlementError(error instanceof Error ? error.message : t.groupDetail.settlementFailed);
         } finally {
@@ -225,45 +208,8 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
         }
     };
 
-    const saveParticipantName = async (participantId: string) => {
-        setBusyParticipantId(participantId);
-        setParticipantError('');
-        try {
-            await renameParticipantV2(state.groupId as GroupId, participantId, editedParticipantName);
-            setEditingParticipantId(null);
-        } catch (error) {
-            setParticipantError(error instanceof Error ? error.message : t.groupDetail.renameParticipantFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
-
-    const disableParticipant = async (participantId: string) => {
-        setBusyParticipantId(participantId);
-        setParticipantError('');
-        try {
-            await disableParticipantV2(state.groupId as GroupId, participantId);
-        } catch (error) {
-            setParticipantError(error instanceof Error ? error.message : t.groupDetail.disableParticipantFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
-
-    const resetParticipant = async (participantId: string) => {
-        setBusyParticipantId(participantId);
-        setParticipantError('');
-        try {
-            await resetParticipantV2(state.groupId as GroupId, participantId);
-        } catch (error) {
-            setParticipantError(error instanceof Error ? error.message : t.groupDetail.resetParticipantFailed);
-        } finally {
-            setBusyParticipantId(null);
-        }
-    };
-
     const voidExpense = async (expenseId: string) => {
-        await voidExpenseV2(state.groupId as GroupId, expenseId, t.groupDetail.voidExpenseReason);
+        await voidExpenseV2(groupId, expenseId, t.groupDetail.voidExpenseReason);
     };
 
     return (
@@ -280,54 +226,56 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                 <Card>
                     <CardHeader><CardTitle>{t.groupDetail.membersTitle}</CardTitle></CardHeader>
                     <CardContent className="space-y-3">
-                    {participants.map((participant) => (
-                        <div key={participant.participantId} className="rounded-lg border border-[#004502]/10 p-3">
-                            {editingParticipantId === participant.participantId ? (
-                                <div className="flex gap-2">
-                                    <Input value={editedParticipantName} onChange={(event) => setEditedParticipantName(event.target.value)} />
-                                    <Button size="icon" title={t.groupDetail.saveParticipantName} aria-label={t.groupDetail.saveParticipantName} disabled={!editedParticipantName.trim() || busyParticipantId !== null} onClick={() => void saveParticipantName(participant.participantId)}><Check className="size-4" /></Button>
-                                </div>
-                            ) : <div className="flex items-center justify-between gap-2"><strong className="min-w-0 truncate">{participant.displayName}</strong><span className="shrink-0 rounded-full bg-[#004502]/10 px-2 py-1 text-xs font-medium text-[#004502]">{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
-                            {isCreator && editingParticipantId !== participant.participantId && (
-                                <div className="mt-2 flex flex-wrap gap-1">
-                                    <Button variant="ghost" size="icon" title={t.groupDetail.renameParticipant} aria-label={t.groupDetail.renameParticipant} onClick={() => {
-                                        setEditingParticipantId(participant.participantId);
-                                        setEditedParticipantName(participant.displayName);
-                                    }}><Pencil className="size-4" /></Button>
-                                    {participant.participantId !== state.creatorParticipantId && participant.status === 'claimed' && (
-                                        <ConfirmationAction description={t.groupDetail.confirmResetParticipant} onConfirm={() => resetParticipant(participant.participantId)} destructive>
-                                            <Button variant="secondary" size="icon" title={t.groupDetail.resetParticipant} aria-label={t.groupDetail.resetParticipant} disabled={busyParticipantId !== null}><RotateCcw className="size-4" /></Button>
-                                        </ConfirmationAction>
-                                    )}
-                                    {participant.participantId !== state.creatorParticipantId && (
-                                        <ConfirmationAction description={t.groupDetail.confirmDisableParticipant} onConfirm={() => disableParticipant(participant.participantId)} destructive>
-                                            <Button variant="destructive" size="icon" title={t.groupDetail.disableParticipant} aria-label={t.groupDetail.disableParticipant} disabled={busyParticipantId !== null}><UserMinus className="size-4" /></Button>
-                                        </ConfirmationAction>
-                                    )}
-                                </div>
-                            )}
-                            {isCreator && participant.status === 'unclaimed' && (
-                                <div className="mt-2 flex flex-col gap-2">
-                                    {activeCapabilities.some(({ participantId }) => participantId === participant.participantId) || (inviteLinks[participant.participantId] && linkIsActive(inviteLinks[participant.participantId].capabilityId)) ? (
-                                        <ConfirmationAction description={t.groupDetail.confirmReplaceInvite} onConfirm={() => replaceInvite(participant.participantId)}>
-                                            <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={busyParticipantId !== null}><Link2 className="size-4" />{t.groupDetail.replaceInviteForParticipant}</Button>
-                                        </ConfirmationAction>
-                                    ) : (
-                                        <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={busyParticipantId !== null} onClick={() => void replaceInvite(participant.participantId)}><Link2 className="size-4" />{t.groupDetail.createInviteForParticipant}</Button>
-                                    )}
-                                    {inviteLinks[participant.participantId] && linkIsActive(inviteLinks[participant.participantId].capabilityId) && (
-                                        <div className="flex gap-2"><Input className="min-w-0" readOnly value={inviteLinks[participant.participantId].url} aria-label={t.groupDetail.inviteLinkTitle} /><Button variant="ghost" size="icon" title={t.groupDetail.copyInvite} aria-label={t.groupDetail.copyInvite} onClick={() => void copyInvite(participant.participantId)}>{copiedParticipantId === participant.participantId ? <Check className="size-4" /> : <Copy className="size-4" />}</Button></div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                    {participantError && <p className="text-sm text-red-700">{participantError}</p>}
+                    {participants.map((participant) => {
+                        const invite = inviteLinks[participant.participantId];
+                        const link = invite && linkIsActive(invite.capabilityId) ? invite.url : null;
+                        return (
+                            <div key={participant.participantId} className="rounded-lg border border-[#004502]/10 p-3">
+                                {editingParticipantId === participant.participantId ? (
+                                    <div className="flex gap-2">
+                                        <Input disabled={participantBusy} value={editedParticipantName} onChange={(event) => setEditedParticipantName(event.target.value)} />
+                                        <Button size="icon" title={t.groupDetail.saveParticipantName} aria-label={t.groupDetail.saveParticipantName} disabled={!editedParticipantName.trim() || participantBusy} onClick={() => void saveParticipantName(participant.participantId)}><Check className="size-4" /></Button>
+                                    </div>
+                                ) : <div className="flex items-center justify-between gap-2"><strong className="min-w-0 truncate">{participant.displayName}</strong><span className="shrink-0 rounded-full bg-[#004502]/10 px-2 py-1 text-xs font-medium text-[#004502]">{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
+                                {isCreator && editingParticipantId !== participant.participantId && (
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                        <Button variant="ghost" size="icon" disabled={participantBusy} title={t.groupDetail.renameParticipant} aria-label={t.groupDetail.renameParticipant} onClick={() => {
+                                            setEditingParticipantId(participant.participantId);
+                                            setEditedParticipantName(participant.displayName);
+                                        }}><Pencil className="size-4" /></Button>
+                                        {participant.participantId !== state.creatorParticipantId && participant.status === 'claimed' && (
+                                            <ConfirmationAction description={t.groupDetail.confirmResetParticipant} onConfirm={() => resetParticipant(participant.participantId)} destructive>
+                                                <Button variant="secondary" size="icon" title={t.groupDetail.resetParticipant} aria-label={t.groupDetail.resetParticipant} disabled={participantBusy}><RotateCcw className="size-4" /></Button>
+                                            </ConfirmationAction>
+                                        )}
+                                        {participant.participantId !== state.creatorParticipantId && (
+                                            <ConfirmationAction description={t.groupDetail.confirmDisableParticipant} onConfirm={() => disableParticipant(participant.participantId)} destructive>
+                                                <Button variant="destructive" size="icon" title={t.groupDetail.disableParticipant} aria-label={t.groupDetail.disableParticipant} disabled={participantBusy}><UserMinus className="size-4" /></Button>
+                                            </ConfirmationAction>
+                                        )}
+                                    </div>
+                                )}
+                                {isCreator && participant.status === 'unclaimed' && (
+                                    <div className="mt-2 flex flex-col gap-2">
+                                        {invitedParticipants.has(participant.participantId) || link ? (
+                                            <ConfirmationAction description={t.groupDetail.confirmReplaceInvite} onConfirm={() => replaceInvite(participant.participantId)}>
+                                                <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={participantBusy}><Link2 className="size-4" />{t.groupDetail.replaceInviteForParticipant}</Button>
+                                            </ConfirmationAction>
+                                        ) : (
+                                            <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={participantBusy} onClick={() => void replaceInvite(participant.participantId)}><Link2 className="size-4" />{t.groupDetail.createInviteForParticipant}</Button>
+                                        )}
+                                        {link && <InviteCopy link={link} field="always" />}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                    {participantError && <p role="alert" className="text-sm text-red-700">{participantError}</p>}
                     {isCreator && (
                         <div className="border-t border-[#004502]/10 pt-3">
                             <div className="flex gap-2">
-                                <Input value={participantName} placeholder={t.groupDetail.participantNamePlaceholder} onChange={(event) => setParticipantName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void addParticipant(); }} />
-                                <Button className="shrink-0" disabled={!participantName.trim() || busyParticipantId !== null} onClick={() => void addParticipant()} title={t.groupDetail.addParticipant}>
+                                <Input disabled={participantBusy} value={participantName} placeholder={t.groupDetail.participantNamePlaceholder} onChange={(event) => setParticipantName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void addParticipant(); }} />
+                                <Button className="shrink-0" disabled={!participantName.trim() || participantBusy} onClick={() => void addParticipant()} title={t.groupDetail.addParticipant}>
                                     <UserPlus className="size-4" /><span className="hidden sm:inline">{t.groupDetail.addParticipant}</span>
                                 </Button>
                             </div>
@@ -335,16 +283,16 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                 <div className="mt-3 space-y-2">
                                     <p className="text-sm text-[#716969]">{t.groupDetail.genericInviteHelp}</p>
                                     {hasUnclaimedSlots ? (
-                                        <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={busyParticipantId !== null} onClick={() => void createGenericInvite()}>
+                                        <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={participantBusy} onClick={() => void createGenericInvite()}>
                                             <Link2 className="size-4" />{t.groupDetail.createGenericInvite}
                                         </Button>
                                     ) : <p className="text-xs text-[#716969]">{t.groupDetail.openInviteGroupFull}</p>}
                                     {activeGenericLinks.map((link) => (
-                                        <div key={link.capabilityId} className="flex gap-2"><Input className="min-w-0" readOnly value={link.url} aria-label={t.groupDetail.inviteLinkTitle} /><Button variant="ghost" size="icon" title={t.groupDetail.copyInvite} aria-label={t.groupDetail.copyInvite} onClick={() => void copyGenericInvite(link)}>{copiedParticipantId === link.capabilityId ? <Check className="size-4" /> : <Copy className="size-4" />}</Button></div>
+                                        <InviteCopy key={link.capabilityId} link={link.url} field="always" />
                                     ))}
                                     {hasActiveOpenInvites && (
                                         <ConfirmationAction description={t.groupDetail.confirmRevokeOpenInvites} onConfirm={revokeOpenInvites} destructive>
-                                            <Button variant="ghost" size="sm" disabled={busyParticipantId !== null}>{t.groupDetail.revokeOpenInvites}</Button>
+                                            <Button variant="ghost" size="sm" disabled={participantBusy}>{t.groupDetail.revokeOpenInvites}</Button>
                                         </ConfirmationAction>
                                     )}
                                 </div>

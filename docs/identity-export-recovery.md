@@ -1,6 +1,6 @@
 # Recover groups from a version 2 identity export
 
-If a Fair Money session still shows your expenses, use **Settings → Account Transfer → Export identity and groups** there to create a current backup. It includes the locally retained expense history and can be imported directly.
+If a Fair Money session still shows your expenses, open **Settings** there and select **Export identity and groups** under **Account Transfer** to create a current backup. It includes the locally retained expense history and can be imported directly.
 
 The recovery tool is for older access-only exports with inner transfer version 2. These exports hold the root identity and group access credentials. The outer encrypted file can also say `"v": 2`, which identifies the encryption format and does not identify the inner transfer version.
 

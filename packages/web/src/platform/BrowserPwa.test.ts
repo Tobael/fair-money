@@ -31,6 +31,15 @@ function setupWorker() {
 }
 
 describe('PWA static application cache', () => {
+    it.each(['/join/abc', '/invite?token=abc', '/join?token=abc'])('opens %s using the same offline shell', async (path) => {
+        const { handlers, match } = setupWorker();
+        const respondWith = vi.fn();
+        const url = 'https://money.example' + path + '#key=synthetic';
+        handlers.get('fetch')!({ request: { url, method: 'GET', mode: 'navigate' }, respondWith });
+        await respondWith.mock.calls[0][0];
+        expect(match).toHaveBeenCalledExactlyOnceWith('/index.html');
+    });
+
     it('serves invite navigation from the canonical shell and lazy route files offline', async () => {
         const { handlers, match, fetch } = setupWorker();
         const respondWith = vi.fn();
@@ -68,9 +77,24 @@ describe('PWA static application cache', () => {
 });
 
 describe('PWA installation promotion', () => {
+    it.each(['android', 'ios'] as const)('shows a dismissible warning in embedded %s browsers', (platform) => {
+        const events = new EventTarget();
+        const installation = new BrowserInstallation(events, () => false, platform, true);
+        const notify = vi.fn();
+        installation.subscribe(notify);
+        const event = new Event('beforeinstallprompt', { cancelable: true });
+        events.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        expect(installation.getStatus()).toBe('embedded');
+        installation.continueHere();
+        expect(notify).toHaveBeenCalledOnce();
+        expect(installation.getStatus()).toBe('hidden');
+        expect(new BrowserInstallation(events, () => true, platform, true).getStatus()).toBe('hidden');
+    });
+
     it('retains the available prompt until a user initiates installation', async () => {
         const events = new EventTarget();
-        const installation = new BrowserInstallation(events, () => false);
+        const installation = new BrowserInstallation(events, () => false, 'android');
         const prompt = vi.fn(async () => ({ outcome: 'accepted' as const }));
         const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt });
         const notify = vi.fn();
@@ -91,7 +115,7 @@ describe('PWA installation promotion', () => {
 
     it('keeps manual instructions available when installation is dismissed or fails', async () => {
         const events = new EventTarget();
-        const installation = new BrowserInstallation(events, () => false);
+        const installation = new BrowserInstallation(events, () => false, 'android');
         events.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), {
             prompt: async () => ({ outcome: 'dismissed' as const }),
         }));
@@ -105,15 +129,32 @@ describe('PWA installation promotion', () => {
         expect(installation.getStatus()).toBe('manual');
     });
 
-    it('recognizes installation via the browser and standalone launch', async () => {
+    it('recognizes installation via the browser', async () => {
         const events = new EventTarget();
-        const installation = new BrowserInstallation(events, () => false);
+        const installation = new BrowserInstallation(events, () => false, 'android');
         const prompt = vi.fn();
         events.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
         events.dispatchEvent(new Event('appinstalled'));
         expect(installation.getStatus()).toBe('installed');
         await installation.install();
         expect(prompt).not.toHaveBeenCalled();
-        expect(new BrowserInstallation(new EventTarget(), () => true).getStatus()).toBe('standalone');
+    });
+
+    it.each([
+        [null, false], ['ios', true], ['android', true],
+    ] as const)('leaves native installation alone on %s with standalone=%s', (platform, standalone) => {
+        const events = new EventTarget();
+        const installation = new BrowserInstallation(events, () => standalone, platform);
+        const event = new Event('beforeinstallprompt', { cancelable: true });
+        events.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        events.dispatchEvent(new Event('appinstalled'));
+        expect(installation.getStatus()).toBe('hidden');
+    });
+
+    it('offers manual Home Screen instructions in an iOS browser', () => {
+        const installation = new BrowserInstallation(new EventTarget(), () => false, 'ios');
+        expect(installation.getStatus()).toBe('manual');
+        expect(installation.platform).toBe('ios');
     });
 });

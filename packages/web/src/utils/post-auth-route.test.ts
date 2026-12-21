@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInviteV2, parseInviteV2, type InvitePayloadV2 } from '@splitledger/core';
 import { postAuthRoute } from './post-auth-route';
-import { inviteTokenFromUrl } from '../platform/LinkReceiver';
+import { inviteReference, inviteTokenFromUrl } from '../platform/LinkReceiver';
 
 describe('postAuthRoute', () => {
     it('returns ordinary logins to the group dashboard', () => {
@@ -40,7 +40,8 @@ describe('postAuthRoute', () => {
             claimSecret: 'C'.repeat(42) + 'A',
             issueOperationId: 'd'.repeat(64),
         };
-        const original = new URL(createInviteV2(payload, 'https://join.example').url);
+        const { url, token } = createInviteV2(payload, 'https://join.example');
+        const original = new URL(url);
         original.searchParams.set('source', 'message');
         const destination = new URL(postAuthRoute(original.pathname, original.search, original.hash), original.origin);
         const openedReference = inviteTokenFromUrl(original.href);
@@ -53,5 +54,10 @@ describe('postAuthRoute', () => {
         const strippedReference = inviteTokenFromUrl(original.origin + original.pathname + original.search);
         expect(() => parseInviteV2(strippedReference!)).toThrow('missing its decryption key');
         expect(parseInviteV2(original.href)).toEqual(payload);
+        for (const [route, search] of [['/join', '?token=' + token], ['/invite', '?token=' + token], ['/join/' + token, '']]) {
+            const path = postAuthRoute(route, search, original.hash);
+            expect(path).toBe(route + search + original.hash);
+            expect(parseInviteV2(inviteReference(original.origin + path))).toEqual(payload);
+        }
     });
 });

@@ -56,6 +56,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
+        SPLITLEDGER_DOMAIN: "${SPLITLEDGER_DOMAIN}"
         VITE_RELAY_URL: "wss://${SPLITLEDGER_RELAY_DOMAIN}/ws"
     restart: unless-stopped
     networks:

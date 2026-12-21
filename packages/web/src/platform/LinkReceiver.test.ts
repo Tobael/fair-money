@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inviteTokenFromUrl } from './LinkReceiver';
+import { inviteReference, inviteTokenFromUrl } from './LinkReceiver';
 
 describe('inviteTokenFromUrl', () => {
     it.each([
@@ -14,10 +14,21 @@ describe('inviteTokenFromUrl', () => {
 
     it.each([
         'not a URL',
+        'http://join.example/join?token=abc',
+        'file:///invite/abc',
         'https://join.example/join',
         'https://join.example/dashboard?token=abc',
         'https://join.example/invite/a/b',
     ])('rejects unsupported URL %s', (url) => {
         expect(inviteTokenFromUrl(url)).toBeNull();
+        expect(inviteReference(url)).toBe(url);
+    });
+});
+
+describe('inviteReference', () => {
+    it('passes canonical URLs and compact references through to the protocol parser', () => {
+        const url = 'https://join.example/invite/abc?source=chat#key=example';
+        expect(inviteReference(url)).toBe(url);
+        expect(inviteReference('abc#key=example')).toBe('abc#key=example');
     });
 });

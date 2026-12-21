@@ -1,12 +1,13 @@
 export interface RelaySettings {
     preferredRelayUrl(): string;
-    savePreferredRelayUrl(value: string): string;
+    savePreferredRelayUrl(value: string): { url: string; persisted: boolean };
     joinBaseUrl(): string;
 }
 
 export function normalizeRelayUrl(value: string): string {
     const url = new URL(value.trim());
-    const loopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1';
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.username || url.password || url.hash) throw new Error('Unsupported relay URL');
     if (url.protocol !== 'wss:' && url.protocol !== 'https:' && !(loopback && (url.protocol === 'ws:' || url.protocol === 'http:'))) {
         throw new Error('Relay URL must use wss:// or https://');
     }

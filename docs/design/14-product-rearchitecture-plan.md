@@ -2,7 +2,7 @@
 
 > Status: approved direction and implementation handoff
 >
-> Last updated: 2026-12-19
+> Last updated: 2026-12-21
 
 This document tracks the intended architecture, completed migration slices and remaining decisions. The [roadmap](08-roadmap.md) summarizes the sequence. The same React frontend is an installable PWA for iOS, Android, and desktop, with durable local storage and offline launch as priorities.
 
@@ -99,7 +99,11 @@ Protocol v2 issues `https://join.example/invite/1.<ciphertext>#key=<decryption-k
 
 An invite carries an opaque group capability, relay URL, claim capability, expiration, and authentication data. A targeted invite also carries its fixed participant-slot ID. An open group invite carries no fixed slot; after loading current group history, each new root identity chooses one eligible unclaimed slot. The signed claim includes a proof bound to that identity and slot. The reusable signing seed stays in the encrypted link.
 
-The join and onboarding pages explain isolated storage and how to continue with the intended identity. The recipient can copy the full link, continue locally or import an encrypted identity backup. The installation instructions direct iOS users to Safari and Add to Home Screen.
+The join and onboarding pages explain isolated storage and how to continue with the intended identity. The recipient can copy the full link, continue locally or import an encrypted identity backup. Only recognized iOS, iPadOS and Android browsers show installation guidance. It directs iOS users to Safari and Add to Home Screen and offers the native prompt or menu instructions on Android. Desktop users can install through their browser.
+
+A mobile WebView or messenger user-agent marker can trigger a dismissible warning with platform-specific browser instructions. Detection is approximate. Dismissal lasts for the current page session. The invitation remains copyable even if storage access fails. Static preview metadata uses a generic description and the public app icon. It contains no group or invitation data.
+
+Before offering identity creation or import in an empty store, the client checks an IndexedDB write, read and deletion in one transaction. Existing identities are loaded independently of this check. Browser preferences use localStorage. If a preference write fails, the selected language or relay stays active until reload and Settings reports the temporary choice.
 
 Before showing available participant slots, the client validates the signed invitation issue, checks consumption, revocation and eligible participant slots, and reports missing history separately. An identity that already owns a claimed participant can reopen the group and finish incomplete device authorization without another claim. New open links are independent reusable capabilities. All outstanding open links can be explicitly revoked by the creator even when the group is full.
 
@@ -376,7 +380,7 @@ Exit criterion: web clients on separate devices can use either the project relay
 - [x] Split web routes and identity-transfer utilities into on-demand production chunks.
 - [x] Remove the full identity package QR and retain password-encrypted file transfer until compact relay-mediated pairing exists.
 - [x] Add an installable standalone manifest, app icons and a versioned production service worker cache for offline launch, including lazy routes. Keep service worker and shell HTTP responses revalidatable.
-- [x] Request persistent storage, expose the browser's decision, and explain installation, identity import and storage isolation. Promote installation during onboarding, after joining, on the dashboard and in Settings. Present the main URL for subsequent visits and invoke the browser installation dialog where available.
+- [x] Request persistent storage, expose the browser's decision, and explain installation, identity import and storage isolation. Promote installation in mobile browsers during onboarding, after joining, on the dashboard and in Settings. Present the main URL for subsequent visits and invoke the browser installation dialog where available.
 - [x] Diagnose consumed, revoked and unavailable invitations before claim confirmation. Permit an existing member to reopen a group and finish device authorization; support reusable open invites and explicit revocation even after the group is full.
 - Deploy the reviewed commit to the test environment and record the [physical-device results](../manual-web-test-results.md).
 - Test installation, cold and warm starts, offline reload and updates, long-idle storage retention, and embedded messenger browsers on physical devices.

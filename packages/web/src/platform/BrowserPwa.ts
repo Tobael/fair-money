@@ -1,9 +1,12 @@
+import { BrowserDeviceInfo, type MobilePlatform } from './BrowserDeviceInfo';
+
 /** Register the production application shell. Local development uses Vite directly. */
-export function registerApplicationWorker(): void {
-    if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-        void navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch(() => {
-            // Browsing and IndexedDB remain usable when the browser blocks service workers.
-        });
+export async function registerApplicationWorker(): Promise<void> {
+    if (!import.meta.env.PROD) return;
+    try {
+        await navigator.serviceWorker?.register('/service-worker.js', { updateViaCache: 'none' });
+    } catch {
+        // Embedded browsers can deny even the serviceWorker property access.
     }
 }
 
@@ -20,7 +23,7 @@ export function applicationHomeUrl(): string {
     return new URL('/', window.location.origin).href;
 }
 
-type InstallationStatus = 'manual' | 'prompt' | 'installed' | 'standalone';
+type InstallationStatus = 'manual' | 'prompt' | 'installed' | 'embedded' | 'hidden';
 
 interface AppInstallPrompt extends Event {
     prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -28,13 +31,20 @@ interface AppInstallPrompt extends Event {
 
 /** Retain the browser's one-use installation prompt across route changes. */
 export class BrowserInstallation {
+    readonly platform: MobilePlatform | null;
     private promptEvent: AppInstallPrompt | null = null;
     private installed = false;
+    private readonly embedded: boolean;
+    private warningDismissed = false;
     private readonly subscribers = new Set<() => void>();
     private readonly standalone: () => boolean;
 
-    constructor(events: EventTarget, standalone: () => boolean) {
+    constructor(events: EventTarget, standalone: () => boolean, platform: MobilePlatform | null, embedded = false) {
         this.standalone = standalone;
+        this.platform = platform;
+        this.embedded = embedded;
+        // Leave the browser's own install UI available outside the mobile promotion.
+        if (!platform || embedded || standalone()) return;
         events.addEventListener('beforeinstallprompt', (event) => {
             event.preventDefault();
             this.installed = false;
@@ -49,9 +59,15 @@ export class BrowserInstallation {
     }
 
     getStatus = (): InstallationStatus => {
-        if (this.standalone()) return 'standalone';
+        if (!this.platform || this.standalone()) return 'hidden';
+        if (this.embedded) return this.warningDismissed ? 'hidden' : 'embedded';
         if (this.installed) return 'installed';
         return this.promptEvent ? 'prompt' : 'manual';
+    };
+
+    continueHere = (): void => {
+        this.warningDismissed = true;
+        this.notify();
     };
 
     subscribe = (listener: () => void): (() => void) => {
@@ -81,5 +97,9 @@ export class BrowserInstallation {
 let installation: BrowserInstallation | undefined;
 
 export function browserInstallation(): BrowserInstallation {
-    return installation ??= new BrowserInstallation(window, isInstalledApplication);
+    if (!installation) {
+        const device = new BrowserDeviceInfo();
+        installation = new BrowserInstallation(window, isInstalledApplication, device.mobilePlatform, device.embedded);
+    }
+    return installation;
 }

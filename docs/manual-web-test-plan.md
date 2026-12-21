@@ -66,18 +66,20 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 9. Create a fresh identity and confirm its root and device use ML-DSA-65. Import an earlier Ed25519 identity export and confirm its root and groups remain available and the new device uses ML-DSA-65.
 10. With a retained Ed25519 device and locally available group history, disconnect networking and use the device signing upgrade in Settings. Confirm the new device can edit locally, the old key is revoked, prior expenses remain visible after reload, and the revocation and new operations propagate after reconnecting.
 
-## iOS messenger test
+## iOS and Android messenger tests
 
 1. Send both targeted and generic HTTPS invite links through the actual messenger applications in scope.
 2. Open each link inside the messenger's embedded browser and confirm the complete fragment survives.
-3. Continue in the web application and confirm the isolated-browser warning is understandable.
+3. In a detected embedded browser, check the instructions for Safari or Chrome and the copy button. Select **Continue here anyway**. Verify that navigation keeps the warning dismissed and hides the install recommendation. Record which apps appear as regular browsers.
 4. Verify that an identity created in Safari is not misleadingly claimed to exist inside an isolated embedded browser.
 5. Record which messengers strip fragments or open a separate browser. Copy the complete URL and paste it into Join Group in the installed app, confirming that the expected local identity is shown.
 6. With a harmless synthetic fragment and a fresh browser session, confirm the invite path serves the web application directly, the marker never appears in an HTTP path or query, and it survives in the final browser URL. Perform this check before testing real invitation links.
+7. Check the preview of a synthetic invitation for the public logo and generic joining instructions. Check that opening it preserves the original full link.
+8. With preference storage blocked, change the language and relay and confirm Settings explains that both selections last until reload. Confirm an existing identity and group survive reload if IndexedDB works. With IndexedDB writes blocked in an empty profile, verify the copy and retry options. Deny clipboard access and verify manual copying.
 
 ## Installable PWA and storage retention
 
-1. On a physical iPhone or iPad, open the deployed domain in Safari, use Share → Add to Home Screen, and enable Open as Web App if offered. Confirm the icon and standalone display. Repeat on Android and a supported desktop browser, including the in-app install button when available. Confirm onboarding and the dashboard recommend installation and that the installed app no longer displays the recommendation.
+1. Check onboarding, the dashboard, the join confirmation and Settings. On iPhone and iPad, verify the Safari instructions, including on iPads requesting desktop sites. Tap **Share**, then **Add to Home Screen**, and enable **Open as Web App** if offered. On Android, verify the native prompt when available and the Android instructions after dismissal. On desktop, including a narrow window, verify that Fair Money hides the recommendation and the browser can still install it. Confirm the icon, standalone display and absence of installation prompts in each installed app.
 2. Launch from the installed icon, create an identity or import an encrypted existing identity and group export. Confirm Settings reports the browser's storage persistence decision and lets the user retry the request. Record the actual result and OS version.
 3. Create a group and an expense. Allow the service worker to finish installing, close the app, enable airplane mode and reopen from the icon. Confirm the original identity and data remain accessible, including routes that were never opened online. Make a local expense correction and reload offline again.
 4. Reconnect and verify the correction reaches another member. Install a new web build and close all old Fair Money windows in the same context before reopening. Verify the app updates without losing keys or history.

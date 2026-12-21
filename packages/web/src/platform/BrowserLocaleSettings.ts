@@ -1,13 +1,14 @@
 import type { LocaleSettings } from './LocaleSettings';
+import { browserPreferences, savePreference, type PreferenceStorage } from './BrowserPreferences';
 
 const LOCALE_KEY = 'fair-money-locale';
 
 export class BrowserLocaleSettings implements LocaleSettings {
-    private readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
+    private readonly storage: PreferenceStorage;
     private readonly setDocumentLanguage: (locale: string) => void;
 
     constructor(
-        storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
+        storage: PreferenceStorage = browserPreferences,
         setDocumentLanguage: (locale: string) => void = (locale) => { document.documentElement.lang = locale; },
     ) {
         this.storage = storage;
@@ -15,11 +16,18 @@ export class BrowserLocaleSettings implements LocaleSettings {
     }
 
     load(): string | null {
-        return this.storage.getItem(LOCALE_KEY);
+        try {
+            return this.storage.getItem(LOCALE_KEY);
+        } catch {
+            return null;
+        }
     }
 
-    save(locale: string): void {
-        this.storage.setItem(LOCALE_KEY, locale);
+    apply(locale: string): void {
         this.setDocumentLanguage(locale);
+    }
+
+    save(locale: string): boolean {
+        return savePreference(this.storage, LOCALE_KEY, locale);
     }
 }

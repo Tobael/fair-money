@@ -16,7 +16,7 @@ import { Alert } from '@/components/ui/alert';
 import { Download, KeyRound, Languages, Pencil, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';
 import { ConfirmationAction } from '../components/ConfirmationAction';
-import { InstallInstructions } from '../components/InstallInstructions';
+import { BrowserGuidance } from '../components/BrowserGuidance';
 import { isInstalledApplication } from '../platform/BrowserPwa';
 
 function shortPublicKey(key: string): string {
@@ -31,7 +31,7 @@ export function Settings() {
         upgradeDeviceSigningKey,
         exportIdentityTransferV2, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
-    const { t, locale, setLocale } = useI18n();
+    const { t, locale, setLocale, temporaryLocale } = useI18n();
     const { hash } = useLocation();
     const fileDownload = useMemo(() => new BrowserFileDownload(), []);
 
@@ -46,6 +46,7 @@ export function Settings() {
     const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [relayUrl, setRelayUrl] = useState(preferredRelayUrl);
+    const [relayStatus, setRelayStatus] = useState<'relaySaved' | 'relayInvalid' | 'relayTemporary' | null>(null);
     const [authorizedDevices, setAuthorizedDevices] = useState<Map<string, { name: string; groups: GroupId[] }>>(new Map());
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -165,10 +166,9 @@ export function Settings() {
     const handleSaveRelay = () => {
         setStatus(null);
         try {
-            setPreferredRelayUrl(relayUrl);
-            setStatus({ type: 'success', msg: t.settings.relaySaved });
+            setRelayStatus(setPreferredRelayUrl(relayUrl) ? 'relaySaved' : 'relayTemporary');
         } catch {
-            setStatus({ type: 'error', msg: t.settings.relayInvalid });
+            setRelayStatus('relayInvalid');
         }
     };
 
@@ -190,7 +190,7 @@ export function Settings() {
                 <CardHeader><CardTitle>{t.pwa.storageTitle}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                     <p className="text-sm text-[#716969]">{isInstalledApplication() ? t.pwa.installedContext : t.pwa.browserContext}</p>
-                    <InstallInstructions showTransferLink={false} />
+                    <BrowserGuidance showTransferLink={false} />
                     <p className="text-sm font-medium" role="status">{persistenceStatus === 'best-effort' ? t.pwa.bestEffort : t.pwa[persistenceStatus]}</p>
                     {persistenceStatus !== 'persistent' && persistenceStatus !== 'checking' && (
                         <Button variant="secondary" size="sm" onClick={() => void protectStorage()}>{t.pwa.requestPersistence}</Button>
@@ -246,7 +246,10 @@ export function Settings() {
                         type="url"
                         inputMode="url"
                         value={relayUrl}
-                        onChange={(event) => setRelayUrl(event.target.value)}
+                        onChange={(event) => {
+                            setRelayUrl(event.target.value);
+                            setRelayStatus(null);
+                        }}
                         placeholder="wss://relay.example.org/ws"
                         autoCapitalize="none"
                         autoCorrect="off"
@@ -256,6 +259,11 @@ export function Settings() {
                         {t.common.save}
                     </Button>
                     </div>
+                    {relayStatus && (
+                        <p role="status" className={relayStatus === 'relayInvalid' ? 'mt-2 text-sm text-red-700' : 'mt-2 text-sm'}>
+                            {t.settings[relayStatus]}
+                        </p>
+                    )}
                 </CardContent>
             </Card>
 
@@ -383,6 +391,7 @@ export function Settings() {
                             {localeLabels[l]}
                         </Button>
                     ))}
+                    {temporaryLocale && <p role="status" className="col-span-2 text-sm">{t.settings.languageTemporary}</p>}
                 </CardContent>
             </Card>
 

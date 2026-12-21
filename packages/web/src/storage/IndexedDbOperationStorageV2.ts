@@ -48,10 +48,15 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 
 /** Clean v2-only browser operation store. It does not read or migrate the legacy ledger database. */
 export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAccessStorageV2, IdentityStore {
-    private readonly database: Promise<IDBDatabase>;
+    private readonly databaseName: string;
+    private connection?: Promise<IDBDatabase>;
 
     constructor(databaseName = DATABASE_NAME) {
-        this.database = this.open(databaseName);
+        this.databaseName = databaseName;
+    }
+
+    private get database(): Promise<IDBDatabase> {
+        return this.connection ??= this.open(this.databaseName);
     }
 
     private open(databaseName: string): Promise<IDBDatabase> {
@@ -72,7 +77,11 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
                 database.createObjectStore(HIDDEN_GROUPS);
                 database.createObjectStore(IDENTITY);
             };
-            request.onsuccess = () => resolve(request.result);
+            request.onsuccess = () => {
+                const database = request.result;
+                database.onversionchange = () => database.close();
+                resolve(database);
+            };
             request.onerror = () => reject(request.error ?? new Error('Unable to open protocol-v2 IndexedDB'));
             request.onblocked = () => reject(new Error('Protocol-v2 IndexedDB is blocked by another Fair Money tab'));
         });
@@ -204,6 +213,17 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         return stored ? this.validateIdentity(stored) : null;
     }
 
+    /** Check writes before onboarding. The probe exists only inside this transaction. */
+    async checkWritable(): Promise<void> {
+        const transaction = (await this.database).transaction(IDENTITY, 'readwrite');
+        const store = transaction.objectStore(IDENTITY);
+        store.put(true, 'write-probe');
+        const read = store.get('write-probe');
+        store.delete('write-probe');
+        await transactionDone(transaction);
+        if (read.result !== true) throw new Error('IndexedDB write check failed');
+    }
+
     async saveIdentity(identity: StoredIdentity): Promise<void> {
         const parsed = this.validateIdentity(identity);
         const transaction = (await this.database).transaction(IDENTITY, 'readwrite');
@@ -277,6 +297,6 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
     }
 
     async close(): Promise<void> {
-        (await this.database).close();
+        (await this.connection)?.close();
     }
 }

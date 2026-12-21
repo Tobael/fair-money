@@ -30,6 +30,7 @@ export interface Translations {
         whatsYourName: string;
         nameSubtitle: string;
         namePlaceholder: string;
+        createIdentityFailed: string;
         createIdentity: string;
         keyHint: string;
         generatingTitle: string;
@@ -86,13 +87,14 @@ export interface Translations {
         copied: string;
         currentIdentity: string;
         identityHint: string;
-        installedAppHint: string;
         alreadyMember: string;
         openGroup: string;
         joinedTitle: string;
         understood: string;
     };
     groupDetail: {
+        loadFailed: string;
+        addParticipantFailed: string;
         backToGroups: string;
         invite: string;
         addExpense: string;
@@ -181,11 +183,19 @@ export interface Translations {
         installBenefits: string;
         launchInstalled: string;
         iosInstall: string;
-        otherInstall: string;
+        androidInstall: string;
         installFirst: string;
         transferExistingIdentity: string;
         existingIdentityHint: string;
-        inviteHint: string;
+        inviteCopyHint: string;
+        embeddedTitle: string;
+        embeddedHint: string;
+        openInSafari: string;
+        openInChrome: string;
+        safariSteps: string;
+        chromeSteps: string;
+        pasteInvite: string;
+        continueHere: string;
         storageTitle: string;
         installedContext: string;
         browserContext: string;
@@ -239,10 +249,12 @@ export interface Translations {
         securitySigned: string;
         securityRelay: string;
         languageTitle: string;
+        languageTemporary: string;
         relayTitle: string;
         relayDescription: string;
         relayUrlLabel: string;
         relaySaved: string;
+        relayTemporary: string;
         relayInvalid: string;
         dangerZone: string;
         dangerZoneDesc: string;
@@ -292,6 +304,7 @@ const en: Translations = {
         whatsYourName: "What's your name?",
         nameSubtitle: 'This is how other group members will see you.',
         namePlaceholder: 'Enter your display name',
+        createIdentityFailed: 'Could not create your identity. Check that your browser can save local data and try again.',
         createIdentity: 'Create Identity',
         keyHint: '🔑 A unique cryptographic identity will be generated on your device. No passwords, no accounts.',
         generatingTitle: 'Generating your identity…',
@@ -309,7 +322,7 @@ const en: Translations = {
         noGroupsTitle: 'No groups yet',
         noGroupsText: 'Create a new group or join an existing one to start tracking shared expenses.',
         createGroup: 'Create Group',
-        viewDetails: 'Click to view details →',
+        viewDetails: 'View details',
     },
     createGroup: {
         title: 'Create Group',
@@ -348,13 +361,14 @@ const en: Translations = {
         copied: 'Link copied',
         currentIdentity: 'Current identity',
         identityHint: 'Already using Fair Money elsewhere? Import the identity from your usual app or browser before joining.',
-        installedAppHint: 'If you use the installed Fair Money app, copy this full link and paste it into Join Group there. Messenger browsers can have separate storage.',
         alreadyMember: 'You already belong to this group as',
         openGroup: 'Open group',
         joinedTitle: 'You are a member of this group!',
         understood: 'Got it',
     },
     groupDetail: {
+        loadFailed: 'Could not load the group. Reload Fair Money and try again.',
+        addParticipantFailed: 'Could not add the participant. Please try again.',
         backToGroups: 'Groups',
         invite: 'Invite',
         addExpense: 'Add expense',
@@ -412,7 +426,7 @@ const en: Translations = {
         resetParticipantFailed: 'Unable to reset participant identity',
     },
     addExpense: {
-        backTo: '← Back to',
+        backTo: 'Back to',
         title: 'Add Expense',
         descriptionLabel: 'Description',
         descriptionPlaceholder: "e.g., Dinner at Luigi's",
@@ -441,18 +455,26 @@ const en: Translations = {
         title: 'Install Fair Money — recommended',
         installedTitle: 'Fair Money is installed',
         installNow: 'Install now',
-        installBenefits: 'Open Fair Money directly from your Home Screen, even offline. Installation helps keep your identity and groups available locally, especially on iPhone and iPad.',
-        launchInstalled: 'Open Fair Money from its new app icon to access all your groups.',
-        iosInstall: 'On iPhone or iPad, open Fair Money in Safari, choose Share → Add to Home Screen and enable Open as Web App if offered.',
-        otherInstall: 'On Android and desktop, use Install app or Add to Home Screen in your browser menu if available.',
+        installBenefits: 'Open Fair Money from your Home Screen, even offline.',
+        launchInstalled: 'Open Fair Money using its new app icon.',
+        iosInstall: 'Open Fair Money in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if offered.',
+        androidInstall: 'On Android, open your browser menu and choose Install app or Add to Home screen if available.',
         installFirst: 'We recommend installing first and then creating or importing your identity in the app.',
-        transferExistingIdentity: 'Before switching to the installed app, save an encrypted identity and group export in Settings → Account Transfer. Import it in the installed app if your groups are missing there.',
+        transferExistingIdentity: 'Export your identity and groups under Account Transfer in Settings. If your groups are missing in the app, import the encrypted backup there.',
         existingIdentityHint: 'Used Fair Money before? Open your usual app or import your encrypted identity and group export to continue with the same identity.',
-        inviteHint: 'If you install Fair Money now, copy this invitation first and paste it into Join Group in the installed app. If you already use Fair Money, continue with your existing identity.',
+        inviteCopyHint: 'Messenger browsers can have separate storage. Copy the full link and paste it into Join Group where you normally use Fair Money.',
+        embeddedTitle: 'Open in your usual browser',
+        embeddedHint: 'This browser may be part of another app. Your groups and identity may only be available here.',
+        openInSafari: 'How to open Fair Money in Safari',
+        openInChrome: 'How to open Fair Money in Chrome',
+        safariSteps: 'Tap Share or open the menu and choose Open in Safari. If that option is missing, copy the link and paste it into the Safari address bar.',
+        chromeSteps: 'Open the three-dot menu and choose Open in browser. If that option is missing, copy the link and paste it into the Chrome address bar.',
+        pasteInvite: 'Already using the installed app? Paste the link into Join Group there.',
+        continueHere: 'Continue here anyway',
         storageTitle: 'Local storage',
         installedContext: 'You are using the installed Fair Money web app.',
         browserContext: 'You are using Fair Money in a browser tab or embedded browser.',
-        storageOpenFailed: 'Fair Money could not open your identity or group storage. Reload the app and check whether your usual browser or installed app can access your identity.',
+        storageOpenFailed: 'Fair Money cannot access local storage here. Open the link in your usual browser or reload the app.',
         reload: 'Reload app',
         checking: 'Checking storage protection…',
         persistent: 'Persistent storage granted by this browser.',
@@ -502,10 +524,12 @@ const en: Translations = {
         securitySigned: 'Signed, tamper-evident operation history',
         securityRelay: 'Disposable encrypted relays; complete history remains on member devices',
         languageTitle: 'Language',
+        languageTemporary: 'The language applies until you reload. This browser could not save your preference.',
         relayTitle: 'Relay server',
         relayDescription: 'New groups use this relay for encrypted synchronization. Existing groups keep the relay contained in their group access data.',
         relayUrlLabel: 'WebSocket relay URL',
         relaySaved: 'Relay preference saved',
+        relayTemporary: 'New groups will use this relay until you reload. This browser could not save your preference.',
         relayInvalid: 'Enter a valid secure relay URL, for example wss://relay.example.org/ws',
         dangerZone: 'Danger Zone',
         dangerZoneDesc: 'Irreversibly delete your account, keys, and local data from this device. You will lose access to all groups unless you have a backup.',

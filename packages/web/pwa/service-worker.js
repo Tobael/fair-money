@@ -3,7 +3,7 @@ const CACHE_PREFIX = 'fair-money-app-';
 const CACHE_NAME = CACHE_PREFIX + __BUILD_VERSION__;
 const FILES = __PRECACHE_FILES__;
 const STATIC_PATHS = new Set(FILES);
-const APP_ROUTE = /^\/(?:dashboard|create-group|join|invite\/[^/]+|group\/[^/]+(?:\/expense)?|settings|impressum|privacy)?\/?$/;
+const APP_ROUTE = /^\/(?:dashboard|create-group|(?:join|invite)(?:\/[^/]+)?|group\/[^/]+(?:\/expense)?|settings|impressum|privacy)?\/?$/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {

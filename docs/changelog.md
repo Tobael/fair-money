@@ -7,6 +7,16 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 Fair Money has no version tags in its Git history. This changelog groups the pre-release development commits into dated milestones, using commit diffs and source history where the commit messages were ambiguous. Dates identify development changes rather than formal releases.
 
+## December 21, 2026 — Mobile installation guidance and invitation handling
+
+Unreleased changes since the [December 19 candidate](https://github.com/Tobael/split-ledger/commit/d3cba15).
+
+- Fair Money shows platform-specific installation instructions on iOS, iPadOS and Android. Desktop installation uses the browser’s controls.
+- Invitation screens keep the complete link available for manual copying when clipboard or storage access fails. Switching invitations discards late previews from earlier links.
+- Likely embedded mobile browsers show instructions for switching to Safari, Chrome or the installed app. Messenger previews use the Fair Money logo and generic joining instructions.
+- Onboarding checks IndexedDB writes before creating a new identity. Language and relay changes still apply until reload when the browser blocks preference storage.
+- Navigation labels use a single arrow icon in both languages.
+
 ## December 19, 2026 — Invitation reliability, installable web app and cryptographic agility
 
 This milestone is a candidate for stability testing. Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.

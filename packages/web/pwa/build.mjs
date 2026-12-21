@@ -4,6 +4,16 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const output = fileURLToPath(new URL('../dist/', import.meta.url));
+// Preview crawlers need a public image URL before JavaScript runs.
+const domain = process.env.SPLITLEDGER_DOMAIN;
+if (domain) {
+    const origin = new URL(`https://${domain}`);
+    if (origin.host !== domain.toLowerCase()) throw new Error('Expected a public hostname in SPLITLEDGER_DOMAIN');
+    const shell = join(output, 'index.html');
+    const html = await readFile(shell, 'utf8');
+    await writeFile(shell, html.replace('content="/icon-512.png"', `content="${origin.origin}/icon-512.png"`));
+}
+
 const staticFiles = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const assets = await readdir(join(output, 'assets'), { recursive: true, withFileTypes: true });
 for (const asset of assets) {

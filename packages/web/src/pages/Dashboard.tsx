@@ -4,7 +4,7 @@ import { useI18n } from '../i18n';
 import { ArrowRight, LogIn, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { InstallInstructions } from '../components/InstallInstructions';
+import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl } from '../platform/BrowserPwa';
 
 export function Dashboard() {
@@ -24,7 +24,7 @@ export function Dashboard() {
                 </div>
             </div>
 
-            <InstallInstructions />
+            <BrowserGuidance />
 
             {groups.length === 0 ? (
                 <Card className="animate-fade-in py-12 text-center">

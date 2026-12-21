@@ -1,26 +1,36 @@
 import { normalizeRelayUrl, type RelaySettings } from './RelaySettings';
+import { browserPreferences, savePreference, type PreferenceStorage } from './BrowserPreferences';
 
 const RELAY_PREFERENCE_KEY = 'fair-money-preferred-relay';
 
 export class BrowserRelaySettings implements RelaySettings {
     private readonly configuredRelayUrl: string | undefined;
     private readonly location: Pick<Location, 'protocol' | 'host' | 'origin'>;
-    private readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
+    private readonly storage: PreferenceStorage;
 
-    constructor(configuredRelayUrl: string | undefined, location: Pick<Location, 'protocol' | 'host' | 'origin'> = window.location, storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage) {
+    constructor(
+        configuredRelayUrl: string | undefined,
+        location: Pick<Location, 'protocol' | 'host' | 'origin'> = window.location,
+        storage: PreferenceStorage = browserPreferences,
+    ) {
         this.configuredRelayUrl = configuredRelayUrl;
         this.location = location;
         this.storage = storage;
     }
 
     preferredRelayUrl(): string {
-        return this.storage.getItem(RELAY_PREFERENCE_KEY) ?? this.defaultRelayUrl();
+        try {
+            const stored = this.storage.getItem(RELAY_PREFERENCE_KEY);
+            if (stored) return normalizeRelayUrl(stored);
+        } catch {
+            // Ignore inaccessible or malformed preferences.
+        }
+        return this.defaultRelayUrl();
     }
 
-    savePreferredRelayUrl(value: string): string {
-        const normalized = normalizeRelayUrl(value);
-        this.storage.setItem(RELAY_PREFERENCE_KEY, normalized);
-        return normalized;
+    savePreferredRelayUrl(value: string) {
+        const url = normalizeRelayUrl(value);
+        return { url, persisted: savePreference(this.storage, RELAY_PREFERENCE_KEY, url) };
     }
 
     joinBaseUrl(): string {

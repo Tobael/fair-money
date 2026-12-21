@@ -47,6 +47,9 @@ interface GroupSummary {
 
 type SyncStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
+export type InviteLink = { url: string; capabilityId: string };
+type InviteTarget = { scope: 'targeted'; participantId: string } | { scope: 'any-unclaimed-slot-reusable' };
+
 interface AppContextValue {
     // Identity
     identity: IdentityState | null;
@@ -63,8 +66,7 @@ interface AppContextValue {
     // Group detail helpers
     getGroupStateV2: (groupId: GroupId) => Promise<GroupStateV2 | null>;
     createParticipantSlotV2: (groupId: GroupId, displayName: string) => Promise<void>;
-    createOrReplaceInviteV2: (groupId: GroupId, participantId: string) => Promise<string>;
-    createGenericInviteV2: (groupId: GroupId) => Promise<string>;
+    issueInviteV2: (groupId: GroupId, target: InviteTarget) => Promise<InviteLink>;
     revokeOpenInvitesV2: (groupId: GroupId) => Promise<void>;
     prepareInviteV2: (inviteLink: string) => Promise<InvitePreview>;
     claimInviteV2: (inviteLink: string, participantId?: string) => Promise<GroupId>;
@@ -92,7 +94,7 @@ interface AppContextValue {
     persistenceStatus: PersistenceStatus;
     protectStorage: () => Promise<void>;
     preferredRelayUrl: string;
-    setPreferredRelayUrl: (url: string) => void;
+    setPreferredRelayUrl: (url: string) => boolean;
     deleteIdentity: () => Promise<void>;
 }
 
@@ -164,11 +166,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const initializeStorage = async () => {
             const stored = await operationStorageV2.loadIdentity();
-            const root = stored?.root;
-            const device = stored?.device;
-
-            if (root && device) {
+            if (stored) {
+                const { root, device } = stored;
                 setIdentity({ displayName: root.displayName, rootKeyPair: root.rootKeyPair, directoryAccess: root.directoryAccess, device });
+            } else {
+                await operationStorageV2.checkWritable();
             }
             setStorageReady(true);
             setIdentityReady(true);
@@ -192,8 +194,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [operationStorageV2]);
 
     const setPreferredRelayUrl = useCallback((value: string) => {
-        const normalized = relaySettings.savePreferredRelayUrl(value);
-        setPreferredRelayUrlState(normalized);
+        const { url, persisted } = relaySettings.savePreferredRelayUrl(value);
+        setPreferredRelayUrlState(url);
+        return persisted;
     }, [relaySettings]);
 
     const refreshGroups = useCallback(async (currentIdentity = identity) => {
@@ -401,7 +404,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void synchronizeIdentityV2();
     }, [groupServiceV2, identity, refreshGroups, identitySyncService, synchronizeIdentityV2]);
 
-    const createOrReplaceInviteV2 = useCallback(async (groupId: GroupId, participantId: string) => {
+    const issueInviteV2 = useCallback(async (groupId: GroupId, target: InviteTarget) => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
         const [state, access] = await Promise.all([
@@ -409,51 +412,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
             operationStorageV2.getGroupAccess(groupId),
         ]);
         if (!state || !access) throw new Error('Local group access is unavailable');
-        if (state.participants[participantId]?.status !== 'unclaimed') {
-            throw new Error('Only unclaimed participant slots can receive invites');
-        }
-        for (const capability of Object.values(state.capabilities)) {
-            if (capability.participantId === participantId && capability.status === 'active') {
-                await groupServiceV2.revokeInvite(groupId, identity.device.deviceKeyPair, capability.capabilityId);
+        try {
+            if (target.scope === 'targeted') {
+                if (state.participants[target.participantId]?.status !== 'unclaimed') {
+                    throw new Error('Only unclaimed participant slots can receive invites');
+                }
+                for (const capability of Object.values(state.capabilities)) {
+                    if (capability.participantId === target.participantId && capability.status === 'active') {
+                        await groupServiceV2.revokeInvite(groupId, identity.device.deviceKeyPair, capability.capabilityId);
+                    }
+                }
+            } else if (!Object.values(state.participants).some(({ status }) => status === 'unclaimed')) {
+                throw new Error('An open invite requires an unclaimed participant slot');
             }
-        }
-        const issued = await groupServiceV2.issueInviteForGroup(groupId, {
-            actor: identity.device.deviceKeyPair,
-            participantId,
-            joinBaseUrl: relaySettings.joinBaseUrl(),
-            relayUrl: access.relayUrl,
-            relayGroupCapability: access.relayGroupCapability,
-            groupSecret: access.groupSecret,
-            relayCipherVersion: access.relayCipherVersion,
-        });
-        setLastUpdate(Date.now());
-        void synchronizeIdentityV2();
-        return issued.invite.url;
-    }, [groupServiceV2, identity, operationStorageV2, relaySettings, synchronizeIdentityV2, identitySyncService]);
 
-    const createGenericInviteV2 = useCallback(async (groupId: GroupId) => {
-        if (!identity) throw new Error('Identity not ready');
-        if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
-        const [state, access] = await Promise.all([
-            groupServiceV2.getGroupState(groupId),
-            operationStorageV2.getGroupAccess(groupId),
-        ]);
-        if (!state || !access) throw new Error('Local group access is unavailable');
-        if (!Object.values(state.participants).some(({ status }) => status === 'unclaimed')) {
-            throw new Error('A generic invite requires an unclaimed participant slot');
+            const { invite, operation } = await groupServiceV2.issueInviteForGroup(groupId, {
+                ...target,
+                actor: identity.device.deviceKeyPair,
+                joinBaseUrl: relaySettings.joinBaseUrl(),
+                relayUrl: access.relayUrl,
+                relayGroupCapability: access.relayGroupCapability,
+                groupSecret: access.groupSecret,
+                relayCipherVersion: access.relayCipherVersion,
+            });
+            if (operation.payload.type !== 'ClaimCapabilityIssued') throw new Error('Unexpected invite operation');
+            return { url: invite.url, capabilityId: operation.payload.capabilityId };
+        } finally {
+            // A replacement may have revoked the previous link before issuance failed.
+            setLastUpdate(Date.now());
+            void synchronizeIdentityV2();
         }
-        const issued = await groupServiceV2.issueInviteForGroup(groupId, {
-            actor: identity.device.deviceKeyPair,
-            scope: 'any-unclaimed-slot-reusable',
-            joinBaseUrl: relaySettings.joinBaseUrl(),
-            relayUrl: access.relayUrl,
-            relayGroupCapability: access.relayGroupCapability,
-            groupSecret: access.groupSecret,
-            relayCipherVersion: access.relayCipherVersion,
-        });
-        setLastUpdate(Date.now());
-        void synchronizeIdentityV2();
-        return issued.invite.url;
     }, [groupServiceV2, identity, operationStorageV2, relaySettings, synchronizeIdentityV2, identitySyncService]);
 
     const revokeOpenInvitesV2 = useCallback(async (groupId: GroupId) => {
@@ -633,8 +621,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshGroups,
         getGroupStateV2,
         createParticipantSlotV2,
-        createOrReplaceInviteV2,
-        createGenericInviteV2,
+        issueInviteV2,
         revokeOpenInvitesV2,
         prepareInviteV2,
         claimInviteV2,

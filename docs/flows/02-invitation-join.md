@@ -14,21 +14,29 @@ Once the group exists, its creator can give each participant access to the share
 2. Create or import your identity if prompted, then select **Load invite**.
 3. Check the participant name. For an open invitation, choose your own name from the available slots.
 4. Confirm with **Join Group**. Existing expenses and balances for that participant become part of your local group history.
-5. After joining, open the main Fair Money URL or the installed app icon whenever you want to see your groups. You only need the invitation for the first successful join. The confirmation shows the main URL for the current deployment and recommends installing the app.
+5. After joining, open the main Fair Money URL or the installed app icon whenever you want to see your groups. You only need the invitation for the first successful join. The confirmation shows the main URL for the current deployment.
 
 Targeted invitations and previously issued single-use generic invitations can be claimed once. New open group invitations remain available until revoked, including when new places are added later. When all eligible places are claimed, recipients can ask the creator to add their place. Keep links within their intended audience. Reopening a link with an identity that already belongs to the group offers to open the existing group. A consumed invitation opened with a different identity explains how to return to the original identity or request a new invitation.
 
 ## Install the app
 
-Install Fair Money before creating your identity or joining a group whenever possible. On supported browsers, the installation button opens the browser's installation dialog. On iPhone and iPad, follow the Safari Home Screen instructions. The recommendation appears during onboarding, after joining a group, on the dashboard and in Settings. Copy the invitation before installing so it can be pasted into the installed app. When installing after joining, use Settings → Account Transfer to export your identity and groups and import them in the installed app if it has separate storage.
+Copy the full invitation before switching apps. Mobile browsers show installation guidance during onboarding, after joining, on the dashboard and in Settings.
+
+- **iPhone and iPad** — Open Fair Money in Safari, tap **Share**, then **Add to Home Screen**. Enable **Open as Web App** if offered. [Apple installation guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
+- **Android** — Tap **Install now** when available, or choose **Install app** or **Add to Home screen** from the browser menu.
+- **Desktop** — Use the browser’s own installation controls.
+
+Launch Fair Money from its icon and create or import your identity there. If you already have groups in a browser, export your identity and groups under **Account Transfer** in **Settings** before switching. Import that encrypted file if your groups are missing in the app.
 
 ## Embedded-browser behavior
 
-The HTTPS invitation opens the web application. The whole URL, including the part after `#`, is required to decrypt the invitation. If an invitation opens with an invalid or tampered message, copy the complete original link from the message and paste it into **Join Group**. Open the link in your usual browser if the messenger's embedded browser uses separate identity storage.
+Android can open same-site invitations in Fair Money when the browser installs it as a WebAPK. On iPhone and iPad, a Safari Home Screen web app cannot automatically capture external invitations. A messenger may also open its own browser with separate storage. [PWA link handling](https://web.dev/learn/pwa/os-integration)
+
+If Fair Money detects an embedded browser, select **Copy invite** and open the instructions for Safari or Chrome. **Continue here anyway** dismisses the warning for the current session. A messenger can look like a regular browser, so check the identity shown before joining.
+
+If you see the wrong identity or a welcome screen, copy the complete original link and paste it into **Join Group** where you normally use Fair Money. Include everything after `#`, which contains the invitation key. If automatic copying fails, select the link and copy it manually.
 
 The compact encrypted CBOR format shortens invitation links and retains support for earlier protocol-v2 JSON invitations. It is included in the December 19 stability-testing milestone in the [changelog](../changelog.md).
-
-An embedded messenger browser may have identity storage separate from Safari and the installed PWA. On iOS, open the Fair Money site in Safari, use Share → Add to Home Screen, and enable Open as Web App if offered. Start it from the Home Screen, create or import your identity there, and use that app regularly. If a messenger opens a link in another context, copy the complete link and paste it into **Join Group** in the installed app. When switching from an existing browser identity, export it there and import the encrypted file in the installed app before joining. Settings show whether persistent storage has been granted. [Apple installation guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios).
 
 The [claim capability lifecycle](../protocol/v2/README.md#claim-capability-lifecycle) defines how single-use and reusable invitations are authorized and how concurrent claims are resolved.
 

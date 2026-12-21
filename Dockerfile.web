@@ -25,6 +25,7 @@ COPY packages/core/ packages/core/
 COPY packages/web/ packages/web/
 
 # Build core first (web depends on it), then web
+ARG SPLITLEDGER_DOMAIN
 RUN npm run build --workspace=packages/core && \
     npm run build --workspace=packages/web
 

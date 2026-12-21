@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     createGroupCommandV2,
@@ -25,6 +25,23 @@ afterEach(async () => {
 });
 
 describe('IndexedDbOperationStorageV2', () => {
+    it('checks writes before onboarding even when reading an empty store works', async () => {
+        const databaseName = `fair-money-v2-test-${crypto.randomUUID()}`;
+        databases.push(databaseName);
+        const storage = new IndexedDbOperationStorageV2(databaseName);
+        storages.push(storage);
+        await storage.checkWritable();
+        expect(await storage.loadIdentity()).toBeNull();
+        const write = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+            throw new DOMException('Write blocked', 'QuotaExceededError');
+        });
+        try {
+            await expect(storage.checkWritable()).rejects.toMatchObject({ name: 'QuotaExceededError' });
+        } finally {
+            write.mockRestore();
+        }
+    });
+
     it('implements isolated, idempotent protocol-v2 operation-set persistence', async () => {
         const databaseName = `fair-money-v2-test-${crypto.randomUUID()}`;
         databases.push(databaseName);

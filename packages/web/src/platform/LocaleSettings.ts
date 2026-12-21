@@ -1,4 +1,5 @@
 export interface LocaleSettings {
     load(): string | null;
-    save(locale: string): void;
+    apply(locale: string): void;
+    save(locale: string): boolean;
 }

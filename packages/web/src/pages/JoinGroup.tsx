@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { InviteParseError } from '@splitledger/core';
 import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
 import { IdentityFileImport } from '../components/IdentityFileImport';
-import { BrowserTextSharing } from '../platform/BrowserTextSharing';
-import { isInstalledApplication } from '../platform/BrowserPwa';
-
+import { BrowserGuidance } from '../components/BrowserGuidance';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { browserLinkReceiver } from '../platform/BrowserLinkReceiver';
-import { inviteTokenFromUrl } from '../platform/LinkReceiver';
+import { inviteReference, inviteTokenFromUrl } from '../platform/LinkReceiver';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -22,53 +20,60 @@ export function JoinGroup() {
     const { t } = useI18n();
     const navigate = useNavigate();
     const [inviteLink, setInviteLink] = useState('');
-    const [preview, setPreview] = useState<(InvitePreview & { link: string }) | null>(null);
+    const [preview, setPreview] = useState<InvitePreview | null>(null);
     const [selectedParticipantId, setSelectedParticipantId] = useState('');
-    const [joining, setJoining] = useState(false);
-    const [status, setStatus] = useState('');
+    const [pending, setPending] = useState<'syncing' | 'joining' | null>(null);
     const [error, setError] = useState('');
     const [importing, setImporting] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const requestId = useRef<symbol | null>(null);
+    const joining = pending !== null;
+
+    const resetInvite = (link?: string) => {
+        requestId.current = null;
+        if (link !== undefined) setInviteLink(link);
+        setPreview(null);
+        setSelectedParticipantId('');
+        setError('');
+        setPending(null);
+    };
 
     useEffect(() => {
         const receive = (url: string) => {
-            const token = inviteTokenFromUrl(url);
-            if (token) {
-                setInviteLink(new URL(url).pathname.startsWith('/invite/') ? url : token);
-                setPreview(null);
-                setSelectedParticipantId('');
-                setError('');
-                setCopied(false);
-            }
+            if (inviteTokenFromUrl(url)) resetInvite(url);
         };
+        const initialRequest = Symbol();
+        requestId.current = initialRequest;
         void browserLinkReceiver.getInitialUrl().then((url) => {
-            if (url) receive(url);
+            if (url && initialRequest === requestId.current) receive(url);
         });
-        return browserLinkReceiver.subscribe(receive);
+        const unsubscribe = browserLinkReceiver.subscribe(receive);
+        return () => {
+            requestId.current = null;
+            unsubscribe();
+        };
     }, []);
 
     const loadOrClaim = async () => {
-        const link = inviteLink.trim();
-        if (!link) return;
-        setJoining(true);
+        const link = inviteReference(inviteLink.trim());
+        if (!link || joining || (preview?.status === 'ready' && !selectedParticipantId)) return;
+        const request = Symbol();
+        requestId.current = request;
+        setPending(preview ? 'joining' : 'syncing');
         setError('');
         try {
-            if (!preview || preview.link !== link) {
-                setStatus(t.joinGroup.syncing);
+            if (!preview) {
                 const prepared = await prepareInviteV2(link);
-                setPreview({ ...prepared, link });
+                if (request !== requestId.current) return;
+                setPreview(prepared);
                 setSelectedParticipantId(prepared.status === 'ready' && prepared.participants.length === 1
                     ? prepared.participants[0].participantId : '');
                 return;
             }
-            if (preview.status === 'ready' && !selectedParticipantId) return;
-            setStatus(t.joinGroup.joining);
-            const groupId = await claimInviteV2(
-                preview.link,
-                selectedParticipantId || undefined,
-            );
+            const groupId = await claimInviteV2(link, selectedParticipantId || undefined);
+            if (request !== requestId.current) return;
             navigate(`/group/${groupId}`, { replace: true, state: { fromInvite: true } });
         } catch (caught) {
+            if (request !== requestId.current) return;
             setPreview(null);
             setSelectedParticipantId('');
             if (caught instanceof InviteParseError) {
@@ -80,17 +85,7 @@ export function JoinGroup() {
                 setError(t.joinGroup.joinFailed);
             }
         } finally {
-            setJoining(false);
-            setStatus('');
-        }
-    };
-
-    const copyLink = async () => {
-        try {
-            await new BrowserTextSharing().copy(inviteLink);
-            setCopied(true);
-        } catch {
-            setError(t.joinGroup.copyFailed);
+            if (request === requestId.current) setPending(null);
         }
     };
 
@@ -98,11 +93,13 @@ export function JoinGroup() {
         <Alert>{t.settings.importWarning}</Alert>
         <IdentityFileImport onCancel={() => setImporting(false)} onImported={() => {
             setImporting(false);
-            setPreview(null);
-            setSelectedParticipantId('');
-            setError('');
+            resetInvite();
         }} />
     </div>;
+
+    let action = t.joinGroup.loadInvite;
+    if (preview) action = preview.status === 'already-member' ? t.joinGroup.openGroup : t.joinGroup.joinButton;
+    if (pending) action = t.joinGroup[pending];
 
     return (
         <div className="mx-auto max-w-lg">
@@ -114,25 +111,19 @@ export function JoinGroup() {
                 </CardHeader>
                 <CardContent className="space-y-5">
                 <div>
-                    <Label>{t.joinGroup.inviteLabel}</Label>
+                    <Label htmlFor="invite-link">{t.joinGroup.inviteLabel}</Label>
                     <Input
+                        id="invite-link"
                         type="text"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
                         placeholder={t.joinGroup.invitePlaceholder}
                         value={inviteLink}
-                        onChange={(event) => {
-                            setInviteLink(event.target.value);
-                            setPreview(null);
-                            setSelectedParticipantId('');
-                            setError('');
-                            setCopied(false);
-                        }}
+                        onChange={(event) => resetInvite(event.target.value)}
                         disabled={joining}
                     />
-                    {inviteLink && <Button variant="ghost" size="sm" onClick={() => void copyLink()}>{copied ? t.joinGroup.copied : t.groupDetail.copyInvite}</Button>}
-                    {!isInstalledApplication() && <p className="text-xs leading-relaxed text-[#716969]">{t.joinGroup.installedAppHint}</p>}
+                    <BrowserGuidance joinForm inviteLink={inviteLink} />
                 </div>
                 <div className="rounded-lg bg-[#004502]/5 p-3 text-sm">
                     <p>{t.joinGroup.currentIdentity} <strong>{identity?.displayName}</strong></p>
@@ -169,7 +160,7 @@ export function JoinGroup() {
                         onClick={() => void loadOrClaim()}
                         disabled={!inviteLink.trim() || joining || Boolean(preview?.status === 'ready' && !selectedParticipantId)}
                     >
-                        {joining ? (status || t.joinGroup.joining) : preview?.status === 'already-member' ? t.joinGroup.openGroup : preview ? t.joinGroup.joinButton : t.joinGroup.loadInvite}
+                        {action}
                     </Button>
                 </div>
                 </CardContent>

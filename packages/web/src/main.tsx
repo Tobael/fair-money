@@ -5,7 +5,7 @@ import App from './App.tsx'
 import { browserInstallation, registerApplicationWorker } from './platform/BrowserPwa'
 
 browserInstallation()
-registerApplicationWorker()
+void registerApplicationWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -21,16 +21,14 @@ export const supportedLocales: Locale[] = ['en', 'de'];
 // ─── Detect default locale ───
 
 function detectLocale(stored: string | null): Locale {
-    if (stored && stored in translations) return stored as Locale;
-
-    // Default to German
-    return 'de';
+    return supportedLocales.find((locale) => locale === stored) ?? 'de';
 }
 
 // ─── Context ───
 
 interface I18nContextValue {
     locale: Locale;
+    temporaryLocale: boolean;
     setLocale: (locale: Locale) => void;
     t: Translations;
 }
@@ -39,15 +37,18 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
     const localeSettings = useMemo(() => new BrowserLocaleSettings(), []);
-    const [locale, setLocale] = useState<Locale>(() => detectLocale(localeSettings.load()));
+    const [locale, setActiveLocale] = useState<Locale>(() => detectLocale(localeSettings.load()));
+    const [temporaryLocale, setTemporaryLocale] = useState(false);
 
-    useEffect(() => localeSettings.save(locale), [locale, localeSettings]);
+    useEffect(() => localeSettings.apply(locale), [locale, localeSettings]);
 
-    const t = translations[locale];
+    const setLocale = (next: Locale) => {
+        setActiveLocale(next);
+        setTemporaryLocale(!localeSettings.save(next));
+    };
 
     return (
-        <I18nContext.Provider value={{ locale, setLocale, t }
-        }>
+        <I18nContext.Provider value={{ locale, setLocale, temporaryLocale, t: translations[locale] }}>
             {children}
         </I18nContext.Provider>
     );

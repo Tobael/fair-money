@@ -10,6 +10,8 @@ export interface LinkReceiver {
 export function inviteTokenFromUrl(input: string): string | null {
     try {
         const url = new URL(input);
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+        if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) return null;
         const fragmentKey = new URLSearchParams(url.hash.slice(1)).get('key');
         const queryToken = url.searchParams.get('token');
         if (queryToken && (url.pathname === '/join' || url.pathname === '/invite')) {
@@ -23,4 +25,11 @@ export function inviteTokenFromUrl(input: string): string | null {
     } catch {
         return null;
     }
+}
+
+/** Keep canonical URLs intact for core validation. Unwrap alternate browser routes only at submission. */
+export function inviteReference(input: string): string {
+    const token = inviteTokenFromUrl(input);
+    if (!token || new URL(input).pathname.startsWith('/invite/')) return input;
+    return token;
 }

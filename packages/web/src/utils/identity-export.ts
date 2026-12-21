@@ -2,7 +2,7 @@
  * Identity Export/Import — Password-encrypted identity transfer
  *
  * Uses Web Crypto API:
- *   PBKDF2 (100k iterations, SHA-256) → AES-256-GCM
+ *   PBKDF2 (100k iterations, SHA-256) for AES-256-GCM
  */
 
 const PBKDF2_ITERATIONS = 100_000;

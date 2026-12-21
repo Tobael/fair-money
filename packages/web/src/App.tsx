@@ -31,7 +31,7 @@ function AppRoutes() {
   const { t } = useI18n();
 
   if (!identityReady) {
-    return <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-[#716969]"><Loader2 className="size-5 animate-spin" />{t.common.loadingIdentity}</div>;
+    return <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-muted"><Loader2 className="size-5 animate-spin" />{t.common.loadingIdentity}</div>;
   }
 
   if (!isOnboarded) {
@@ -68,7 +68,7 @@ function AppRoutes() {
 
 function RouteLoading() {
   const { t } = useI18n();
-  return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-[#716969]"><Loader2 className="size-5 animate-spin" />{t.common.loading}</div>;
+  return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted"><Loader2 className="size-5 animate-spin" />{t.common.loading}</div>;
 }
 
 export default function App() {

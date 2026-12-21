@@ -105,8 +105,8 @@ export function JoinGroup() {
         <div className="mx-auto max-w-lg">
             <Card className="animate-fade-in">
                 <CardHeader>
-                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-[#004502]/10"><LogIn className="size-5" /></div>
-                    <CardTitle className="text-2xl normal-case tracking-normal text-[#004502]">{t.joinGroup.title}</CardTitle>
+                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-limewash"><LogIn className="size-5" /></div>
+                    <CardTitle className="text-2xl normal-case tracking-normal text-ink">{t.joinGroup.title}</CardTitle>
                     <CardDescription>{t.joinGroup.subtitle}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5">
@@ -124,9 +124,9 @@ export function JoinGroup() {
                     />
                     <BrowserGuidance joinForm inviteLink={inviteLink} />
                 </div>
-                <div className="rounded-lg bg-[#004502]/5 p-3 text-sm">
+                <div className="rounded-lg bg-sage p-3 text-sm">
                     <p>{t.joinGroup.currentIdentity} <strong>{identity?.displayName}</strong></p>
-                    <p className="mt-1 text-xs text-[#716969]">{t.joinGroup.identityHint}</p>
+                    <p className="mt-1 text-xs text-muted">{t.joinGroup.identityHint}</p>
                     <Button variant="ghost" size="sm" disabled={joining} onClick={() => setImporting(true)}>{t.settings.importButton}</Button>
                 </div>
 
@@ -137,7 +137,7 @@ export function JoinGroup() {
                 {preview?.status === 'ready' && preview.participants.length === 1 && (
                     <div>
                         <Label>{t.joinGroup.invitedAs}</Label>
-                        <div className="rounded-lg bg-[#004502]/5 px-3 py-2 font-medium">{preview.participants[0].displayName}</div>
+                        <div className="rounded-lg bg-sage px-3 py-2 font-medium">{preview.participants[0].displayName}</div>
                     </div>
                 )}
                 {preview?.status === 'ready' && preview.participants.length > 1 && (

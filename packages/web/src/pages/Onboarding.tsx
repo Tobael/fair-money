@@ -44,7 +44,7 @@ export function Onboarding() {
     };
 
     return (
-        <div className="flex min-h-dvh flex-col bg-[#f7f9f7]">
+        <div className="flex min-h-dvh flex-col bg-linear-to-b from-sage via-paper to-paper">
             <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-8 sm:px-6">
             <div className="w-full animate-slide-up">
                 {persistenceWarning ? (
@@ -58,8 +58,8 @@ export function Onboarding() {
                 ) : step === 'welcome' && (
                     <Card>
                         <CardHeader className="items-center text-center">
-                            <BrandLogo width={52} height={52} />
-                            <CardTitle className="text-3xl normal-case tracking-tight text-[#004502]">Fair Money</CardTitle>
+                            <BrandLogo size={64} />
+                            <CardTitle className="text-3xl normal-case tracking-tight text-ink">Fair Money</CardTitle>
                             <CardDescription className="max-w-sm">{t.onboarding.tagline}<br />{t.onboarding.taglineSub}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
@@ -67,7 +67,7 @@ export function Onboarding() {
                             <Button size="lg" className="w-full" onClick={() => setStep('name')}>
                                 {t.onboarding.getStarted}
                             </Button>
-                            <p className="text-sm text-[#716969]">{t.pwa.existingIdentityHint}</p>
+                            <p className="text-sm text-muted">{t.pwa.existingIdentityHint}</p>
                             <Button variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4 shrink-0" />{t.settings.importButton}</Button>
                             <div className="grid gap-2 sm:grid-cols-3">
                                 {([
@@ -75,9 +75,9 @@ export function Onboarding() {
                                     [Smartphone, t.onboarding.featureDevice],
                                     [UserRoundCheck, t.onboarding.featureNoAccount],
                                 ] as const).map(([Icon, text]) => (
-                                    <div key={text} className="flex items-center gap-3 rounded-lg bg-[#004502]/5 p-3 sm:flex-col sm:text-center">
-                                        <Icon className="size-5 shrink-0 text-[#004502]" />
-                                        <span className="text-sm text-[#716969]">{text}</span>
+                                    <div key={text} className="flex items-center gap-3 rounded-xl bg-sage p-3 first:bg-limewash last:bg-gold/35 sm:flex-col sm:text-center">
+                                        <Icon className="size-5 shrink-0 text-ink" />
+                                        <span className="text-sm text-muted">{text}</span>
                                     </div>
                                 ))}
                             </div>
@@ -87,7 +87,7 @@ export function Onboarding() {
 
                 {step === 'name' && (
                     <Card>
-                        <CardHeader><CardTitle className="text-2xl normal-case tracking-normal text-[#004502]">{t.onboarding.whatsYourName}</CardTitle><CardDescription>{t.onboarding.nameSubtitle}</CardDescription></CardHeader>
+                        <CardHeader><CardTitle className="text-2xl normal-case tracking-normal text-ink">{t.onboarding.whatsYourName}</CardTitle><CardDescription>{t.onboarding.nameSubtitle}</CardDescription></CardHeader>
                         <CardContent className="space-y-5">
                             <div>
                                 <Label htmlFor="onboarding-name">{t.settings.displayNameLabel}</Label>
@@ -122,7 +122,7 @@ export function Onboarding() {
                 )}
 
                 {step === 'creating' && (
-                    <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Loader2 className="size-10 animate-spin text-[#004502]" /><h2 className="text-xl font-semibold">{t.onboarding.generatingTitle}</h2><p className="text-sm text-[#716969]">{t.onboarding.generatingSub}</p></CardContent></Card>
+                    <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center"><Loader2 className="size-10 animate-spin text-ink" /><h2 className="text-xl font-semibold">{t.onboarding.generatingTitle}</h2><p className="text-sm text-muted">{t.onboarding.generatingSub}</p></CardContent></Card>
                 )}
                 {step === 'importing' && <IdentityFileImport onCancel={() => setStep('welcome')} onImported={finishOnboarding} />}
             </div>

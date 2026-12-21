@@ -11,7 +11,7 @@ export function AlertDialogContent({ className, ...props }: ComponentProps<typeo
     return (
         <AlertDialogPrimitive.Portal>
             <AlertDialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-[1px]" />
-            <AlertDialogPrimitive.Content className={cn('fixed top-1/2 left-1/2 z-[101] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#004502]/10 bg-white p-6 shadow-xl', className)} {...props} />
+            <AlertDialogPrimitive.Content className={cn('fixed top-1/2 left-1/2 z-[101] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-rule bg-surface p-6 shadow-xl', className)} {...props} />
         </AlertDialogPrimitive.Portal>
     );
 }
@@ -25,9 +25,9 @@ export function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>
 }
 
 export function AlertDialogTitle({ className, ...props }: ComponentProps<typeof AlertDialogPrimitive.Title>) {
-    return <AlertDialogPrimitive.Title className={cn('text-lg font-semibold text-[#004502]', className)} {...props} />;
+    return <AlertDialogPrimitive.Title className={cn('text-lg font-semibold text-ink', className)} {...props} />;
 }
 
 export function AlertDialogDescription({ className, ...props }: ComponentProps<typeof AlertDialogPrimitive.Description>) {
-    return <AlertDialogPrimitive.Description className={cn('text-sm leading-relaxed text-[#716969]', className)} {...props} />;
+    return <AlertDialogPrimitive.Description className={cn('text-sm leading-relaxed text-muted', className)} {...props} />;
 }

@@ -23,10 +23,10 @@ const de: Translations = {
         member: 'Mitglied',
     },
     onboarding: {
-        tagline: 'Teile Ausgaben mit Freunden.',
-        taglineSub: 'Kryptographisch sicher. Offline-first. Privat.',
+        tagline: 'Kosten teilen. Privat bleiben.',
+        taglineSub: 'Euer Verlauf bleibt auf euren Geräten.',
         featureEncrypted: 'Ende-zu-Ende-verschlüsselt',
-        featureDevice: 'Funktioniert auf jedem Gerät',
+        featureDevice: 'Auch offline nutzbar',
         featureNoAccount: 'Kein Konto erforderlich',
         getStarted: "Los geht\u2019s",
         whatsYourName: 'Wie heißt du?',

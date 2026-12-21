@@ -173,8 +173,8 @@ export function Settings() {
     return (
         <div className="mx-auto max-w-2xl space-y-4 pb-8">
             <div className="mb-2">
-                <h1 className="text-3xl font-bold tracking-tight text-[#004502]">{t.settings.title}</h1>
-                <p className="mt-1 text-sm text-[#716969]">{t.settings.subtitle}</p>
+                <h1 className="text-3xl leading-snug font-bold tracking-tight break-words text-ink">{t.settings.title}</h1>
+                <p className="mt-1 text-sm text-muted">{t.settings.subtitle}</p>
                 <AppVersion />
             </div>
 
@@ -188,13 +188,13 @@ export function Settings() {
             <Card>
                 <CardHeader><CardTitle>{t.pwa.storageTitle}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
-                    <p className="text-sm text-[#716969]">{isInstalledApplication() ? t.pwa.installedContext : t.pwa.browserContext}</p>
+                    <p className="text-sm text-muted">{isInstalledApplication() ? t.pwa.installedContext : t.pwa.browserContext}</p>
                     <BrowserGuidance showTransferLink={false} />
                     <p className="text-sm font-medium" role="status">{persistenceStatus === 'best-effort' ? t.pwa.bestEffort : t.pwa[persistenceStatus]}</p>
                     {persistenceStatus !== 'persistent' && persistenceStatus !== 'checking' && (
                         <Button variant="secondary" size="sm" onClick={() => void protectStorage()}>{t.pwa.requestPersistence}</Button>
                     )}
-                    <p className="text-sm text-[#716969]">{t.pwa.backupHint}</p>
+                    <p className="text-sm text-muted">{t.pwa.backupHint}</p>
                 </CardContent>
             </Card>
 
@@ -225,7 +225,7 @@ export function Settings() {
                     </div>
                     <div>
                         <Label>{t.settings.rootKeyLabel}</Label>
-                        <code className="mt-1 block rounded-lg bg-[#f7f9f7] px-3 py-2 text-xs text-[#004502]">
+                        <code className="mt-1 block rounded-lg bg-paper px-3 py-2 text-xs text-ink">
                             {pubkeyShort}
                         </code>
                     </div>
@@ -275,10 +275,10 @@ export function Settings() {
                 <div className="flex items-center justify-between gap-3">
                     <div>
                         <div className="font-semibold">
-                            {identity.device.deviceName} <span className="text-xs font-normal text-[#716969]">({t.settings.thisDevice})</span>
+                            {identity.device.deviceName} <span className="text-xs font-normal text-muted">({t.settings.thisDevice})</span>
                         </div>
-                        <code className="text-xs text-[#716969]">{devicePubkeyShort}</code>
-                        <div className="text-xs text-[#716969]">{signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519'}</div>
+                        <code className="text-xs text-muted">{devicePubkeyShort}</code>
+                        <div className="text-xs text-muted">{signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519'}</div>
                     </div>
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${currentDeviceRevoked ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
                         {currentDeviceRevoked ? t.settings.deviceRevokedLabel : t.common.active}
@@ -287,7 +287,7 @@ export function Settings() {
 
                 {!currentDeviceRevoked && signingSuiteForKey(identity.device.deviceKeyPair.publicKey) === 'ed25519' && (
                     <div className="mt-4 space-y-2">
-                        <p className="text-sm text-[#716969]">{t.settings.signingUpgradeDescription}</p>
+                        <p className="text-sm text-muted">{t.settings.signingUpgradeDescription}</p>
                         <Button variant="secondary" disabled={busy} onClick={() => void handleSigningUpgrade()}>{t.settings.signingUpgradeButton}</Button>
                     </div>
                 )}
@@ -295,14 +295,14 @@ export function Settings() {
                 {/* Other Devices */}
                 {[...authorizedDevices.keys()].some((key) => key !== identity.device.deviceKeyPair.publicKey) && (
                     <>
-                        <h4 className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-[#716969]">{t.settings.authorizedDevices}</h4>
+                        <h4 className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t.settings.authorizedDevices}</h4>
                         <div className="space-y-2">
                             {[...authorizedDevices.entries()].filter(([k]) => k !== identity.device.deviceKeyPair.publicKey).map(([key, data]) => (
-                                <div key={key} className="flex items-center justify-between gap-3 rounded-lg bg-[#f7f9f7] p-3">
+                                <div key={key} className="flex items-center justify-between gap-3 rounded-lg bg-paper p-3">
                                     <div className="min-w-0">
                                         <div className="truncate font-medium">{data.name}</div>
-                                        <code className="block text-xs text-[#716969]">{shortPublicKey(key)}</code>
-                                        <div className="text-xs text-[#716969]">{t.settings.groupAccessCount(data.groups.length)}</div>
+                                        <code className="block text-xs text-muted">{shortPublicKey(key)}</code>
+                                        <div className="text-xs text-muted">{t.settings.groupAccessCount(data.groups.length)}</div>
                                     </div>
                                     <ConfirmationAction description={t.settings.confirmRevoke} onConfirm={() => handleRevoke(key)} destructive>
                                         <Button variant="secondary" size="sm" className="text-red-700" disabled={busy}>{t.settings.revoke}</Button>
@@ -325,7 +325,7 @@ export function Settings() {
                             {t.settings.exportButton}
                         </Button>
                     ) : (
-                        <div className="space-y-3 rounded-lg bg-[#f7f9f7] p-4">
+                        <div className="space-y-3 rounded-lg bg-paper p-4">
                             <Label htmlFor="export-password">{t.settings.passwordPrompt}</Label>
                             <Input id="export-password"
                                 type="password"
@@ -347,7 +347,7 @@ export function Settings() {
                             {t.settings.importButton}
                         </Button>
                     ) : (
-                        <div className="space-y-3 rounded-lg bg-[#f7f9f7] p-4">
+                        <div className="space-y-3 rounded-lg bg-paper p-4">
                             <Alert className="rounded-lg border border-amber-700/15">{t.settings.importWarning}</Alert>
                             <Label htmlFor="import-file">{t.onboarding.identityFileLabel}</Label>
                             <Input id="import-file"
@@ -399,8 +399,8 @@ export function Settings() {
                 <CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="size-5" />{t.settings.securityTitle}</CardTitle></CardHeader>
                 <CardContent className="space-y-3">
                     {[t.settings.securityIdentity(identityAlgorithm), t.settings.securitySigned, t.settings.securityRelay].map((text, i) => (
-                        <div key={i} className="flex gap-3 text-sm text-[#716969]">
-                            <KeyRound className="mt-0.5 size-4 shrink-0 text-[#004502]" />
+                        <div key={i} className="flex gap-3 text-sm text-muted">
+                            <KeyRound className="mt-0.5 size-4 shrink-0 text-ink" />
                             <span>{text}</span>
                         </div>
                     ))}

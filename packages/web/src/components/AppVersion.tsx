@@ -18,7 +18,7 @@ export function AppVersion({ recoveryPage = false }: { recoveryPage?: boolean })
         }
     };
     return (
-        <div className="text-xs text-[#716969]">
+        <div className="text-xs text-muted">
             <div className={`flex flex-wrap items-center gap-x-2 ${recoveryPage ? 'justify-center' : ''}`}>
                 <span className="tabular-nums">{applicationVersion()}</span>
                 <ConfirmationAction description={pwa.forceHint} onConfirm={reload}>
@@ -36,7 +36,7 @@ export function AppVersion({ recoveryPage = false }: { recoveryPage?: boolean })
 export function Recovery() {
     const { t } = useI18n();
     return (
-        <main className="mx-auto mt-12 max-w-md space-y-4 rounded-xl bg-white p-6 text-center shadow">
+        <main className="mx-auto mt-12 max-w-md space-y-4 rounded-xl bg-surface p-6 text-center shadow">
             <img className="mx-auto size-14" src="/icon-192.png" alt="" />
             <h1 className="text-xl font-semibold">Fair Money</h1>
             <p className="text-sm">{t.pwa.recovery}</p>

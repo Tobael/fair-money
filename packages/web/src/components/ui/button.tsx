@@ -4,13 +4,13 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-    'inline-flex text-center leading-snug [&_svg]:shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004502]/40 disabled:pointer-events-none disabled:opacity-50',
+    'inline-flex text-center leading-snug [&_svg]:shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine/75 disabled:pointer-events-none disabled:opacity-50',
     {
         variants: {
             variant: {
-                default: 'bg-[#004502] text-white hover:bg-[#003601]',
-                secondary: 'border border-[#004502]/15 bg-[#eef4ef] text-[#004502] hover:border-[#004502]/35 hover:bg-[#e5eee6]',
-                ghost: 'text-[#716969] hover:bg-[#004502]/5 hover:text-[#004502]',
+                default: 'bg-forest text-white hover:bg-ink',
+                secondary: 'border border-rule bg-sage text-ink hover:border-pine hover:bg-limewash',
+                ghost: 'text-muted hover:bg-sage hover:text-ink',
                 destructive: 'bg-red-600 text-white hover:bg-red-700',
             },
             size: {

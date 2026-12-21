@@ -87,7 +87,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                 </div>
                             ))}
                             {suggestions.map(({ from, to, amount }) => (
-                                <div key={`${from}:${to}:${amount}`} className="rounded-lg bg-[#004502]/[0.03] p-3">
+                                <div key={`${from}:${to}:${amount}`} className="rounded-lg bg-sage p-3">
                                     <div className="flex flex-wrap items-center gap-1 break-all">
                                         {name(from)}<ArrowRight className="size-4" />{name(to)}
                                         <strong className="ml-auto">{formatMoney(BigInt(amount), currency, locale)}</strong>
@@ -95,7 +95,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                     {from === myId ? (
                                         <PaymentEntry maximum={amount} currency={currency} recipient={name(to)} busy={busy}
                                             onRecord={value => run(() => createSettlementV2(state.groupId as GroupId, from, to, value, currency))} />
-                                    ) : <p className="mt-1 text-xs text-[#716969]">
+                                    ) : <p className="mt-1 text-xs text-muted">
                                         {state.participants[from]?.status === 'unclaimed' ? text.invitePayer : text.payerMustSettle}
                                     </p>}
                                 </div>
@@ -113,7 +113,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                     {name(payment.from)}<ArrowRight className="size-4" />{name(payment.to)}
                                     <strong className="ml-auto">{formatMoney(BigInt(payment.amountMinorUnits), payment.currency, locale)}</strong>
                                 </div>
-                                <p className="text-xs text-[#716969]">{new Date(payment.createdAt).toLocaleString(locale)}
+                                <p className="text-xs text-muted">{new Date(payment.createdAt).toLocaleString(locale)}
                                     {payment.concurrent && <strong className="ml-2 text-amber-900">{text.parallelPayment}</strong>}
                                 </p>
                                 {payment.voidedAt ? <p className="text-xs">{text.cancelled} · {new Date(payment.voidedAt).toLocaleString(locale)}</p>

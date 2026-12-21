@@ -37,8 +37,8 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
     return (
         <Card className="animate-fade-in">
             <CardHeader className="items-center text-center">
-                <div className="flex size-11 items-center justify-center rounded-full bg-[#004502]/10 text-[#004502]"><FileKey2 className="size-5" /></div>
-                <CardTitle className="text-xl normal-case tracking-normal text-[#004502]">{t.onboarding.fileImportTitle}</CardTitle>
+                <div className="flex size-11 items-center justify-center rounded-full bg-limewash text-ink"><FileKey2 className="size-5" /></div>
+                <CardTitle className="text-xl normal-case tracking-normal text-ink">{t.onboarding.fileImportTitle}</CardTitle>
                 <CardDescription>{t.onboarding.fileImportSubtitle}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -50,7 +50,7 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
                 <div className="space-y-2">
                     <Label htmlFor="identity-password">{t.settings.passwordPrompt}</Label>
                     <Input id="identity-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void importFile(); }} autoComplete="current-password" disabled={busy} />
-                    {password.length > 0 && password.length < 6 && <p className="text-xs text-[#716969]">{t.settings.passwordMinLength}</p>}
+                    {password.length > 0 && password.length < 6 && <p className="text-xs text-muted">{t.settings.passwordMinLength}</p>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="ghost" onClick={onCancel} disabled={busy}><X className="size-4" />{t.common.cancel}</Button>

@@ -49,7 +49,7 @@ export function GroupDetail() {
     };
 
     if (!loaded || loaded.groupId !== groupId) {
-        return <div className="p-8 text-[#716969]">{t.common.loading}</div>;
+        return <div className="p-8 text-muted">{t.common.loading}</div>;
     }
 
     const { state } = loaded;
@@ -62,11 +62,11 @@ export function GroupDetail() {
         return (
             <Card className="mx-auto max-w-lg animate-fade-in text-center" role="status">
                 <CardContent className="flex flex-col items-center gap-4 py-8">
-                <div className="flex size-12 items-center justify-center rounded-full bg-[#004502]/10 text-[#004502]">{waitingForHistory ? <Clock3 className="size-6" /> : <ShieldX className="size-6" />}</div>
+                <div className="flex size-12 items-center justify-center rounded-full bg-limewash text-ink">{waitingForHistory ? <Clock3 className="size-6" /> : <ShieldX className="size-6" />}</div>
                 <h2 className="text-xl font-semibold">
                     {waitingForHistory ? t.groupDetail.waitingForMemberTitle : t.groupDetail.accessDeniedTitle}
                 </h2>
-                <p className="max-w-md text-sm text-[#716969]">
+                <p className="max-w-md text-sm text-muted">
                     {waitingForHistory ? t.groupDetail.waitingForMemberText : t.groupDetail.accessDeniedText}
                 </p>
                 <Button asChild variant="secondary"><Link to="/dashboard"><ArrowLeft className="size-4" />{t.groupDetail.backToGroups}</Link></Button>
@@ -77,12 +77,12 @@ export function GroupDetail() {
 
     return <>
         {location.state?.fromInvite === true && (
-            <Card className="mb-5 space-y-4 border-[#004502]/20">
+            <Card className="mb-5 space-y-4 border-pine/50">
                 <div className="flex items-start gap-3" role="status">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#004502]/10 text-[#004502]"><Check className="size-5" /></div>
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-limewash text-ink"><Check className="size-5" /></div>
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold text-[#004502]">{t.joinGroup.joinedTitle}</h2>
-                        <p className="text-sm text-[#716969]">{t.dashboard.returnHint} <Link to="/" className="break-all font-medium text-[#004502] underline underline-offset-2">{applicationHomeUrl()}</Link>. {t.dashboard.inviteHint}</p>
+                        <h2 className="text-lg font-semibold text-ink">{t.joinGroup.joinedTitle}</h2>
+                        <p className="text-sm text-muted">{t.dashboard.returnHint} <Link to="/" className="break-all font-medium text-ink underline underline-offset-2">{applicationHomeUrl()}</Link>. {t.dashboard.inviteHint}</p>
                     </div>
                 </div>
                 <BrowserGuidance />
@@ -174,10 +174,10 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
     return (
         <div className="animate-fade-in space-y-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
+                <div className="min-w-0">
                     <Button asChild variant="ghost" size="sm" className="-ml-3 mb-1"><Link to="/dashboard"><ArrowLeft className="size-4" />{t.groupDetail.backToGroups}</Link></Button>
-                    <h1 className="text-3xl font-bold tracking-tight text-[#004502]">{state.groupName}</h1>
-                    <p className="mt-1 text-sm text-[#716969]">{participants.length} {participants.length === 1 ? t.common.member : t.common.members}</p>
+                    <h1 className="text-3xl leading-snug font-bold tracking-tight break-words text-ink">{state.groupName}</h1>
+                    <p className="mt-1 text-sm text-muted">{participants.length} {participants.length === 1 ? t.common.member : t.common.members}</p>
                 </div>
                 <Button asChild className="w-full sm:w-auto"><Link to={`/group/${state.groupId}/expense`}><Plus className="size-4" />{t.groupDetail.addExpense}</Link></Button>
             </div>
@@ -189,7 +189,7 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                         const invite = inviteLinks[participant.participantId];
                         const link = invite && linkIsActive(invite.capabilityId) ? invite.url : null;
                         return (
-                            <div key={participant.participantId} className="rounded-lg border border-[#004502]/10 p-3">
+                            <div key={participant.participantId} className="rounded-lg border border-rule p-3">
                                 <div className="flex flex-wrap items-center gap-1">
                                     {editingParticipantId === participant.participantId ? (
                                         <div className="flex w-full items-end gap-1">
@@ -200,7 +200,7 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                             <Button variant="ghost" size="icon" aria-label={t.common.cancel} disabled={participantBusy} onClick={() => setEditingParticipantId(null)}><X className="size-4" /></Button>
                                             <Button size="icon" title={t.groupDetail.saveParticipantName} aria-label={t.groupDetail.saveParticipantName} disabled={!editedParticipantName.trim() || participantBusy} onClick={() => void saveParticipantName(participant.participantId)}><Check className="size-4" /></Button>
                                         </div>
-                                    ) : <div className="flex min-w-0 flex-1 flex-col items-start gap-1"><strong className="max-w-full break-words">{participant.displayName}</strong><span className="shrink-0 rounded-full bg-[#004502]/10 px-2 py-1 text-xs font-medium text-[#004502]">{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
+                                    ) : <div className="flex min-w-0 flex-1 flex-col items-start gap-1"><strong className="max-w-full break-words">{participant.displayName}</strong><span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium text-ink ${participant.status === 'claimed' ? 'bg-limewash' : 'bg-gold/35'}`}>{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
                                     {isCreator && editingParticipantId !== participant.participantId && (
                                         <div className="flex flex-wrap gap-0">
                                             <Button variant="ghost" size="icon" disabled={participantBusy} title={t.groupDetail.renameParticipant} aria-label={t.groupDetail.renameParticipant} onClick={() => {
@@ -241,7 +241,7 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                     })}
                     {participantError && <p role="alert" className="text-sm text-red-700">{participantError}</p>}
                     {isCreator && (
-                        <div className="border-t border-[#004502]/10 pt-3">
+                        <div className="border-t border-rule pt-3">
                             <Label htmlFor="participant-name">{t.groupDetail.participantNameLabel}</Label>
                             <div className="flex gap-2">
                                 <Input id="participant-name" disabled={participantBusy} value={participantName} onChange={(event) => setParticipantName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void addParticipant(); }} />
@@ -251,12 +251,12 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                             </div>
                             {(hasUnclaimedSlots || hasActiveOpenInvites) && (
                                 <div className="mt-3 space-y-2">
-                                    <p className="text-sm text-[#716969]">{t.groupDetail.genericInviteHelp}</p>
+                                    <p className="text-sm text-muted">{t.groupDetail.genericInviteHelp}</p>
                                     {hasUnclaimedSlots ? (
                                         <Button variant="secondary" size="sm" className="w-full sm:w-auto" disabled={participantBusy} onClick={() => void createGenericInvite()}>
                                             <Link2 className="size-4" />{t.groupDetail.createGenericInvite}
                                         </Button>
-                                    ) : <p className="text-xs text-[#716969]">{t.groupDetail.openInviteGroupFull}</p>}
+                                    ) : <p className="text-xs text-muted">{t.groupDetail.openInviteGroupFull}</p>}
                                     {activeGenericLinks.map((link) => (
                                         <InviteCopy key={link.capabilityId} link={link.url} field="always" />
                                     ))}

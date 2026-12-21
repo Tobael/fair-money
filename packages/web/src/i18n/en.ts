@@ -375,10 +375,10 @@ const en: Translations = {
         member: 'member',
     },
     onboarding: {
-        tagline: 'Split expenses with friends.',
-        taglineSub: 'Cryptographically secure. Offline-first. Private.',
+        tagline: 'Split the bill. Keep it private.',
+        taglineSub: 'Your group history stays on your devices.',
         featureEncrypted: 'End-to-end encrypted',
-        featureDevice: 'Works on any device',
+        featureDevice: 'Works offline',
         featureNoAccount: 'No account required',
         getStarted: 'Get Started',
         whatsYourName: "What's your name?",

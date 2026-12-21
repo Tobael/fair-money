@@ -40,11 +40,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="flex min-h-dvh flex-col">
             {storageWarning}
             {connectionWarning}
-            <nav className="sticky top-0 z-50 border-b border-[#004502]/10 bg-white/95 px-3 py-2 backdrop-blur sm:px-6">
+            <nav className="sticky top-0 z-50 border-b border-rule bg-surface/95 px-3 py-2 backdrop-blur sm:px-6">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
                     <div className="flex items-center">
-                        <Link to="/dashboard" aria-label="Fair Money" className="flex items-center gap-2 font-bold text-[#004502]">
-                            <BrandLogo width={28} height={28} />
+                        <Link to="/dashboard" aria-label="Fair Money" className="flex items-center gap-2 font-bold text-ink">
+                            <BrandLogo size={32} />
                             <span className="hidden sm:inline">Fair Money</span>
                         </Link>
                         <div className="ml-3">
@@ -55,7 +55,7 @@ export function Layout({ children }: { children: ReactNode }) {
                         <Link
                             to="/dashboard"
                             aria-label={t.nav.groups}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-[#004502]/10 text-[#004502]' : 'text-[#716969] hover:bg-[#004502]/5'}`}
+                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <UsersRound className="size-4" /><span className="hidden md:inline">{t.nav.groups}</span>
                         </Link>
@@ -63,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
                             to="/settings"
                             aria-label={t.settings.title}
                             title={identity?.displayName ?? t.settings.title}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-[#004502]/10 text-[#004502]' : 'text-[#716969] hover:bg-[#004502]/5'}`}
+                            className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <Settings className="size-4" /><span className="hidden max-w-48 truncate lg:inline">{identity?.displayName ?? t.settings.title}</span>
                         </Link>
@@ -72,7 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
                             aria-label={t.settings.languageTitle}
                             value={locale}
                             onChange={e => setLocale(e.target.value as typeof locale)}
-                            className="h-9 cursor-pointer rounded-lg border border-[#004502]/15 bg-transparent px-2 text-xs text-[#716969] outline-none focus:ring-2 focus:ring-[#004502]/30"
+                            className="h-9 cursor-pointer rounded-lg border border-rule bg-transparent px-2 text-xs text-muted outline-none focus:ring-2 focus:ring-pine/75"
                         >
                             {supportedLocales.map(l => (
                                 <option key={l} value={l}>

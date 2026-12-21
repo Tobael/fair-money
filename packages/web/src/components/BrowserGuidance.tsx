@@ -52,7 +52,7 @@ export function BrowserGuidance({ inviteLink, joinForm = false, showTransferLink
     const handoff = copy && (
         <div className="space-y-2">
             {!standalone && (
-                <p className="text-sm text-[#36513a]">{t.pwa.inviteCopyHint}</p>
+                <p className="text-sm text-muted">{t.pwa.inviteCopyHint}</p>
             )}
             {copy}
         </div>
@@ -64,11 +64,11 @@ export function BrowserGuidance({ inviteLink, joinForm = false, showTransferLink
 
     return <>
         {handoff}
-        <section className="space-y-3 rounded-xl border border-[#004502]/15 bg-[#edf4ee] p-4 text-sm text-[#36513a]" aria-label={title}>
+        <section className="space-y-3 rounded-xl border border-rule bg-sage p-4 text-sm text-muted" aria-label={title}>
             <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/80 text-[#004502]"><Smartphone className="size-5" /></div>
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/80 text-ink"><Smartphone className="size-5" /></div>
                 <div className="space-y-1">
-                    <h2 className="font-semibold text-[#004502]">{title}</h2>
+                    <h2 className="font-semibold text-ink">{title}</h2>
                     <p>{installed ? t.pwa.launchInstalled : t.pwa.installBenefits}</p>
                 </div>
             </div>

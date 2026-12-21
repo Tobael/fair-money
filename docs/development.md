@@ -25,6 +25,8 @@ npm --workspace=packages/web run dev -- --host
 
 Open `http://localhost:5173`. Vite proxies local relay requests to port 8443. For public use, configure a secure WebSocket endpoint as described in [Self-hosting a relay](relay-self-hosting.md).
 
+The app icon comes from `packages/web/public/favicon.svg`. After editing it, run `sh scripts/build-icons.sh` with `rsvg-convert` installed to generate the PNG icons and copy the SVG into the documentation.
+
 The web build reads `FAIR_MONEY_DOMAIN` to generate the absolute HTTPS image URL for messenger previews. Compose passes the public frontend hostname to the web image. For a standalone build, set this environment variable to the hostname, for example `expenses.example.com`. Local builds without a configured hostname use a relative image path.
 
 ## Repository structure

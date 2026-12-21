@@ -34,8 +34,8 @@ export function CreateGroup() {
         <div className="mx-auto max-w-lg">
             <Card className="animate-fade-in">
                 <CardHeader>
-                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-[#004502]/10"><Users className="size-5" /></div>
-                    <CardTitle className="text-2xl normal-case tracking-normal text-[#004502]">{t.createGroup.title}</CardTitle>
+                    <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-limewash"><Users className="size-5" /></div>
+                    <CardTitle className="text-2xl normal-case tracking-normal text-ink">{t.createGroup.title}</CardTitle>
                     <CardDescription>{t.createGroup.subtitle}</CardDescription>
                 </CardHeader>
                 <CardContent>

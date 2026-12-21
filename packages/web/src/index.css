@@ -1,105 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
-/* ═══════════════════════════════════════════════════════════════════════════ */
-/* Design Tokens                                                              */
-/* ═══════════════════════════════════════════════════════════════════════════ */
-
-:root {
-    /* Base colors - Fair Money Theme */
-    /* Palette: #716969 (Gray), #FFFFFF (White), #004502 (Green), #D2D6EF (Lavender), #9B7E46 (Gold) */
-
-    --bg-primary: #F7F9F7;
-    --bg-secondary: #FFFFFF;
-    /* Very subtle cool gray */
-    --bg-tertiary: #D2D6EF;
-    /* Lavender tint */
-    --bg-card: #FFFFFF;
-    --bg-card-hover: #FFFFFF;
-
-    /* Glass effect */
-    --glass-bg: #FFFFFF;
-    --glass-border: rgba(0, 69, 2, 0.1);
-    /* Green tint border */
-    --glass-shadow: 0 1px 3px rgba(0, 69, 2, 0.06);
-    --glass-blur: none;
-
-    /* Accent colors */
-    --accent-primary: #004502;
-    /* Deep Green */
-    --accent-primary-dim: rgba(0, 69, 2, 0.1);
-    --accent-primary-glow: rgba(0, 69, 2, 0.2);
-    --accent-secondary: #9B7E46;
-    /* Gold/Bronze */
-    --accent-secondary-dim: rgba(155, 126, 70, 0.15);
-    --accent-gradient: linear-gradient(135deg, #004502, #9B7E46);
-    --accent-gradient-subtle: linear-gradient(135deg, rgba(0, 69, 2, 0.05), rgba(155, 126, 70, 0.05));
-
-    /* Semantic colors */
-    --success: #059669;
-    /* Green-600 */
-    --success-dim: rgba(5, 150, 105, 0.1);
-    --warning: #d97706;
-    /* Amber-600 */
-    --warning-dim: rgba(217, 119, 6, 0.1);
-    --danger: #dc2626;
-    /* Red-600 */
-    --danger-dim: rgba(220, 38, 38, 0.1);
-
-    /* Text */
-    --text-primary: #004502;
-    /* Deep Green as primary text */
-    --text-secondary: #716969;
-    /* Gray */
-    --text-tertiary: #9ca3af;
-    --text-accent: #9B7E46;
-    /* Gold */
-    --text-inverse: #FFFFFF;
-
-    /* Typography */
-    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-size-xs: 0.75rem;
-    --font-size-sm: 0.875rem;
-    --font-size-base: 1rem;
-    --font-size-lg: 1.125rem;
-    --font-size-xl: 1.25rem;
-    --font-size-2xl: 1.5rem;
-    --font-size-3xl: 1.875rem;
-    --font-size-4xl: 2.25rem;
-
-    /* Spacing */
-    --space-1: 0.25rem;
-    --space-2: 0.5rem;
-    --space-3: 0.75rem;
-    --space-4: 1rem;
-    --space-5: 1.25rem;
-    --space-6: 1.5rem;
-    --space-8: 2rem;
-    --space-10: 2.5rem;
-    --space-12: 3rem;
-    --space-16: 4rem;
-
-    /* Borders */
-    --radius-sm: 0.5rem;
-    --radius-md: 0.75rem;
-    --radius-lg: 1rem;
-    --radius-xl: 1.25rem;
-    --radius-full: 9999px;
-
-    /* Transitions */
-    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════ */
-/* Reset & Base                                                               */
-/* ═══════════════════════════════════════════════════════════════════════════ */
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
+@theme {
+    --color-ink: #113f32;
+    --color-muted: #456457;
+    --color-forest: #14543d;
+    --color-pine: #286d52;
+    --color-paper: #faf9f2;
+    --color-surface: #fffef7;
+    --color-rule: #c9d6c6;
+    --color-sage: #e6eee6;
+    --color-limewash: #e2f2c8;
+    --color-gold: #ffda80;
 }
 
 html {
@@ -109,9 +20,9 @@ html {
 }
 
 body {
-    font-family: var(--font-family);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--color-paper);
+    color: var(--color-ink);
     line-height: 1.6;
     min-height: 100vh;
     min-height: 100dvh;
@@ -129,19 +40,29 @@ body {
     max-width: 100vw;
 }
 
-a:not([data-slot="button"]) {
-    color: var(--accent-primary);
-    text-decoration: none;
-    transition: color var(--transition-fast);
-}
+@layer base {
+    a:not([data-slot="button"]) {
+        color: var(--color-forest);
+        transition: color 150ms ease;
+    }
 
-a:not([data-slot="button"]):hover {
-    color: var(--accent-secondary);
+    a:not([data-slot="button"]):hover {
+        color: var(--color-pine);
+    }
+
+    :focus-visible {
+        outline-color: var(--color-pine);
+    }
+
+    ::selection {
+        background: var(--color-gold);
+        color: var(--color-ink);
+    }
 }
 
 /* Long-form legal documents */
 .legal-document {
-    color: #4f4949;
+    color: var(--color-muted);
     font-size: 0.9375rem;
     line-height: 1.75;
     overflow-wrap: anywhere;
@@ -154,7 +75,7 @@ a:not([data-slot="button"]):hover {
 .legal-document h2 {
     margin: 2.5rem 0 0.75rem;
     scroll-margin-top: 5rem;
-    color: var(--text-primary);
+    color: var(--color-ink);
     font-size: 1.4rem;
     font-weight: 700;
     line-height: 1.3;
@@ -163,7 +84,7 @@ a:not([data-slot="button"]):hover {
 
 .legal-document h3 {
     margin: 1.75rem 0 0.5rem;
-    color: var(--text-primary);
+    color: var(--color-ink);
     font-size: 1.05rem;
     font-weight: 650;
     line-height: 1.4;
@@ -184,14 +105,14 @@ a:not([data-slot="button"]):hover {
 }
 
 .legal-document strong {
-    color: #312d2d;
+    color: var(--color-ink);
     font-weight: 650;
 }
 
 .legal-document a {
     font-weight: 550;
     text-decoration: underline;
-    text-decoration-color: rgba(0, 69, 2, 0.25);
+    text-decoration-color: var(--color-pine);
     text-underline-offset: 0.16em;
 }
 
@@ -200,9 +121,9 @@ a:not([data-slot="button"]):hover {
     gap: 0.25rem 1.5rem;
     margin-top: 1rem;
     padding: 1rem 1rem 1rem 2.25rem;
-    border: 1px solid rgba(0, 69, 2, 0.1);
+    border: 1px solid var(--color-rule);
     border-radius: 0.75rem;
-    background: #f7f9f7;
+    background: var(--color-surface);
 }
 
 @media (min-width: 640px) {
@@ -243,28 +164,6 @@ a:not([data-slot="button"]):hover {
     }
 }
 
-@keyframes pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.5;
-    }
-}
-
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0;
-    }
-
-    100% {
-        background-position: 200% 0;
-    }
-}
-
 .animate-fade-in {
     animation: fadeIn 0.4s ease-out both;
 }
@@ -290,8 +189,8 @@ a:not([data-slot="button"]):hover {
     animation-delay: 0.2s;
 }
 
-.stagger-5 {
-    animation-delay: 0.25s;
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-in, .animate-slide-up { animation: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
@@ -307,6 +206,6 @@ a:not([data-slot="button"]):hover {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--bg-tertiary);
+    background: var(--color-rule);
     border-radius: 3px;
 }

@@ -166,15 +166,15 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                     </div>
                     <fieldset className="space-y-2">
                         <legend className="text-sm font-semibold">{labels.splitLabel}</legend>
-                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#004502]/5 p-1 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-sage p-1 sm:grid-cols-4">
                             {(['equal', 'custom', 'percent', 'shares'] as const).map(item => (
                                 <Button key={item} size="sm" variant={mode === item ? 'default' : 'ghost'} aria-pressed={mode === item}
                                     onClick={() => switchMode(item)}>{labels[item]}</Button>
                             ))}
                         </div>
-                        <p className="text-xs text-[#716969]">{mode === 'custom' || percent ? labels.customSplitHelp : labels.selectPeople}</p>
+                        <p className="text-xs text-muted">{mode === 'custom' || percent ? labels.customSplitHelp : labels.selectPeople}</p>
                         {members.map(({ participantId: id, displayName }) => (
-                            <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm">
+                            <div key={id} className={`flex flex-wrap items-center gap-2 rounded-lg border border-rule p-2 text-sm ${excluded.has(id) ? '' : 'bg-sage/60'}`}>
                                 <Button variant="ghost" size="sm" className="min-w-20 flex-1 justify-start px-1" onClick={() => toggle(id)}
                                     aria-pressed={!excluded.has(id)} disabled={!excluded.has(id) && eligible.length === 1}>
                                     {excluded.has(id) ? <X className="size-4" /> : <Check className="size-4 text-emerald-700" />}

@@ -33,10 +33,10 @@ function History({ group, id }: { group: GroupStateV2; id: string }) {
     return (
         <ol className="mt-2 space-y-3 text-sm">
             {group.revisions[id].map(({ operationId, createdAt, author, payload }) => (
-                <li key={operationId} className="space-y-1 border-l-2 border-[#004502]/20 pl-3">
+                <li key={operationId} className="space-y-1 border-l-2 border-pine/50 pl-3">
                     <strong>{payload.type === 'ExpenseCreated' ? text.created : payload.type === 'ExpenseCorrected' ? text.corrected : text.removed}
                         {operationId === current && ` · ${text.current}`}</strong>
-                    <p className="text-xs text-[#716969]">{[author, new Date(createdAt).toLocaleString(locale)].filter(Boolean).join(' · ')}</p>
+                    <p className="text-xs text-muted">{[author, new Date(createdAt).toLocaleString(locale)].filter(Boolean).join(' · ')}</p>
                     {'expense' in payload && <Breakdown expense={payload.expense} group={group} />}
                     {'reason' in payload && <p className="break-words italic">{payload.reason}</p>}
                 </li>
@@ -133,11 +133,11 @@ export function ExpenseList({ group }: { group: GroupStateV2 }) {
                 {filtered.map(({ expense, expenseId, date }, index) => (
                     <div key={expenseId}>
                         {order === 'payer' && filtered[index - 1]?.expense.paidBy !== expense.paidBy && <h3 className="mb-2 font-semibold">{name(expense.paidBy)}</h3>}
-                        <article className="flex flex-col gap-2 rounded-lg border border-[#004502]/10 p-3 sm:flex-row sm:items-start">
+                        <article className="flex flex-col gap-2 rounded-lg border border-rule p-3 sm:flex-row sm:items-start">
                             <details className="min-w-0 flex-1">
                                 <summary className="cursor-pointer break-words">
                                     <strong>{expense.description} · {formatMoney(BigInt(expense.amountMinorUnits), expense.currency, locale)}</strong>
-                                    <span className="block text-sm text-[#716969]">{[date, expense.importedPayment && text.importedPayment, expense.category, text.paidBy + ' ' + name(expense.paidBy)].filter(Boolean).join(' · ')}</span>
+                                    <span className="block text-sm text-muted">{[date, expense.importedPayment && text.importedPayment, expense.category, text.paidBy + ' ' + name(expense.paidBy)].filter(Boolean).join(' · ')}</span>
                                 </summary>
                                 <h4 className="mt-3 text-sm font-semibold">{text.history}</h4>
                                 <History group={group} id={expenseId} />

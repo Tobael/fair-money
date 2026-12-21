@@ -1,0 +1,132 @@
+.home {
+  --ink: #113f32;
+  --muted: #456457;
+  --rule: #c9d6c6;
+  --accent: #286d52;
+  background: #faf9f2;
+  color: var(--ink);
+  padding: clamp(2rem, 5vw, 5rem) 5vw;
+}
+:global([data-theme='dark']) .home {
+  --ink: #eff8eb;
+  --muted: #bdcfc2;
+  --rule: #3c594d;
+  --accent: #a4d5ac;
+  background: #142a23;
+}
+.hero, .paths {
+  display: grid;
+  max-width: 1180px;
+  margin: auto;
+  align-items: center;
+  gap: 5%;
+}
+.hero { grid-template-columns: 1fr 1fr; }
+.caption {
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-size: .75rem;
+  font-weight: 750;
+}
+.copy .caption, .path .caption { color: var(--accent); }
+.copy h1 {
+  font-size: clamp(2.5rem, 5.55vw, 4.65rem);
+  font-weight: 740;
+  line-height: 1.06;
+  letter-spacing: -.06em;
+  margin: 1.3rem 0;
+}
+.copy em {
+  color: var(--accent);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  letter-spacing: -.045em;
+  font-size: 1.06em;
+}
+.home p, .copy small { color: var(--muted); }
+.copy p { font-size: 1.19rem; max-width: 30rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2rem 0 1rem; }
+.actions a {
+  font-weight: 650;
+  color: var(--ink);
+  padding: .8rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: .7rem;
+}
+.actions a:first-child { color: #fff; background: #14543d; border-color: #14543d; }
+.actions a:hover { box-shadow: 0 3px 0 var(--accent); text-decoration: none; }
+.scene {
+  background: #d6e8df url('./lake.svg') center / cover;
+  border-radius: 2rem;
+  padding: 3.65rem 1rem;
+  display: grid;
+  place-items: center;
+  color: #143f32;
+  overflow: hidden;
+}
+.receipt {
+  width: min(100%, 315px);
+  padding: 1.7rem 1.6rem 1.25rem;
+  position: relative;
+  background: #fffef7;
+  box-shadow: 0 20px 34px #142b2040;
+  transform: rotate(3deg);
+  font-variant-numeric: tabular-nums;
+}
+.receipt::before {
+  content: '';
+  position: absolute;
+  width: 35%;
+  height: 1.7rem;
+  left: 32%;
+  top: -.9rem;
+  transform: rotate(-8deg);
+  background: #f7d888cf;
+}
+.receipt::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -9px;
+  height: 10px;
+  background: linear-gradient(135deg,#fffef7 50%,transparent 51%) 0 0 / 18px 100%,
+              linear-gradient(-135deg,#fffef7 50%,transparent 51%) 0 0 / 18px 100%;
+}
+.receipt h2 { font-size: 1.55rem; margin: .2rem 0 1rem; letter-spacing: -.035em; }
+.receipt dl { margin-bottom: .85rem; }
+.row, .result { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.row { padding: .18rem 0; font-size: .96rem; }
+.row dd { margin: 0; font-family: ui-monospace, monospace; }
+.receipt dl .row:last-child { color: #486758; }
+.receipt dl .row:last-child dd { font: inherit; font-style: italic; }
+.receipt p { color: #365447; font-size: .94rem; line-height: 1.45; margin: .85rem 0; min-height: 4.35em; }
+.receipt button {
+  width: 100%;
+  border-radius: .6rem;
+  background: #14543d;
+  color: #fff;
+  border: 0;
+  padding: .8rem .5rem;
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.receipt button:hover { background: #103f33; }
+.result { background: #e2f2c8; padding: .55rem .85rem; border-radius: .5rem; min-height: 3.2rem; font-weight: 650; }
+.result strong { font-size: 1.35rem; line-height: 1; }
+.paths { grid-template-columns: repeat(3, 1fr); align-items: start; margin-top: clamp(2.5rem, 5vw, 5rem); }
+.path { border-top: 1px solid var(--rule); padding-top: 1rem; color: inherit; }
+.path h2 { font-size: 1.35rem; letter-spacing: -.03em; margin: .55rem 0; display: flex; justify-content: space-between; align-items: center; }
+.path svg { flex: none; }
+.path:hover { text-decoration: none; color: var(--accent); border-color: currentColor; }
+.path p { margin: 0; }
+@media (max-width: 820px) {
+  .hero, .paths { grid-template-columns: 1fr; gap: 2rem; max-width: 540px; }
+  .copy h1 { font-size: clamp(2rem, 10.3vw, 3.85rem); }
+  .actions a { flex: auto; text-align: center; }
+  .scene { padding: 3rem 1.5rem; }
+  .receipt { padding: 1.4rem 1rem 1rem; transform: rotate(1.5deg); }
+}
+@media (min-width: 821px) {
+  :global(html[lang='de']) .copy h1 { font-size: min(5.3vw, 4.45rem); }
+}

@@ -9,7 +9,7 @@ import {
     decryptIdentity,
     readFileAsText,
 } from '../utils/identity-export';
-import { signingSuiteForKey, type GroupId } from '@splitledger/core';
+import { signingSuiteForKey, type GroupId } from '@fair-money/core';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

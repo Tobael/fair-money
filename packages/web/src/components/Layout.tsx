@@ -43,12 +43,9 @@ export function Layout({ children }: { children: ReactNode }) {
             <nav className="sticky top-0 z-50 border-b border-[#004502]/10 bg-white/95 px-3 py-2 backdrop-blur sm:px-6">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
                     <div className="flex items-center">
-                        <Link to="/dashboard" className="flex items-center gap-2 font-bold text-[#004502]">
+                        <Link to="/dashboard" aria-label="Fair Money" className="flex items-center gap-2 font-bold text-[#004502]">
                             <BrandLogo width={28} height={28} />
-                            <div className="hidden flex-col leading-tight sm:flex">
-                                <span>Fair Money</span>
-                                <span className="text-[0.65em] font-medium opacity-80">Split Ledger</span>
-                            </div>
+                            <span className="hidden sm:inline">Fair Money</span>
                         </Link>
                         <div className="ml-3">
                             <ConnectionStatus />

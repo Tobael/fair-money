@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { GroupId, GroupStateV2 } from '@splitledger/core';
+import type { GroupId, GroupStateV2 } from '@fair-money/core';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { paymentPlans } from '../utils/statement';

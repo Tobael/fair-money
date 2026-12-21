@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger Relay — REST API (Hono)
+// Fair Money Relay — REST API (Hono)
 // =============================================================================
 
 import { createRequire } from 'node:module';

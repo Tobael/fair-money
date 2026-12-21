@@ -8,8 +8,8 @@ On December 21, 2026 the project owner confirmed successful device testing of RC
 
 | Field | Value |
 |---|---|
-| Web version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
-| Relay version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
+| Web version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
+| Relay version | [v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) |
 | Web URL | `https://money.betz.coffee` |
 | Relay URL | `https://relay.betz.coffee` |
 | Test date | Not recorded |

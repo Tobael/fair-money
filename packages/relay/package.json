@@ -1,6 +1,6 @@
 {
-    "name": "@splitledger/relay",
-    "version": "1.0.0",
+    "name": "@fair-money/relay",
+    "version": "1.0.1",
     "type": "module",
     "main": "dist/server.js",
     "scripts": {

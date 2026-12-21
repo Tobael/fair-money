@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateKeyPair, GroupServiceV2, InMemoryOperationStorageV2, parseInviteV2 } from '@splitledger/core';
+import { generateKeyPair, GroupServiceV2, InMemoryOperationStorageV2, parseInviteV2 } from '@fair-money/core';
 import { completeInviteClaim, inspectInviteClaim } from './invite-claim';
 
 async function groupWithInvites() {

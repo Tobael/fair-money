@@ -4,7 +4,7 @@
 
 Der [Ausblick](08-roadmap.md) fasst die Reihenfolge zusammen. Browser und installierte PWA für iOS, Android und Desktop verwenden dieselbe React-Oberfläche. Dauerhafte lokale Daten und Offline-Start haben Vorrang.
 
-Die Anwendung ist eine Vorabversion. Für v1-Code, Entwicklungsspeicher, Schnittstellen und signierte v1-Verläufe ist keine Kompatibilität erforderlich. Entferne abgelöste Implementierungen und Tests, sobald der Ersatz in v2 angebunden ist. Baue keine v1-Migrationsschicht ein.
+Für v1-Code, Entwicklungsspeicher, Schnittstellen und signierte v1-Verläufe ist keine Kompatibilität erforderlich. Entferne abgelöste Implementierungen und Tests, sobald der Ersatz in v2 angebunden ist. Baue keine v1-Migrationsschicht ein.
 
 Ab 0.9.0 prüft der lokale Gruppendienst vor dem Signieren pro Währung, ob die Zahlung gedeckt und ein zu deaktivierender Platz ausgeglichen ist. Die Prüfung verwendet den lokal bekannten Verlauf. Getrennte Geräte können parallel Zahlungen erfassen.
 
@@ -269,7 +269,7 @@ Getrennte Geräte müssen über Projekt-Relay und eigenes leeres Relay denselben
 - [x] Manifest, Symbole, versionierten Offline-Cache einschließlich nachgeladener Routen sowie erneute HTTP-Prüfung von Startseite und Service Worker umsetzen.
 - [x] Speicher beantragen, Ergebnis anzeigen, mobile Installation bei Einrichtung, nach Beitritt, in Übersicht und Einstellungen erklären. Hauptadresse und verfügbaren Systemdialog anbieten.
 - [x] Verbrauchte, widerrufene und ungeeignete Links vor Bestätigung melden. Erneutes Öffnen durch Mitglieder, Abschluss der Gerätefreigabe und Widerruf bei voller Gruppe unterstützen.
-- [x] Teststand [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) bereitstellen.
+- [x] Teststand [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) bereitstellen.
 - [ ] [Gerätetests dokumentieren](../manual-web-test-results.md). Installation, Kalt- und Warmstart, Offline-Neuladen, Updates, lange Pausen und Messenger prüfen.
 - [ ] Einmalige verschlüsselte Geräteübergabe über das Relay entwerfen. Der QR-Code enthält nur Verweis und Schlüssel.
 

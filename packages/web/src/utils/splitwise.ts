@@ -1,5 +1,5 @@
 import { parse } from 'csv-parse/browser/esm/sync';
-import { expenseDataV2Schema, type ExpenseDataV2, type GroupStateV2 } from '@splitledger/core';
+import { expenseDataV2Schema, type ExpenseDataV2, type GroupStateV2 } from '@fair-money/core';
 import { amountToMinorUnits } from './expense-splits';
 import { currencies, precision } from './money';
 

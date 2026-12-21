@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@splitledger/core';
+import { createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
 import { decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';

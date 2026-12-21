@@ -1,4 +1,4 @@
-import type { GroupAccessV2, GroupId, Transport, TransportEntry } from '@splitledger/core';
+import type { GroupAccessV2, GroupId, Transport, TransportEntry } from '@fair-money/core';
 
 /** Test transport stores exactly the opaque envelopes used by the production relay. */
 export class EncryptedRelay {

@@ -1,6 +1,6 @@
 # Traefik absichern
 
-Im Homelab leitet der Traefik-Dateianbieter HTTPS-Anfragen für `money.betz.coffee` im gemeinsamen Docker-Netz direkt an `splitledger-web:80` weiter. Die zentrale Route erlaubt `traefik.enable=false` am Webcontainer. Die Middleware `public-browser` prüft die Cloudflare-Gegenstelle, begrenzt Anfragen anhand von `CF-Connecting-IP` und setzt die gemeinsamen Sicherheitsheader. Der Einstiegspunkt `websecure` ergänzt den globalen Noindex-Header.
+Im Homelab leitet der Traefik-Dateianbieter HTTPS-Anfragen für `money.betz.coffee` im gemeinsamen Docker-Netz direkt an den Netzwerkalias des Containers `fair-money-web` weiter. Die zentrale Route erlaubt `traefik.enable=false` am Webcontainer. Die Middleware `public-browser` prüft die Cloudflare-Gegenstelle, begrenzt Anfragen anhand von `CF-Connecting-IP` und setzt die gemeinsamen Sicherheitsheader. Der Einstiegspunkt `websecure` ergänzt den globalen Noindex-Header.
 
 Der eigene Relay-Hostname nutzt `public-api` mit Cloudflare-Prüfung und Protokolllimits. WebSockets, Installationsmetadaten, Service Worker und Einladungen sind ohne interaktive Prüfung erreichbar.
 

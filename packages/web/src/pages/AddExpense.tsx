@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
-import { type GroupId, type GroupStateV2, type ExpenseDataV2 } from '@splitledger/core';
+import { type GroupId, type GroupStateV2, type ExpenseDataV2 } from '@fair-money/core';
 import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';

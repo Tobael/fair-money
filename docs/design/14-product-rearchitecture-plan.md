@@ -6,7 +6,7 @@
 
 This document tracks the intended architecture, completed migration slices and remaining decisions. The [roadmap](08-roadmap.md) summarizes the sequence. The same React frontend is an installable PWA for iOS, Android, and desktop, with durable local storage and offline launch as priorities.
 
-The application has never been deployed to production. Backward compatibility with v1 code, development storage, APIs, or signed history is explicitly not required. Delete superseded implementations and tests as soon as their v2 replacement is connected; do not add or retain migration shims.
+Backward compatibility with v1 code, development storage, APIs, or signed history is explicitly not required. Delete superseded implementations and tests as soon as their v2 replacement is connected; do not add or retain migration shims.
 
 Since 0.9.0 the local group service checks outstanding amounts by currency before signing payments or disabling a participant. These checks use locally available history. Disconnected devices can still record concurrent payments.
 
@@ -388,7 +388,7 @@ Exit criterion: web clients on separate devices can use either the project relay
 - [x] Add an installable standalone manifest, app icons and a versioned production service worker cache for offline launch, including lazy routes. Keep service worker and shell HTTP responses revalidatable.
 - [x] Request persistent storage, expose the browser's decision, and explain installation, identity import and storage isolation. Promote installation in mobile browsers during onboarding, after joining, on the dashboard and in Settings. Present the main URL for subsequent visits and invoke the browser installation dialog where available.
 - [x] Diagnose consumed, revoked and unavailable invitations before claim confirmation. Permit an existing member to reopen a group and finish device authorization; support reusable open invites and explicit revocation even after the group is full.
-- [x] Deploy [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) to the test environment.
+- [x] Deploy [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) to the test environment.
 - Record the [physical-device results](../manual-web-test-results.md).
 - Test installation, cold and warm starts, offline reload and updates, long-idle storage retention, and embedded messenger browsers on physical devices.
 - Add a compact, single-use, end-to-end encrypted relay pairing flow for device-transfer QR codes with only a locator and decryption key in the QR.

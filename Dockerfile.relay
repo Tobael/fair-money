@@ -1,5 +1,5 @@
 # =============================================================================
-# SplitLedger Relay — Multi-stage Docker Build
+# Fair Money Relay — Multi-stage Docker Build
 # =============================================================================
 
 # Stage 1: Build

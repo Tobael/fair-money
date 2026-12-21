@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger Relay — Database Layer (SQLite)
+// Fair Money Relay — Database Layer (SQLite)
 // =============================================================================
 
 import Database from 'better-sqlite3';

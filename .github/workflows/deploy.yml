@@ -11,6 +11,9 @@ jobs:
   deploy:
     if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://money.betz.coffee
     steps:
       - name: Connect WireGuard
         env:
@@ -46,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$DEPLOY_ENV_FILE"
-          printf '%s' "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+          sed 's/^SPLITLEDGER_/FAIR_MONEY_/' <<< "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             "umask 077; cat > '/home/${{ secrets.SSH_USER }}/splitledger/.env'; chmod 600 '/home/${{ secrets.SSH_USER }}/splitledger/.env'"
       - name: Build and start services
         run: |
@@ -56,8 +59,8 @@ jobs:
             cd /home/${{ secrets.SSH_USER }}/splitledger
             test -s .env
             required_env="
-            SPLITLEDGER_DOMAIN
-            SPLITLEDGER_RELAY_DOMAIN
+            FAIR_MONEY_DOMAIN
+            FAIR_MONEY_RELAY_DOMAIN
             RELAY_ADMIN_TOKEN
             MAX_OPERATION_SIZE_BYTES
             MAX_OPERATIONS_PER_GROUP
@@ -97,21 +100,21 @@ jobs:
         run: |
           set -euo pipefail
           env_value() {
-            printf '%s\n' "$DEPLOY_ENV_FILE" | awk -v key="$1" 'index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }'
+            sed 's/^SPLITLEDGER_/FAIR_MONEY_/' <<< "$DEPLOY_ENV_FILE" | awk -v key="$1" 'index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }'
           }
-          SPLITLEDGER_DOMAIN="$(env_value SPLITLEDGER_DOMAIN)"
-          SPLITLEDGER_RELAY_DOMAIN="$(env_value SPLITLEDGER_RELAY_DOMAIN)"
+          FAIR_MONEY_DOMAIN="$(env_value FAIR_MONEY_DOMAIN)"
+          FAIR_MONEY_RELAY_DOMAIN="$(env_value FAIR_MONEY_RELAY_DOMAIN)"
           RELAY_ADMIN_TOKEN="$(env_value RELAY_ADMIN_TOKEN)"
-          test -n "$SPLITLEDGER_DOMAIN"
-          test -n "$SPLITLEDGER_RELAY_DOMAIN"
+          test -n "$FAIR_MONEY_DOMAIN"
+          test -n "$FAIR_MONEY_RELAY_DOMAIN"
           test "${#RELAY_ADMIN_TOKEN}" -ge 32
           curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
-            "https://${SPLITLEDGER_DOMAIN}/" > /dev/null
+            "https://${FAIR_MONEY_DOMAIN}/" > /dev/null
           curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
-            "https://${SPLITLEDGER_RELAY_DOMAIN}/api/v2/health" > /dev/null
+            "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v2/health" > /dev/null
           printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
             | curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
-              --config - "https://${SPLITLEDGER_RELAY_DOMAIN}/api/v2/admin/storage?limit=1" > /dev/null
+              --config - "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v2/admin/storage?limit=1" > /dev/null
 
       - name: Disconnect WireGuard
         if: always()

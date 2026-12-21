@@ -25,7 +25,7 @@ npm --workspace=packages/web run dev -- --host
 
 Öffne `http://localhost:5173`. Vite leitet lokale Relay-Anfragen an Port 8443 weiter. Für öffentliche Instanzen brauchst du eine [sichere WebSocket-Adresse](relay-self-hosting.md).
 
-Der Webbuild erzeugt aus `SPLITLEDGER_DOMAIN` die absolute HTTPS-Bildadresse für Messenger. Compose übergibt den öffentlichen Frontend-Hostnamen. Bei einem separaten Build setze die Variable etwa auf `expenses.example.com`. Ohne Angabe verwendet der lokale Build einen relativen Bildpfad.
+Der Webbuild erzeugt aus `FAIR_MONEY_DOMAIN` die absolute HTTPS-Bildadresse für Messenger. Compose übergibt den öffentlichen Frontend-Hostnamen. Bei einem separaten Build setze die Variable etwa auf `expenses.example.com`. Ohne Angabe verwendet der lokale Build einen relativen Bildpfad.
 
 ## Verzeichnisse
 
@@ -71,6 +71,6 @@ npm run docs:build
 npm run docs:serve
 ```
 
-GitHub Pages veröffentlicht die erfolgreich gebaute Dokumentation von `main` unter `https://tobael.github.io/split-ledger/`. Anwendung, Infrastruktur und Dokumentation liegen gemeinsam auf diesem Zweig. Änderungen lösen auch die CI und Bereitstellung von Web-App und Relay aus.
+GitHub Pages veröffentlicht die erfolgreich gebaute Dokumentation von `main` unter `https://tobael.github.io/fair-money/`. Anwendung, Infrastruktur und Dokumentation liegen gemeinsam auf diesem Zweig. Änderungen lösen auch die CI und Bereitstellung von Web-App und Relay aus.
 
 Halte beide Sprachfassungen der Änderungsübersicht auf demselben Stand. Dokumentiere sichtbare Änderungen unter [Noch nicht veröffentlicht](changelog.md). Halte Meilensteine mit Datum und Commit-Links fest. Gruppiere Änderungen nach Funktion oder Fehlerbehebung und trenne heutige Grenzen von Zielen.

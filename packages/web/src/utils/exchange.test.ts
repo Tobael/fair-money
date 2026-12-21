@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'csv-parse/browser/esm/sync';
-import { createGroupCommandV2, deriveGroupStateV2, generateKeyPair } from '@splitledger/core';
+import { createGroupCommandV2, deriveGroupStateV2, generateKeyPair } from '@fair-money/core';
 import { parseSplitwise, previewSplitwise } from './splitwise';
 import { statement, statementCsv } from './statement';
 

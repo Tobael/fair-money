@@ -9,7 +9,7 @@ import {
     generateKeyPair,
     createRootIdentity,
     createDeviceIdentity,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from './IndexedDbOperationStorageV2';
 
 const databases: string[] = [];

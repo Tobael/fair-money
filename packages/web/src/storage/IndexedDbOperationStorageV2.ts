@@ -18,7 +18,7 @@ import {
     type GroupAccessV2,
     type OperationStorageV2,
     type SignedOperationV2,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import type { IdentityStore, StoredIdentity, StoredRootIdentity } from './IdentityStore';
 
 const DATABASE_NAME = 'fair-money-v2';

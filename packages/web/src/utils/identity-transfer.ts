@@ -2,7 +2,7 @@ import {
     authorizeDeviceCommandV2, createDeviceIdentity, createIdentityTransfer, deriveGroupStateV2, parseIdentityTransfer,
     signIdentityDirectoryRecord, parseIdentityDirectoryRecord, projectIdentityDirectory,
     type GroupAccessV2, type DeviceIdentity, type SigningKeyPair, type IdentityTransfer,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import type { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 
 interface TransferIdentity {

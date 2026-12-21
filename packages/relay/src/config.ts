@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger Relay — Configuration
+// Fair Money Relay — Configuration
 // =============================================================================
 
 export interface RelayConfig {

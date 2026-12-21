@@ -155,7 +155,7 @@ docker compose --env-file .env.relay -f docker-compose.relay.yml ps
 curl --fail http://127.0.0.1:8443/api/v2/health
 ```
 
-Read release notes before upgrading. Protocol-v2 pre-release deployments do not receive migrations from abandoned v1 databases; the application has not shipped to production, so obsolete formats are deleted instead of supported indefinitely.
+Read release notes before upgrading. Protocol v2 does not migrate abandoned v1 databases.
 
 ## Operational boundaries
 

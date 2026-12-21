@@ -1,7 +1,7 @@
 # Traefik security
 
 The homelab Traefik file provider routes HTTPS requests for
-`money.betz.coffee` directly to `splitledger-web:80` on the shared Docker
+`money.betz.coffee` directly to the network alias of `fair-money-web` on port 80 on the shared Docker
 network. The browser container has `traefik.enable=false` because the route
 is managed centrally. The `public-browser` middleware verifies the Cloudflare
 peer, rate-limits requests using `CF-Connecting-IP`, and applies the shared

@@ -360,5 +360,80 @@
   "theme.tags.tagsPageTitle": {
     "message": "Tags",
     "description": "The title of the tag list page"
+  },
+  "home.stay": {
+    "message": "Hütte"
+  },
+  "home.meal": {
+    "message": "Abendessen"
+  },
+  "home.example": {
+    "message": "Interaktives Beispiel"
+  },
+  "home.trip": {
+    "message": "Wochenende am See"
+  },
+  "home.description": {
+    "message": "Teilt eure Ausgaben ohne Anmeldung. Jedes Handy speichert den Verlauf, auch ohne Netz. Beim Abgleich schützt die Ende-zu-Ende-Verschlüsselung Namen und Beträge vor dem Server."
+  },
+  "home.title": {
+    "message": "Privat Ausgaben teilen ohne Anmeldung"
+  },
+  "home.tag": {
+    "message": "Fair Money · Ende-zu-Ende verschlüsselt"
+  },
+  "home.line1": {
+    "message": "Kosten teilen."
+  },
+  "home.line2": {
+    "message": "Privat bleiben."
+  },
+  "home.open": {
+    "message": "Fair Money öffnen"
+  },
+  "home.guide": {
+    "message": "So funktioniert’s"
+  },
+  "home.platforms": {
+    "message": "Im Browser nutzen oder auf iOS, Android und Desktop installieren."
+  },
+  "home.start": {
+    "message": "Alle zählen von Anfang an"
+  },
+  "home.invite": {
+    "message": "Trag einen Namen ein und teile die erste Rechnung. Wer erst nächste Woche beitritt, sieht dann auch die bisherigen Anteile."
+  },
+  "home.offline": {
+    "message": "Der Verlauf bleibt bei euch"
+  },
+  "home.sync": {
+    "message": "Selbst wenn der Server seine Kopie verliert, kann ein Gruppenmitglied mit vollständigem Verlauf die verschlüsselten Daten beim nächsten Verbinden wieder bereitstellen."
+  },
+  "home.later": {
+    "message": "Tritt später bei"
+  },
+  "home.settled": {
+    "message": "Jo schuldet Mia"
+  },
+  "home.local": {
+    "message": "Zwei Offline-Buchungen"
+  },
+  "home.after": {
+    "message": "Beide Handys zeigen dieselbe Abrechnung. Jos Anteil steht schon fest, bevor Jo der Gruppe beitritt."
+  },
+  "home.before": {
+    "message": "Kein Empfang am See. Mia und Sam tragen ihre Ausgaben jeweils auf dem eigenen Handy ein."
+  },
+  "home.reset": {
+    "message": "Beispiel wiederholen"
+  },
+  "home.connect": {
+    "message": "Wieder online gehen"
+  },
+  "home.host": {
+    "message": "Ihr wählt den Server"
+  },
+  "home.relay": {
+    "message": "Nutzt das gemeinsame Relay oder betreibt ein eigenes. In beiden Fällen verschlüsseln eure Geräte die Einträge vor dem Versand."
   }
 }

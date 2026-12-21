@@ -6,7 +6,7 @@ import {
     createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
     groupAccessFromInviteV2, parseInviteV2, synchronizeGroupV2,
     InMemoryOperationStorageV2, type GroupAccessV2, type IdentityDirectoryRecord, type IdentitySyncStorage,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { startRelay } from '../server.js';
 
 class DeviceStore extends InMemoryOperationStorageV2 implements IdentitySyncStorage {

@@ -1,5 +1,5 @@
 # =============================================================================
-# SplitLedger Web — Multi-stage Docker Build
+# Fair Money Web — Multi-stage Docker Build
 # =============================================================================
 
 # Stage 1: Build
@@ -25,7 +25,7 @@ COPY packages/core/ packages/core/
 COPY packages/web/ packages/web/
 
 # Build core first (web depends on it), then web
-ARG SPLITLEDGER_DOMAIN
+ARG FAIR_MONEY_DOMAIN
 RUN npm run build --workspace=packages/core && \
     npm run build --workspace=packages/web
 

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
     createGroupAccessV2, createRootIdentity, GroupServiceV2, InMemoryOperationStorageV2,
     parseIdentityTransfer, synchronizeGroupV2,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { recover } from '../../../scripts/recover-identity.mts';
 import { EncryptedRelay } from '../src/test/EncryptedRelay';
 

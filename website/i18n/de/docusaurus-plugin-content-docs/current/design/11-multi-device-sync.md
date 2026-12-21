@@ -34,7 +34,7 @@ Die Stammidentität autorisiert lokal einen neuen Geräteschlüssel. Beide Sitzu
 ### Grenzen
 
 - Die Datei enthält eine Momentaufnahme. Für spätere Änderungen und neue Gruppen brauchst du Netzwerkzugriff. Bei Lücken muss ein Mitglied mit den fehlenden Daten online kommen.
-- Beim Wechsel des lokalen Speicherformats kann in der Vorabversion ein Neustart mit leerem Speicher nötig sein. Die App migriert keine alten Speicher- oder Übertragungsformate.
+- Erstelle vor dem Import eine aktuelle Sicherung auf dem Zielgerät.
 - Der Export kopiert den privaten Stammschlüssel. Ein Gerätewiderruf löscht weder vorhandene Kopien noch heruntergeladene Daten. Wer den Stammschlüssel besitzt, kann weitere Geräte autorisieren. Eine isolierte Geräteaufnahme ist geplant.
 
 ## Automatische Erkennung und Geräteverzeichnis

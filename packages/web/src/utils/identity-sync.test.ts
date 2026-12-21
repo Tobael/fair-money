@@ -5,7 +5,7 @@ import {
     parseIdentityDirectoryRecord, signIdentityDirectoryRecord, projectIdentityDirectory, exchangeEncryptedSet,
     generateKeyPair,
     type GroupAccessV2, type SyncIdentity,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 import { EncryptedRelay } from '../test/EncryptedRelay';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';

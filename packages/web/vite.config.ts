@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      '@splitledger/core': path.resolve(__dirname, '../core/src/index.ts'),
+      '@fair-money/core': path.resolve(__dirname, '../core/src/index.ts'),
       '@': path.resolve(__dirname, './src'),
     },
   },

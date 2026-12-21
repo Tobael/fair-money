@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger — Transport Interface
+// Fair Money — Transport Interface
 // =============================================================================
 //
 // Abstract interface for peer communication.

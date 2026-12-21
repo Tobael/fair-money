@@ -25,7 +25,7 @@ npm --workspace=packages/web run dev -- --host
 
 Open `http://localhost:5173`. Vite proxies local relay requests to port 8443. For public use, configure a secure WebSocket endpoint as described in [Self-hosting a relay](relay-self-hosting.md).
 
-The web build reads `SPLITLEDGER_DOMAIN` to generate the absolute HTTPS image URL for messenger previews. Compose passes the public frontend hostname to the web image. For a standalone build, set this environment variable to the hostname, for example `expenses.example.com`. Local builds without a configured hostname use a relative image path.
+The web build reads `FAIR_MONEY_DOMAIN` to generate the absolute HTTPS image URL for messenger previews. Compose passes the public frontend hostname to the web image. For a standalone build, set this environment variable to the hostname, for example `expenses.example.com`. Local builds without a configured hostname use a relative image path.
 
 ## Repository structure
 
@@ -71,6 +71,6 @@ npm run docs:build
 npm run docs:serve
 ```
 
-The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/split-ledger/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
+The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/fair-money/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
 
 Keep both [changelog](changelog.md) translations in sync. Add user-facing changes under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.

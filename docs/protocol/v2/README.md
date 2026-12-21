@@ -200,7 +200,7 @@ Fragment removal by a messenger or copy operation makes the link unusable but do
 
 - Protocol v2 signed objects use `protocolVersion: 2`; the signing suite, relay cipher version, identity-directory record version, and invitation encoding are independently selected and authenticated.
 - Historical v2 signed operations, single-use invitations, legacy relay access, identity exports and previously shared unversioned v2 invite URLs remain readable. The signed reusable scope and authenticated invitation format 2 are additive. Older clients must update before accepting reusable capability histories. Changing a signature suite or group cipher for existing credentials requires an authenticated migration; clients MUST NOT silently alter them.
-- This pre-release project has no v1 compatibility requirement. Protocol-v2 clients reject and do not migrate v1 history.
+- Protocol-v2 clients reject and do not migrate v1 history.
 - Superseded pre-release formats and implementations are deleted rather than maintained alongside v2.
 - Unsupported major versions MUST fail closed with an upgrade-required state.
 

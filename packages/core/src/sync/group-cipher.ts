@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger — Group Cipher (HKDF + AES-256-GCM)
+// Fair Money — Group Cipher (HKDF + AES-256-GCM)
 // =============================================================================
 //
 // Encrypts/decrypts ledger entries for relay storage.

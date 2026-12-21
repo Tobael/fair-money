@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger — Cryptographic Service
+// Fair Money — Cryptographic Service
 // =============================================================================
 //
 // Signing and hashing through the Noble cryptographic libraries.

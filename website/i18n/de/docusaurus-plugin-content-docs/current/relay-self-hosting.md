@@ -153,7 +153,7 @@ docker compose --env-file .env.relay -f docker-compose.relay.yml ps
 curl --fail http://127.0.0.1:8443/api/v2/health
 ```
 
-Lies vorher die Änderungshinweise. Die Vorabversion des Protokolls v2 bietet keine Migration aufgegebener v1-Datenbanken.
+Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegebener v1-Datenbanken.
 
 ## Betriebsgrenzen
 

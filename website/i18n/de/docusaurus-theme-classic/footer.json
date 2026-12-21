@@ -21,7 +21,7 @@
   },
   "link.item.label.Source repository": {
     "message": "Quellcode",
-    "description": "The label of footer link with label=Source repository linking to https://github.com/Tobael/split-ledger"
+    "description": "The label of footer link with label=Source repository linking to https://github.com/Tobael/fair-money"
   },
   "link.item.label.Web application": {
     "message": "Webanwendung",

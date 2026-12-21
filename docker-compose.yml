@@ -1,7 +1,7 @@
 services:
   # ─── Relay Server ───
   relay:
-    container_name: splitledger-relay
+    container_name: fair-money-relay
     build:
       context: .
       dockerfile: Dockerfile.relay
@@ -39,29 +39,30 @@ services:
       - external_network
     labels:
       - "traefik.enable=true"
-      - traefik.http.routers.splitledger-relay.rule=Host(`${SPLITLEDGER_RELAY_DOMAIN}`)
-      - traefik.http.routers.splitledger-relay.entrypoints=websecure
-      - traefik.http.routers.splitledger-relay.priority=100
-      - traefik.http.routers.splitledger-relay.tls=true
-      - traefik.http.routers.splitledger-relay.tls.certresolver=externalresolver
-      - traefik.http.routers.splitledger-relay.middlewares=public-api@file
-      - traefik.http.routers.splitledger-relay.service=splitledger-relay
-      - traefik.http.services.splitledger-relay.loadbalancer.server.port=8443
+      - traefik.http.routers.fair-money-relay.rule=Host(`${FAIR_MONEY_RELAY_DOMAIN:-${SPLITLEDGER_RELAY_DOMAIN}}`)
+      - traefik.http.routers.fair-money-relay.entrypoints=websecure
+      - traefik.http.routers.fair-money-relay.priority=100
+      - traefik.http.routers.fair-money-relay.tls=true
+      - traefik.http.routers.fair-money-relay.tls.certresolver=externalresolver
+      - traefik.http.routers.fair-money-relay.middlewares=public-api@file
+      - traefik.http.routers.fair-money-relay.service=fair-money-relay
+      - traefik.http.services.fair-money-relay.loadbalancer.server.port=8443
       - traefik.docker.network=external_network
 
   # ─── Web Frontend ───
   web:
-    container_name: splitledger-web
+    container_name: fair-money-web
     build:
       context: .
       dockerfile: Dockerfile.web
       args:
-        SPLITLEDGER_DOMAIN: "${SPLITLEDGER_DOMAIN}"
-        VITE_RELAY_URL: "wss://${SPLITLEDGER_RELAY_DOMAIN}/ws"
+        FAIR_MONEY_DOMAIN: "${FAIR_MONEY_DOMAIN:-${SPLITLEDGER_DOMAIN}}"
+        VITE_RELAY_URL: "wss://${FAIR_MONEY_RELAY_DOMAIN:-${SPLITLEDGER_RELAY_DOMAIN}}/ws"
     restart: unless-stopped
     networks:
-      - external_network
-    # The homelab Traefik file provider routes directly to this frontend.
+      external_network:
+        # Preserve the hostname used by the external Traefik file provider.
+        aliases: [splitledger-web]
     labels:
       - traefik.enable=false
 

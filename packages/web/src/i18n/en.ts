@@ -348,6 +348,7 @@ export interface Translations {
         relayUnavailable: string;
     };
     footer: {
+        docs: string;
         impressum: string;
         privacy: string;
     };
@@ -702,6 +703,7 @@ const en: Translations = {
         relayUnavailable: 'Relay offline. You can keep working locally. Sync and invitations may be delayed.',
     },
     footer: {
+        docs: 'Documentation',
         impressum: 'Legal Notice',
         privacy: 'Privacy Policy',
     },

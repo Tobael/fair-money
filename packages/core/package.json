@@ -1,6 +1,6 @@
 {
-    "name": "@splitledger/core",
-    "version": "1.0.0",
+    "name": "@fair-money/core",
+    "version": "1.0.1",
     "type": "module",
     "main": "dist/index.js",
     "types": "dist/index.d.ts",

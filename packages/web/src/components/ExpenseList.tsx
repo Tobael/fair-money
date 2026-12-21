@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
-import type { ExpenseDataV2, GroupStateV2, GroupId } from '@splitledger/core';
+import type { ExpenseDataV2, GroupStateV2, GroupId } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
 import { formatMoney, localDate } from '../utils/money';

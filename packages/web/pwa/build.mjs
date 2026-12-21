@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const output = fileURLToPath(new URL('../dist/', import.meta.url));
 // Preview crawlers need a public image URL before JavaScript runs.
-const domain = process.env.SPLITLEDGER_DOMAIN;
+const domain = process.env.FAIR_MONEY_DOMAIN;
 if (domain) {
     const origin = new URL(`https://${domain}`);
-    if (origin.host !== domain.toLowerCase()) throw new Error('Expected a public hostname in SPLITLEDGER_DOMAIN');
+    if (origin.host !== domain.toLowerCase()) throw new Error('Expected a public hostname in FAIR_MONEY_DOMAIN');
     const shell = join(output, 'index.html');
     const html = await readFile(shell, 'utf8');
     await writeFile(shell, html.replace('content="/icon-512.png"', `content="${origin.origin}/icon-512.png"`));

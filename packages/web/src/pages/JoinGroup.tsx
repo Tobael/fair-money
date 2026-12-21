@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteParseError } from '@splitledger/core';
+import { InviteParseError } from '@fair-money/core';
 import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
 import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';

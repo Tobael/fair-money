@@ -1,5 +1,5 @@
 ---
-slug: /
+slug: /guide/
 title: Fair Money documentation
 sidebar_label: Start here
 description: Learn how to share expenses with Fair Money, understand its design, and operate or develop it.
@@ -37,4 +37,4 @@ Start with the [design principles](design/00-overview.md) and continue through t
 
 ## Project status
 
-Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. Fair Money is pre-release and the cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.
+Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. The cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.

@@ -1,5 +1,5 @@
 // =============================================================================
-// SplitLedger Relay — Server Entry Point
+// Fair Money Relay — Server Entry Point
 // =============================================================================
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -134,7 +134,7 @@ const isMain = process.argv[1]?.endsWith('server.ts') || process.argv[1]?.endsWi
 if (isMain) {
     const relay = startRelay();
     const addr = relay.address();
-    console.log(`SplitLedger Relay listening on ${addr.host}:${addr.port}`);
+    console.log(`Fair Money Relay listening on ${addr.host}:${addr.port}`);
     let shuttingDown = false;
     const shutdown = async () => {
         if (shuttingDown) return;

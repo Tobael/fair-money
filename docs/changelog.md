@@ -9,26 +9,50 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 
 | Tag | Date | Commit | Milestone |
 | --- | --- | --- | --- |
-| [v0.1.0](https://github.com/Tobael/split-ledger/tree/v0.1.0) | 2026-02-13 | [1de6622](https://github.com/Tobael/split-ledger/commit/1de6622) | Initial expense tracking |
-| [v0.2.0](https://github.com/Tobael/split-ledger/tree/v0.2.0) | 2026-02-21 | [80652ad](https://github.com/Tobael/split-ledger/commit/80652ad) | Identity transfer and synchronization |
-| [v0.3.0](https://github.com/Tobael/split-ledger/tree/v0.3.0) | 2026-03-09 | [16a167f](https://github.com/Tobael/split-ledger/commit/16a167f) | Settlement tracking |
-| [v0.4.0](https://github.com/Tobael/split-ledger/tree/v0.4.0) | 2026-07-17 | [1fc6107](https://github.com/Tobael/split-ledger/commit/1fc6107) | Protocol v2 and responsive web app |
-| [v0.5.0](https://github.com/Tobael/split-ledger/tree/v0.5.0) | 2026-07-19 | [defe041](https://github.com/Tobael/split-ledger/commit/defe041) | Relay quotas and admission controls |
-| [v0.6.0](https://github.com/Tobael/split-ledger/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a) | Multiple devices and history recovery |
-| [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installable PWA and reusable invitations |
-| [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobile onboarding and messenger links |
+| [v0.1.0](https://github.com/Tobael/fair-money/tree/v0.1.0) | 2026-02-13 | [1de6622](https://github.com/Tobael/fair-money/commit/1de6622) | Initial expense tracking |
+| [v0.2.0](https://github.com/Tobael/fair-money/tree/v0.2.0) | 2026-02-21 | [80652ad](https://github.com/Tobael/fair-money/commit/80652ad) | Identity transfer and synchronization |
+| [v0.3.0](https://github.com/Tobael/fair-money/tree/v0.3.0) | 2026-03-09 | [16a167f](https://github.com/Tobael/fair-money/commit/16a167f) | Settlement tracking |
+| [v0.4.0](https://github.com/Tobael/fair-money/tree/v0.4.0) | 2026-07-17 | [1fc6107](https://github.com/Tobael/fair-money/commit/1fc6107) | Protocol v2 and responsive web app |
+| [v0.5.0](https://github.com/Tobael/fair-money/tree/v0.5.0) | 2026-07-19 | [defe041](https://github.com/Tobael/fair-money/commit/defe041) | Relay quotas and admission controls |
+| [v0.6.0](https://github.com/Tobael/fair-money/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/fair-money/commit/a9b9e2a) | Multiple devices and history recovery |
+| [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
+| [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
+
+## v1.0.1 — 2026-12-21
+
+The app, packages and [repository](https://github.com/Tobael/fair-money) now share the Fair Money name. The [new homepage](https://tobael.github.io/fair-money/) introduces the guide with an interactive expense split. Data formats are unchanged.
 
 ## v1.0.0 — 2026-12-21
 
-[Fair Money 1.0.0](https://github.com/Tobael/split-ledger/tree/v1.0.0) ends the beta. Following [device testing](manual-web-test-results.md), the release retains the application logic of [RC.2](https://github.com/Tobael/split-ledger/commit/2b06f3c).
+[Fair Money 1.0.0](https://github.com/Tobael/fair-money/tree/v1.0.0) ends the beta. Following [device testing](manual-web-test-results.md), the release retains the application logic of [RC.2](https://github.com/Tobael/fair-money/commit/2b06f3c).
 
-- All [ten feature packages](design/08-roadmap.md) are included, covering partial payments, corrections, percentage splits and Splitwise import.
+### Expenses and settlements
+
+1. **Settlements**. Detect concurrent payments, void mistakes and reopen disabled participant slots.
+2. **Dashboard**. Personal totals by currency and a local archive with restore.
+3. **Expense entry**. Repeat an earlier expense, reuse frequent inputs and check the split before saving.
+4. **Split options**. Divide expenses equally, by exact amount, percentage or shares. Rounding preserves the total.
+5. **Expense details**. Show the original entry, corrections and deletions in the history.
+6. **Partial payments**. Groups show payment amounts, remaining balances and history.
+7. **Search and categories**. Find expenses by text and combined filters.
+8. **Currency and date**. Select an expense date and currency and use the correct precision.
+9. **Share settlements**. Preview and export CSV without keys or invitation links.
+10. **Splitwise import**. Preview data, map participants and detect duplicates before import.
+
+### Groups and devices
+
+- Invite people individually or share a reusable group link. Revoke either type and include people in expenses before they join.
+- Launch the installed app offline and synchronize encrypted updates through a self-hostable relay. Transfer your identity and history to other devices with encrypted backups.
+- Updates apply automatically and wait for navigation after interaction. Settings and the footer show the version and build.
+
+### Compatibility and security
+
 - Group, invitation and backup formats match RC.2. [Update older installations](flows/04-synchronization.md) on all devices before recording new entries.
 - Independent cryptographic and protocol review remains outstanding.
 
 ## v1.0.0-rc.2 — 2026-12-21
 
-[v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) is a release candidate. Group, invitation and backup formats are unchanged.
+[v1.0.0-rc.2](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.2) is a release candidate. Group, invitation and backup formats are unchanged.
 
 - The app applies [updates](flows/04-synchronization.md) automatically. After an interaction it waits until navigation.
 - Form fields keep visible labels. The empty dashboard shows each action once. Search, filters and sorting share one expandable section.
@@ -36,7 +60,7 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 
 ## v1.0.0-rc.1 — 2026-12-21
 
-[v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) is a release candidate. Update every device in a group before use. Older clients cannot read new expense fields, payment voids or reopened slots. Existing valid v2 histories, invitations and backups remain readable.
+[v1.0.0-rc.1](https://github.com/Tobael/fair-money/tree/v1.0.0-rc.1) is a release candidate. Update every device in a group before use. Older clients cannot read new expense fields, payment voids or reopened slots. Existing valid v2 histories, invitations and backups remain readable.
 
 - Settings, the footer and HTML source identify the version and build. **Force reload** activates an update. Older installations can use the [update page](https://money.betz.coffee/reload.html).
 - Expense entry supports dates, currencies, categories, repeat entry and previews for amounts, percentages and shares. Search and filters respect the selected date range. Removed entries retain their history.
@@ -48,7 +72,7 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 
 ## v0.9.0 Beta — 2026-12-21
 
-- Settings and relay health report their package versions. The [product version](https://github.com/Tobael/split-ledger/tree/v0.9.0) is independent of protocol and backup formats.
+- Settings and relay health report their package versions. The [product version](https://github.com/Tobael/fair-money/tree/v0.9.0) is independent of protocol and backup formats.
 - The app compares two settlement plans and prefers fewer payments. It checks outstanding amounts per currency before recording payments, keeps participants with open balances active and explains blocked payments.
 - Added German documentation, language switching and search alongside the English guide.
 - The app and recovery tool now create backups through the same validated snapshot writer. The tool recognizes a current backup and directs you to import it in the app. When importing an older access-only backup, the app links to recovery instructions. Existing backups and invitations keep their formats.
@@ -56,7 +80,7 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 
 ## December 21, 2026 — Mobile installation guidance and invitation handling
 
-Deployed for pre-release testing in [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51).
+Deployed for pre-release testing in [df93a51](https://github.com/Tobael/fair-money/commit/df93a51).
 
 - Fair Money shows platform-specific installation instructions on iOS, iPadOS and Android. Desktop installation uses the browser’s controls.
 - Invitation screens keep the complete link available for manual copying when clipboard or storage access fails. Switching invitations discards late previews from earlier links.
@@ -66,7 +90,7 @@ Deployed for pre-release testing in [df93a51](https://github.com/Tobael/split-le
 
 ## December 19, 2026 — Invitation reliability, installable web app and cryptographic agility
 
-The [December 19 candidate](https://github.com/Tobael/split-ledger/commit/d3cba15) builds on the [stability build](https://github.com/Tobael/split-ledger/commit/4e3eb91), [documentation portal](https://github.com/Tobael/split-ledger/commit/bdd66be) and [guided reading path](https://github.com/Tobael/split-ledger/commit/86946a6). Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
+The [December 19 candidate](https://github.com/Tobael/fair-money/commit/d3cba15) builds on the [stability build](https://github.com/Tobael/fair-money/commit/4e3eb91), [documentation portal](https://github.com/Tobael/fair-money/commit/bdd66be) and [guided reading path](https://github.com/Tobael/fair-money/commit/86946a6). Physical messenger and browser checks and external cryptographic review remain pending. The [manual web release record](manual-web-test-results.md) tracks physical-device verification.
 
 ### Added
 
@@ -113,13 +137,13 @@ Root credential rotation, ML-KEM key distribution, and group-key epochs remain p
 - Remove synchronization logs exposing sensitive protocol material and harden Cloudflare peer verification before using visitor IP headers. The web frontend was placed behind Anubis at this milestone, which was subsequently removed in December.
 - Updated dependencies following the deployment security audit.
 
-**Source commits**  [multi-device sync](https://github.com/Tobael/split-ledger/commit/87175d2), [proxy hardening](https://github.com/Tobael/split-ledger/commit/1a741dd), [Anubis integration](https://github.com/Tobael/split-ledger/commit/69bd505), [merge](https://github.com/Tobael/split-ledger/commit/fd60d65), [dependency update](https://github.com/Tobael/split-ledger/commit/a9fc8aa), [expenses and recovery](https://github.com/Tobael/split-ledger/commit/a9b9e2a).
+**Source commits**  [multi-device sync](https://github.com/Tobael/fair-money/commit/87175d2), [proxy hardening](https://github.com/Tobael/fair-money/commit/1a741dd), [Anubis integration](https://github.com/Tobael/fair-money/commit/69bd505), [merge](https://github.com/Tobael/fair-money/commit/fd60d65), [dependency update](https://github.com/Tobael/fair-money/commit/a9fc8aa), [expenses and recovery](https://github.com/Tobael/fair-money/commit/a9b9e2a).
 
 ## November 10, 2026 — Deployment repair
 
 - Fixed WireGuard configuration access on Ubuntu 26.04 runners so the deployment job could establish its connection.
 
-**Source commits**  [9ff3745](https://github.com/Tobael/split-ledger/commit/9ff3745).
+**Source commits**  [9ff3745](https://github.com/Tobael/fair-money/commit/9ff3745).
 
 ## July 19, 2026 — Relay abuse protections
 
@@ -134,7 +158,7 @@ Root credential rotation, ML-KEM key distribution, and group-key epochs remain p
 
 - Deployment supplies the complete relay environment configuration and administration token together. Relay quota and admission settings remain configurable for self-hosters.
 
-**Source commits**  [storage limits](https://github.com/Tobael/split-ledger/commit/4f4886d), [rate limits](https://github.com/Tobael/split-ledger/commit/cc2aad2), [administration](https://github.com/Tobael/split-ledger/commit/e410047), [deployment secret](https://github.com/Tobael/split-ledger/commit/4ef1f4b), [relay settings](https://github.com/Tobael/split-ledger/commit/2bb9c2a), [admission proof](https://github.com/Tobael/split-ledger/commit/60c58a3), [release record](https://github.com/Tobael/split-ledger/commit/defe041).
+**Source commits**  [storage limits](https://github.com/Tobael/fair-money/commit/4f4886d), [rate limits](https://github.com/Tobael/fair-money/commit/cc2aad2), [administration](https://github.com/Tobael/fair-money/commit/e410047), [deployment secret](https://github.com/Tobael/fair-money/commit/4ef1f4b), [relay settings](https://github.com/Tobael/fair-money/commit/2bb9c2a), [admission proof](https://github.com/Tobael/fair-money/commit/60c58a3), [release record](https://github.com/Tobael/fair-money/commit/defe041).
 
 ## July 16–17, 2026 — Web interface and platform boundaries
 
@@ -144,7 +168,7 @@ Root credential rotation, ML-KEM key distribution, and group-key epochs remain p
 - Removed superseded protocol-v1 runtime paths, components, styles, and core implementation. Replaced browser confirmation prompts with application confirmation components.
 - Fixed relay routing, IPv4 health checks, namespace bootstrap, and reuse of relay native dependencies in the container build.
 
-**Source commits**  [relay routing](https://github.com/Tobael/split-ledger/commit/38b9d4d), [bootstrap and UI](https://github.com/Tobael/split-ledger/commit/75fc64d), [responsive interface](https://github.com/Tobael/split-ledger/commit/5134a9c), [legacy web removal](https://github.com/Tobael/split-ledger/commit/8a642d0), [legacy core removal](https://github.com/Tobael/split-ledger/commit/9fb5339), [route splitting](https://github.com/Tobael/split-ledger/commit/7860448), [QR removal](https://github.com/Tobael/split-ledger/commit/1c31dcb), [disposable namespaces](https://github.com/Tobael/split-ledger/commit/3d4053c), [adapter and UI sequence](https://github.com/Tobael/split-ledger/compare/3d4053c...2eed7b1), [container dependencies](https://github.com/Tobael/split-ledger/commit/1fc6107).
+**Source commits**  [relay routing](https://github.com/Tobael/fair-money/commit/38b9d4d), [bootstrap and UI](https://github.com/Tobael/fair-money/commit/75fc64d), [responsive interface](https://github.com/Tobael/fair-money/commit/5134a9c), [legacy web removal](https://github.com/Tobael/fair-money/commit/8a642d0), [legacy core removal](https://github.com/Tobael/fair-money/commit/9fb5339), [route splitting](https://github.com/Tobael/fair-money/commit/7860448), [QR removal](https://github.com/Tobael/fair-money/commit/1c31dcb), [disposable namespaces](https://github.com/Tobael/fair-money/commit/3d4053c), [adapter and UI sequence](https://github.com/Tobael/fair-money/compare/3d4053c...2eed7b1), [container dependencies](https://github.com/Tobael/fair-money/commit/1fc6107).
 
 ## July 15, 2026 — Protocol v2 re-architecture
 
@@ -161,7 +185,7 @@ Root credential rotation, ML-KEM key distribution, and group-key epochs remain p
 - Removed social and threshold recovery ceremonies and the old concurrent-unsafe linear ledger design. Password-encrypted identity transfer was retained.
 - Fixed false device revocation during onboarding and established the CI baseline with protocol and relay tests, lint, builds, and container checks.
 
-**Source commits**  [protocol v2 re-architecture](https://github.com/Tobael/split-ledger/commit/ed0c96e), [onboarding fix](https://github.com/Tobael/split-ledger/commit/9773dfc).
+**Source commits**  [protocol v2 re-architecture](https://github.com/Tobael/fair-money/commit/ed0c96e), [onboarding fix](https://github.com/Tobael/fair-money/commit/9773dfc).
 
 ## March 8–9, 2026 — Early identity management and settlements
 
@@ -171,7 +195,7 @@ Historical, pre-v2 development.
 - Recorded settlements separately from ordinary expense totals.
 - Refined onboarding and identity import handling.
 
-**Source commits**  [identity and rename changes](https://github.com/Tobael/split-ledger/commit/998cc01), [settlements](https://github.com/Tobael/split-ledger/commit/9a7b114), [identity import follow-up](https://github.com/Tobael/split-ledger/commit/16a167f).
+**Source commits**  [identity and rename changes](https://github.com/Tobael/fair-money/commit/998cc01), [settlements](https://github.com/Tobael/fair-money/commit/9a7b114), [identity import follow-up](https://github.com/Tobael/fair-money/commit/16a167f).
 
 ## February 19–21, 2026 — Early synchronization fixes
 
@@ -180,17 +204,17 @@ Historical, pre-v2 development.
 - Added connection status feedback and refined relay synchronization, duplicate handling, and group deletion/leave behavior.
 - Improved automatic device authorization, group refresh, identity import, and currency handling in the original group model.
 
-**Source commits**  [connection status](https://github.com/Tobael/split-ledger/commit/5bc0454), [group lifecycle and sync](https://github.com/Tobael/split-ledger/commit/5adfb1a), [authorization series](https://github.com/Tobael/split-ledger/compare/5adfb1a...02c1ef7), [identity fixes](https://github.com/Tobael/split-ledger/compare/02c1ef7...80652ad).
+**Source commits**  [connection status](https://github.com/Tobael/fair-money/commit/5bc0454), [group lifecycle and sync](https://github.com/Tobael/fair-money/commit/5adfb1a), [authorization series](https://github.com/Tobael/fair-money/compare/5adfb1a...02c1ef7), [identity fixes](https://github.com/Tobael/fair-money/compare/02c1ef7...80652ad).
 
 ## February 14–16, 2026 — Fair Money branding and early identity portability
 
 Historical, pre-v2 development.
 
-- Renamed SplitLedger to Fair Money, introduced brand assets, and added privacy and legal pages.
+- Introduced the Fair Money name, introduced brand assets, and added privacy and legal pages.
 - Introduced early encrypted identity file export/import, dedicated import/export components, and experimental device transfer via QR. The full-package QR and recovery ceremonies were later replaced or removed during the protocol-v2 migration.
 - Introduced early personal-device group synchronization, and refined responsive forms, group loading, access-denied states, and camera handling.
 
-**Source commits**  [identity export](https://github.com/Tobael/split-ledger/commit/4a873fa), [branding](https://github.com/Tobael/split-ledger/compare/d731790...88250cd), [group access handling](https://github.com/Tobael/split-ledger/commit/b6778de), [responsive layout](https://github.com/Tobael/split-ledger/commit/22b7671), [identity transfer](https://github.com/Tobael/split-ledger/commit/f92e5ca), [device group sync](https://github.com/Tobael/split-ledger/commit/77403fa), [camera handling](https://github.com/Tobael/split-ledger/commit/9e3c489).
+**Source commits**  [identity export](https://github.com/Tobael/fair-money/commit/4a873fa), [branding](https://github.com/Tobael/fair-money/compare/d731790...88250cd), [group access handling](https://github.com/Tobael/fair-money/commit/b6778de), [responsive layout](https://github.com/Tobael/fair-money/commit/22b7671), [identity transfer](https://github.com/Tobael/fair-money/commit/f92e5ca), [device group sync](https://github.com/Tobael/fair-money/commit/77403fa), [camera handling](https://github.com/Tobael/fair-money/commit/9e3c489).
 
 ## February 13, 2026 — Initial project
 
@@ -198,6 +222,6 @@ Historical, pre-v2 development.
 - Included the original signed ledger, relay and experimental peer-to-peer transports, and unit and integration test foundations. The original protocol was superseded by v2 in July.
 - Adjusted the deployment setup, relay database initialization, and browser join and group creation flows during the initial deployment attempts.
 
-**Source commits**  [first commit](https://github.com/Tobael/split-ledger/commit/580867f), [deployment sequence](https://github.com/Tobael/split-ledger/compare/580867f...1de6622).
+**Source commits**  [first commit](https://github.com/Tobael/fair-money/commit/580867f), [deployment sequence](https://github.com/Tobael/fair-money/compare/580867f...1de6622).
 
-The [complete commit history](https://github.com/Tobael/split-ledger/commits/main/) contains the individual development commits, intermediate fixes, and merges.
+The [complete commit history](https://github.com/Tobael/fair-money/commits/main/) contains the individual development commits, intermediate fixes, and merges.

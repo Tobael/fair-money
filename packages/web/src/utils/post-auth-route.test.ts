@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInviteV2, parseInviteV2, type InvitePayloadV2 } from '@splitledger/core';
+import { createInviteV2, parseInviteV2, type InvitePayloadV2 } from '@fair-money/core';
 import { postAuthRoute } from './post-auth-route';
 import { inviteReference, inviteTokenFromUrl } from '../platform/LinkReceiver';
 

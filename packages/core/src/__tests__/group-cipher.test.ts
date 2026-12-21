@@ -46,7 +46,7 @@ describe('GroupCipher', () => {
     describe('encryptForRelay + decryptFromRelay', () => {
         it('roundtrips binary data', () => {
             const key = deriveGroupKey(sharedSecret, groupId);
-            const plaintext = new TextEncoder().encode('Hello, SplitLedger!');
+            const plaintext = new TextEncoder().encode('Hello, Fair Money!');
             const encrypted = encryptForRelay(plaintext, key);
             const decrypted = decryptFromRelay(encrypted, key);
             expect(decrypted).toEqual(plaintext);

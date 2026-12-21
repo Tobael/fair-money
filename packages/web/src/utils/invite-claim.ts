@@ -1,7 +1,7 @@
 import {
     claimPredatesResetV2, deriveGroupStateV2, hash, InviteParseError, reusableClaimSeedMatchesKeyV2, type GroupServiceV2, type InvitePayloadV2,
     type ParticipantStateV2, type SignedOperationV2, type SigningKeyPair,
-} from '@splitledger/core';
+} from '@fair-money/core';
 
 export type InviteJoinFailure = 'waitingForMember' | 'inviteConsumed' | 'inviteRevoked' | 'participantUnavailable' | 'noOpenSlots' | 'deviceRevoked';
 

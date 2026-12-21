@@ -1,5 +1,5 @@
 ---
-slug: /
+slug: /guide/
 title: Dokumentation zu Fair Money
 sidebar_label: Einstieg
 description: Teile Ausgaben, lerne die Technik kennen oder betreibe und entwickle Fair Money selbst.
@@ -35,4 +35,4 @@ Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Archite
 
 ## Projektstand
 
-Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Das Projekt ist eine Vorabversion. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Die [Änderungen](changelog.md) zeigen die bisherigen Meilensteine.
+Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Die [Änderungen](changelog.md) zeigen die bisherigen Meilensteine.

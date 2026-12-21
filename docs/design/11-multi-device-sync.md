@@ -37,7 +37,7 @@ Group enumeration includes access-only records so missing history can be retried
 Current limitations:
 
 - The offline file is a snapshot; subsequent discovery and updates require connectivity to the identity directory relay and the relevant group relay. When history is missing, another sufficiently complete member must come online.
-- Import replaces the receiving session's identity and local groups. Pre-release storage is reset when its schema changes; no legacy storage or transfer-format migration is supported.
+- Import replaces the receiving session's identity and local groups. Export a current backup from the receiving device first.
 - Root keys are copied by this portability flow. Device-key revocation does not revoke possession of an exported root key or erase downloaded history and secrets. A hostile root-key holder can authorize another device; stronger root-isolated enrollment remains target work.
 
 ## Automatic discovery and device registry

@@ -19,7 +19,7 @@ import {
     type GroupStateV2,
     type GroupAccessV2,
     type ExpenseDataV2,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 import { personalBalances } from '../utils/dashboard';
 import { BrowserDeviceInfo } from '../platform/BrowserDeviceInfo';

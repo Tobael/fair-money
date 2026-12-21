@@ -350,6 +350,7 @@ const de: Translations = {
         relayUnavailable: 'Relay offline. Du kannst lokal weiterarbeiten. Synchronisierung und Einladungen können sich verzögern.',
     },
     footer: {
+        docs: 'Dokumentation',
         impressum: 'Impressum',
         privacy: 'Datenschutzerklärung',
     },

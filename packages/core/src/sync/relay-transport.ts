@@ -1,6 +1,6 @@
 import { z } from 'zod';
 // =============================================================================
-// SplitLedger — Relay Transport (WebSocket Client)
+// Fair Money — Relay Transport (WebSocket Client)
 // =============================================================================
 //
 // Client-side WebSocket transport connecting to the relay server.

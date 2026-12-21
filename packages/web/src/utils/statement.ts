@@ -1,4 +1,4 @@
-import { computeSettlements, type GroupStateV2 } from '@splitledger/core';
+import { computeSettlements, type GroupStateV2 } from '@fair-money/core';
 import { decimal, formatMoney, localDate, precision } from './money';
 
 export function paymentPlans(group: GroupStateV2) {

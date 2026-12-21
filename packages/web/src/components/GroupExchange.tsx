@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Download, Share2, Upload } from 'lucide-react';
-import type { GroupStateV2 } from '@splitledger/core';
+import type { GroupStateV2 } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
 import { BrowserFileDownload } from '../platform/BrowserFileDownload';

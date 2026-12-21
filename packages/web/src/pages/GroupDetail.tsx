@@ -6,7 +6,7 @@ import {
     type GroupId,
     type GroupStateV2,
     hasOpenBalance,
-} from '@splitledger/core';
+} from '@fair-money/core';
 import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

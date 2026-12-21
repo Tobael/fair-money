@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, useLayoutEffect, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { I18nProvider, useI18n } from './i18n';
+import { applicationRouteChanged } from './platform/BrowserPwa';
 import { Layout } from './components/Layout';
 import { Footer } from './components/Footer';
 import { Loader2 } from 'lucide-react';
@@ -24,6 +25,8 @@ const PublicLayout = ({ children }: { children: ReactNode }) => (
 );
 
 function AppRoutes() {
+  const { pathname } = useLocation();
+  useLayoutEffect(applicationRouteChanged, [pathname]);
   const { isOnboarded, identityReady } = useApp();
   const { t } = useI18n();
 

@@ -6,8 +6,8 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Automa
 
 | Feld | Wert |
 |---|---|
-| Web-Version | [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) |
-| Relay-Version | [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) |
+| Web-Version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
+| Relay-Version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
 | Webadresse | `https://money.betz.coffee` |
 | Relay-Adresse | `https://relay.betz.coffee` |
 | Datum | Offen |

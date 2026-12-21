@@ -8,7 +8,8 @@ import { formatMoney, localDate } from '../utils/money';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Input, Select } from './ui/input';
 import { ConfirmationAction } from './ConfirmationAction';
 
 function Breakdown({ expense, group }: { expense: ExpenseDataV2; group: GroupStateV2 }) {
@@ -76,12 +77,16 @@ export function ExpenseList({ group }: { group: GroupStateV2 }) {
     for (const { expense } of filtered) {
         if (!expense.importedPayment) totals.set(expense.currency, (totals.get(expense.currency) ?? 0n) + BigInt(expense.amountMinorUnits));
     }
-    const select = 'h-10 min-w-0 rounded-lg border border-[#004502]/15 bg-white px-2 text-sm';
+    const activeFilters = Object.values(filters).filter(Boolean).length;
+    const labels = { category: t.addExpense.category, currency: t.addExpense.currencyLabel, payer: t.addExpense.paidByLabel };
     const options = (key: 'category' | 'currency' | 'payer', title: string, values: string[]) => (
-        <select className={select} aria-label={title} value={filters[key]} onChange={event => setFilters({ ...filters, [key]: event.target.value })}>
-            <option value="">{title}</option>
-            {[...new Set(values.filter(Boolean))].sort().map(value => <option key={value} value={value}>{key === 'payer' ? name(value) : value}</option>)}
-        </select>
+        <div>
+            <Label htmlFor={key}>{labels[key]}</Label>
+            <Select id={key} value={filters[key]} onChange={event => setFilters({ ...filters, [key]: event.target.value })}>
+                <option value="">{title}</option>
+                {[...new Set(values.filter(Boolean))].sort().map(value => <option key={value} value={value}>{key === 'payer' ? name(value) : value}</option>)}
+            </Select>
+        </div>
     );
     const remove = async (id: string) => {
         setFailed(false);
@@ -94,22 +99,31 @@ export function ExpenseList({ group }: { group: GroupStateV2 }) {
             <CardHeader>
                 <CardTitle>{text.expensesTitle}</CardTitle>
                 {all.length > 0 && <>
-                    <Input type="search" aria-label={text.search} placeholder={text.search} value={filters.query} onChange={event => setFilters({ ...filters, query: event.target.value })} />
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {options('category', text.allCategories, all.map(({ expense }) => expense.category ?? ''))}
-                        {options('payer', text.allPayers, all.map(({ expense }) => expense.paidBy))}
-                        {options('currency', text.allCurrencies, all.map(({ expense }) => expense.currency))}
-                        <select aria-label={text.expenseOrder} className={select} value={order} onChange={event => setOrder(event.target.value)}>
-                            <option value="newest">{text.newestFirst}</option>
-                            <option value="oldest">{text.oldestFirst}</option>
-                            <option value="payer">{text.groupByPayer}</option>
-                        </select>
-                        <label className="min-w-0 text-xs">{text.fromDate}<Input type="date" value={filters.from} onChange={event => setFilters({ ...filters, from: event.target.value })} /></label>
-                        <label className="min-w-0 text-xs">{text.toDate}<Input type="date" value={filters.to} onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
-                    </div>
+                    <details>
+                        <summary className="cursor-pointer py-2 text-sm font-medium">{text.filters}{activeFilters > 0 && ` (${activeFilters})`}</summary>
+                        <div className="mb-3 grid items-end gap-3 sm:grid-cols-3">
+                            <div className="sm:col-span-2">
+                                <Label htmlFor="search">{text.search}</Label>
+                                <Input id="search" type="search" value={filters.query} onChange={event => setFilters({ ...filters, query: event.target.value })} />
+                            </div>
+                            {options('category', text.allCategories, all.map(({ expense }) => expense.category ?? ''))}
+                            {options('payer', text.allPayers, all.map(({ expense }) => expense.paidBy))}
+                            {options('currency', text.allCurrencies, all.map(({ expense }) => expense.currency))}
+                            <div>
+                                <Label htmlFor="order">{text.expenseOrder}</Label>
+                                <Select id="order" value={order} onChange={event => setOrder(event.target.value)}>
+                                    <option value="newest">{text.newestFirst}</option>
+                                    <option value="oldest">{text.oldestFirst}</option>
+                                    <option value="payer">{text.groupByPayer}</option>
+                                </Select>
+                            </div>
+                            <div><Label htmlFor="from">{text.fromDate}</Label><Input id="from" type="date" value={filters.from} onChange={event => setFilters({ ...filters, from: event.target.value })} /></div>
+                            <div><Label htmlFor="to">{text.toDate}</Label><Input id="to" type="date" value={filters.to} onChange={event => setFilters({ ...filters, to: event.target.value })} /></div>
+                        </div>
+                    </details>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span>{filtered.length} / {all.length} · {text.expenseTotal} <strong>{[...totals].map(([code, value]) => formatMoney(value, code, locale)).join(' · ') || '0'}</strong></span>
-                        {Object.values(filters).some(Boolean) && <Button size="sm" variant="ghost" onClick={() => setFilters(initial)}>{text.clear}</Button>}
+                        {activeFilters > 0 && <Button size="sm" variant="ghost" onClick={() => setFilters(initial)}>{text.clear}</Button>}
                     </div>
                 </>}
             </CardHeader>
@@ -132,7 +146,7 @@ export function ExpenseList({ group }: { group: GroupStateV2 }) {
                                 {!expense.importedPayment && <Button asChild variant="ghost" size="icon"><Link title={text.repeat} aria-label={text.repeat} to={`/group/${group.groupId}/expense?copy=${expenseId}`}><Copy className="size-4" /></Link></Button>}
                                 {!expense.importedPayment && <Button asChild variant="ghost" size="icon"><Link title={text.editExpense} aria-label={text.editExpense} to={`/group/${group.groupId}/expense?edit=${expenseId}`}><Pencil className="size-4" /></Link></Button>}
                                 <ConfirmationAction description={text.confirmVoidExpense} onConfirm={() => remove(expenseId)} destructive>
-                                    <Button variant="destructive" size="icon" title={text.voidExpense} aria-label={text.voidExpense}><Trash2 className="size-4" /></Button>
+                                    <Button variant="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" size="icon" title={text.voidExpense} aria-label={text.voidExpense}><Trash2 className="size-4" /></Button>
                                 </ConfirmationAction>
                             </div>
                         </article>

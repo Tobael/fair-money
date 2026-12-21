@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { BrowserTextSharing } from '../platform/BrowserTextSharing';
 import { Button } from './ui/button';
+import { Label } from './ui/label';
 import { Input } from './ui/input';
 
 const sharing = new BrowserTextSharing();
@@ -14,6 +15,7 @@ type InviteCopyProps = {
 };
 
 export function InviteCopy({ link, field, primary = false }: InviteCopyProps) {
+    const id = useId();
     const { t } = useI18n();
     const [result, setResult] = useState<{ link: string; status: 'copied' | 'failed' } | null>(null);
     const status = result?.link === link ? result.status : 'idle';
@@ -39,9 +41,10 @@ export function InviteCopy({ link, field, primary = false }: InviteCopyProps) {
 
     return (
         <div className="space-y-1">
+            {showField && <Label htmlFor={id}>{t.groupDetail.inviteLinkTitle}</Label>}
             <div className="flex items-center gap-2">
                 {showField && (
-                    <Input readOnly value={link} className="min-w-0" aria-label={t.groupDetail.inviteLinkTitle}
+                    <Input id={id} readOnly value={link}
                         onFocus={(event) => event.currentTarget.select()} />
                 )}
                 <Button type="button" variant={variant} size={showField ? 'icon' : 'default'}

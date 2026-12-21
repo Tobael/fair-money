@@ -9,7 +9,7 @@ import { ArrowLeft, Check, X } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 type Mode = 'equal' | 'custom' | 'percent' | 'shares';
@@ -121,7 +121,6 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
         }
     }
 
-    const selectClass = 'mt-1 h-10 w-full min-w-0 rounded-lg border border-[#004502]/15 bg-white px-2 text-sm';
     const categories = [...new Set([...labels.categories, ...previous.map(item => item.expense.category).filter(Boolean)])];
     return (
         <div className="mx-auto max-w-xl">
@@ -137,14 +136,14 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                     <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
                         <div>
                             <Label htmlFor="expense-amount">{labels.amountLabel}</Label>
-                            <Input id="expense-amount" className="mt-1 text-lg font-semibold" inputMode="decimal" maxLength={24}
+                            <Input id="expense-amount" className="font-semibold" inputMode="decimal" maxLength={24}
                                 placeholder={decimal(0, digits)} value={amount} onChange={event => setAmount(event.target.value)} />
                         </div>
                         <div>
                             <Label htmlFor="expense-currency">{labels.currencyLabel}</Label>
-                            <select id="expense-currency" className={selectClass} value={currency} onChange={event => setCurrency(event.target.value)}>
+                            <Select id="expense-currency" value={currency} onChange={event => setCurrency(event.target.value)}>
                                 {[...new Set(['EUR', 'USD', 'GBP', 'CHF', currency, ...currencies])].map(code => <option key={code}>{code}</option>)}
-                            </select>
+                            </Select>
                         </div>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -160,10 +159,10 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                     </div>
                     <div>
                         <Label htmlFor="paid-by">{labels.paidByLabel}</Label>
-                        <select id="paid-by" className={selectClass} value={paidBy} onChange={event => setPaidBy(event.target.value)}>
+                        <Select id="paid-by" value={paidBy} onChange={event => setPaidBy(event.target.value)}>
                             {!ids.includes(paidBy) && <option value={paidBy} disabled>{labels.choosePayer}</option>}
                             {members.map(({ participantId, displayName }) => <option key={participantId} value={participantId}>{displayName}{mine === participantId ? ` (${t.common.you})` : ''}</option>)}
-                        </select>
+                        </Select>
                     </div>
                     <fieldset className="space-y-2">
                         <legend className="text-sm font-semibold">{labels.splitLabel}</legend>
@@ -176,7 +175,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                         <p className="text-xs text-[#716969]">{mode === 'custom' || percent ? labels.customSplitHelp : labels.selectPeople}</p>
                         {members.map(({ participantId: id, displayName }) => (
                             <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm">
-                                <Button variant="ghost" size="sm" className="min-w-0 flex-1 justify-start px-1" onClick={() => toggle(id)}
+                                <Button variant="ghost" size="sm" className="min-w-20 flex-1 justify-start px-1" onClick={() => toggle(id)}
                                     aria-pressed={!excluded.has(id)} disabled={!excluded.has(id) && eligible.length === 1}>
                                     {excluded.has(id) ? <X className="size-4" /> : <Check className="size-4 text-emerald-700" />}
                                     <span className="truncate">{displayName}</span>
@@ -194,7 +193,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                         {amount && !splits && <Alert>{!(total > 0) || !validParts ? labels.invalidAmount : percent ? labels.percentHint
                             : mode === 'custom' ? labels.splitMismatch(decimal(sum, digits), decimal(total, digits)) : labels.weightsHint}</Alert>}
                     </fieldset>
-                    {edit && <label className="block text-sm">{labels.reason}<Input value={reason} maxLength={500} onChange={event => setReason(event.target.value)} /></label>}
+                    {edit && <div><Label htmlFor="reason">{labels.reason}</Label><Input id="reason" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} /></div>}
                     {failed && <Alert>{labels.saveFailed}</Alert>}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={() => navigate(`/group/${groupId}`)}>{t.common.cancel}</Button>

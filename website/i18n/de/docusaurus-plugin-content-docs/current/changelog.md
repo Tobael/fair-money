@@ -18,6 +18,14 @@ Fair Money ist in der Beta. Die Tags bis einschließlich v0.8.0 markieren rückw
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## v1.0.0-rc.2 — 2026-12-21
+
+[v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) ist ein Release-Kandidat. Die Formate für Gruppendaten, Einladungen und Sicherungen bleiben unverändert.
+
+- Die App übernimmt [Updates](flows/04-synchronization.md) automatisch. Nach einer Eingabe wartet sie bis zum Seitenwechsel.
+- Eingabefelder haben dauerhafte Beschriftungen. Das leere Dashboard zeigt jede Aktion einmal. Suche, Filter und Sortierung lassen sich gemeinsam aufklappen.
+- Der Hinweis auf offene Salden erscheint erst beim Versuch, einen Teilnehmer zu deaktivieren.
+
 ## v1.0.0-rc.1 — 2026-12-21
 
 [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) ist ein Release-Kandidat. Vor der Nutzung alle Geräte einer Gruppe aktualisieren. Frühere Clients können neue Ausgabenfelder, Stornos und wieder geöffnete Plätze nicht lesen. Gültige bestehende v2-Verläufe, Einladungen und Sicherungen bleiben lesbar.

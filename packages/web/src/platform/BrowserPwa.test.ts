@@ -3,8 +3,9 @@ import workerTemplate from '../../pwa/service-worker.js?raw';
 import { BrowserInstallation } from './BrowserPwa';
 
 type WorkerEvent = {
+    source?: { postMessage: (data: unknown) => void };
     ports?: { postMessage: (data: unknown) => void }[];
-    data?: { type: string; build: string; recache?: boolean };
+    data?: { type: string; build?: string; recache?: boolean };
     request?: { url: string; method: string; mode: string };
     respondWith?: (response: Promise<unknown>) => void;
     waitUntil?: (operation: Promise<unknown>) => void;
@@ -38,7 +39,25 @@ function setupWorker() {
 }
 
 describe('PWA static application cache', () => {
-    it('activates the expected waiting build only after an explicit request', async () => {
+    it('activates automatically only after the offline bundle is ready', async () => {
+        const { handlers, addAll, skipWaiting } = setupWorker();
+        const waitUntil = vi.fn();
+        addAll.mockRejectedValueOnce(new Error('offline'));
+        handlers.get('install')!({ waitUntil });
+        await expect(waitUntil.mock.calls[0][0]).rejects.toThrow('offline');
+        expect(skipWaiting).not.toHaveBeenCalled();
+        handlers.get('install')!({ waitUntil });
+        await waitUntil.mock.calls[1][0];
+        expect(skipWaiting).toHaveBeenCalledOnce();
+    });
+
+    it('reports the active build to the requesting tab', () => {
+        const postMessage = vi.fn();
+        setupWorker().handlers.get('message')!({ data: { type: 'GET_APP_BUILD' }, source: { postMessage } });
+        expect(postMessage).toHaveBeenCalledWith({ type: 'APP_BUILD', build: 'current' });
+    });
+
+    it('checks the requested build on manual activation', async () => {
         const { handlers, skipWaiting, addAll } = setupWorker();
         const waitUntil = vi.fn();
         const postMessage = vi.fn();
@@ -68,7 +87,7 @@ describe('PWA static application cache', () => {
 
     it('keeps the previous bundle available for an open tab without serving the old shell', async () => {
         const { handlers, matchAll, deleteCache, match } = setupWorker();
-        matchAll.mockResolvedValueOnce(['first', 'second']);
+        matchAll.mockResolvedValueOnce(['first']);
         const waitUntil = vi.fn();
         handlers.get('activate')!({ waitUntil });
         await waitUntil.mock.calls[0][0];

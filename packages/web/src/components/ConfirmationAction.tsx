@@ -6,8 +6,9 @@ import {
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
-export function ConfirmationAction({ description, children, onConfirm, destructive = false }: {
+export function ConfirmationAction({ description, blocked, children, onConfirm, destructive = false }: {
     description: string;
+    blocked?: { title: string; message: string };
     children: ReactElement;
     onConfirm: () => void | Promise<void>;
     destructive?: boolean;
@@ -18,12 +19,12 @@ export function ConfirmationAction({ description, children, onConfirm, destructi
             <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t.common.confirmTitle}</AlertDialogTitle>
-                    <AlertDialogDescription>{description}</AlertDialogDescription>
+                    <AlertDialogTitle>{blocked?.title ?? t.common.confirmTitle}</AlertDialogTitle>
+                    <AlertDialogDescription>{blocked?.message ?? description}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel asChild><Button variant="ghost">{t.common.cancel}</Button></AlertDialogCancel>
-                    <AlertDialogAction asChild><Button variant={destructive ? 'destructive' : 'default'} onClick={() => void onConfirm()}>{t.common.confirm}</Button></AlertDialogAction>
+                    <AlertDialogCancel asChild><Button variant="ghost">{blocked ? 'OK' : t.common.cancel}</Button></AlertDialogCancel>
+                    {!blocked && <AlertDialogAction asChild><Button variant={destructive ? 'destructive' : 'default'} onClick={() => void onConfirm()}>{t.common.confirm}</Button></AlertDialogAction>}
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

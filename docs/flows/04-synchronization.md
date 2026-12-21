@@ -13,9 +13,9 @@ After the group history has reached your device, you can continue recording expe
 
 ## Update the app
 
-Settings and the footer show the version and build ID. Save unfinished edits, go online and choose **Force reload**. It refreshes app files while preserving identity, groups, preferences and the current address. Refresh other open tabs before continuing.
+From RC.2 the app checks for updates at launch, on return to the foreground, on reconnect and every 15 minutes while visible. Once the download is complete the app reloads automatically. If you have clicked or typed on the page, the update waits until you navigate away. Save your draft before leaving.
 
-If the button is missing, open [the update page](https://money.betz.coffee/reload.html) in the same browser. For an installed PWA with separate storage, close all windows of that app and reopen it online. Verify the displayed version. Keep site data intact. A failed network refresh leaves the previous offline copy available.
+Settings and the footer show the version and build ID. If an older version remains visible, reopen the app online. If necessary choose **Force reload** in Settings. If the button is missing, open [the update page](https://money.betz.coffee/reload.html) in the same browser. For an installed PWA with separate storage, close all app windows and reopen it online. Keep site data intact. A failed download leaves the previous offline copy available.
 
 ## What happens internally
 

@@ -7,9 +7,10 @@ import {
     type GroupStateV2,
     hasOpenBalance,
 } from '@splitledger/core';
-import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { SettlementPanel } from '../components/SettlementPanel';
 import { GroupExchange } from '../components/GroupExchange';
@@ -189,32 +190,40 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                         const link = invite && linkIsActive(invite.capabilityId) ? invite.url : null;
                         return (
                             <div key={participant.participantId} className="rounded-lg border border-[#004502]/10 p-3">
-                                {editingParticipantId === participant.participantId ? (
-                                    <div className="flex gap-2">
-                                        <Input disabled={participantBusy} value={editedParticipantName} onChange={(event) => setEditedParticipantName(event.target.value)} />
-                                        <Button size="icon" title={t.groupDetail.saveParticipantName} aria-label={t.groupDetail.saveParticipantName} disabled={!editedParticipantName.trim() || participantBusy} onClick={() => void saveParticipantName(participant.participantId)}><Check className="size-4" /></Button>
-                                    </div>
-                                ) : <div className="flex items-center justify-between gap-2"><strong className="min-w-0 truncate">{participant.displayName}</strong><span className="shrink-0 rounded-full bg-[#004502]/10 px-2 py-1 text-xs font-medium text-[#004502]">{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
-                                {isCreator && editingParticipantId !== participant.participantId && (
-                                    <div className="mt-2 flex flex-wrap gap-1">
-                                        <Button variant="ghost" size="icon" disabled={participantBusy} title={t.groupDetail.renameParticipant} aria-label={t.groupDetail.renameParticipant} onClick={() => {
-                                            setEditingParticipantId(participant.participantId);
-                                            setEditedParticipantName(participant.displayName);
-                                        }}><Pencil className="size-4" /></Button>
-                                        {participant.participantId !== state.creatorParticipantId && participant.status === 'claimed' && (
-                                            <ConfirmationAction description={t.groupDetail.confirmResetParticipant} onConfirm={() => resetParticipant(participant.participantId)} destructive>
-                                                <Button variant="secondary" size="icon" title={t.groupDetail.resetParticipant} aria-label={t.groupDetail.resetParticipant} disabled={participantBusy}><RotateCcw className="size-4" /></Button>
-                                            </ConfirmationAction>
-                                        )}
-                                        {participant.participantId !== state.creatorParticipantId && (hasOpenBalance(state.balances, participant.participantId) ? (
-                                            <span className="text-xs text-[#716969]">{t.groupDetail.openBalance}</span>
-                                        ) : (
-                                            <ConfirmationAction description={t.groupDetail.confirmDisableParticipant} onConfirm={() => disableParticipant(participant.participantId)} destructive>
-                                                <Button variant="destructive" size="icon" title={t.groupDetail.disableParticipant} aria-label={t.groupDetail.disableParticipant} disabled={participantBusy}><UserMinus className="size-4" /></Button>
-                                            </ConfirmationAction>
-                                        ))}
-                                    </div>
-                                )}
+                                <div className="flex flex-wrap items-center gap-1">
+                                    {editingParticipantId === participant.participantId ? (
+                                        <div className="flex w-full items-end gap-1">
+                                            <div className="min-w-0 flex-1">
+                                                <Label htmlFor="rename-participant">{t.groupDetail.participantNameLabel}</Label>
+                                                <Input id="rename-participant" autoFocus disabled={participantBusy} value={editedParticipantName} onChange={(event) => setEditedParticipantName(event.target.value)} />
+                                            </div>
+                                            <Button variant="ghost" size="icon" aria-label={t.common.cancel} disabled={participantBusy} onClick={() => setEditingParticipantId(null)}><X className="size-4" /></Button>
+                                            <Button size="icon" title={t.groupDetail.saveParticipantName} aria-label={t.groupDetail.saveParticipantName} disabled={!editedParticipantName.trim() || participantBusy} onClick={() => void saveParticipantName(participant.participantId)}><Check className="size-4" /></Button>
+                                        </div>
+                                    ) : <div className="flex min-w-0 flex-1 flex-col items-start gap-1"><strong className="max-w-full break-words">{participant.displayName}</strong><span className="shrink-0 rounded-full bg-[#004502]/10 px-2 py-1 text-xs font-medium text-[#004502]">{participant.status === 'claimed' ? t.groupDetail.participantClaimed : t.groupDetail.participantUnclaimed}</span></div>}
+                                    {isCreator && editingParticipantId !== participant.participantId && (
+                                        <div className="flex flex-wrap gap-0">
+                                            <Button variant="ghost" size="icon" disabled={participantBusy} title={t.groupDetail.renameParticipant} aria-label={t.groupDetail.renameParticipant} onClick={() => {
+                                                setEditingParticipantId(participant.participantId);
+                                                setEditedParticipantName(participant.displayName);
+                                            }}><Pencil className="size-4" /></Button>
+                                            {participant.participantId !== state.creatorParticipantId && participant.status === 'claimed' && (
+                                                <ConfirmationAction description={t.groupDetail.confirmResetParticipant} onConfirm={() => resetParticipant(participant.participantId)} destructive>
+                                                    <Button variant="secondary" size="icon" title={t.groupDetail.resetParticipant} aria-label={t.groupDetail.resetParticipant} disabled={participantBusy}><RotateCcw className="size-4" /></Button>
+                                                </ConfirmationAction>
+                                            )}
+                                            {participant.participantId !== state.creatorParticipantId && (
+                                                <ConfirmationAction
+                                                    blocked={hasOpenBalance(state.balances, participant.participantId) ? {
+                                                        title: t.groupDetail.blockedTitle, message: t.groupDetail.openBalance,
+                                                    } : undefined}
+                                                    description={t.groupDetail.confirmDisableParticipant} onConfirm={() => disableParticipant(participant.participantId)} destructive>
+                                                    <Button variant="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" size="icon" title={t.groupDetail.disableParticipant} aria-label={t.groupDetail.disableParticipant} disabled={participantBusy}><UserMinus className="size-4" /></Button>
+                                                </ConfirmationAction>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
                                 {isCreator && participant.status === 'unclaimed' && (
                                     <div className="mt-2 flex flex-col gap-2">
                                         {invitedParticipants.has(participant.participantId) || link ? (
@@ -233,9 +242,10 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                     {participantError && <p role="alert" className="text-sm text-red-700">{participantError}</p>}
                     {isCreator && (
                         <div className="border-t border-[#004502]/10 pt-3">
+                            <Label htmlFor="participant-name">{t.groupDetail.participantNameLabel}</Label>
                             <div className="flex gap-2">
-                                <Input disabled={participantBusy} value={participantName} placeholder={t.groupDetail.participantNamePlaceholder} onChange={(event) => setParticipantName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void addParticipant(); }} />
-                                <Button className="shrink-0" disabled={!participantName.trim() || participantBusy} onClick={() => void addParticipant()} title={t.groupDetail.addParticipant}>
+                                <Input id="participant-name" disabled={participantBusy} value={participantName} onChange={(event) => setParticipantName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void addParticipant(); }} />
+                                <Button className="shrink-0" disabled={!participantName.trim() || participantBusy} onClick={() => void addParticipant()} aria-label={t.groupDetail.addParticipant} title={t.groupDetail.addParticipant}>
                                     <UserPlus className="size-4" /><span className="hidden sm:inline">{t.groupDetail.addParticipant}</span>
                                 </Button>
                             </div>
@@ -266,7 +276,7 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
             <ExpenseList group={state} />
             <GroupExchange key={state.groupId} group={state} isCreator={isCreator} />
             <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
-                <Button variant="destructive" className="w-full sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
+                <Button variant="ghost" className="w-full text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
             </ConfirmationAction>
         </div>
     );

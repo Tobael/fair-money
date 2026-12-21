@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { GroupId, GroupStateV2 } from '@splitledger/core';
 import { useApp } from '../context/AppContext';
@@ -9,6 +9,7 @@ import { decimal, formatMoney, precision } from '../utils/money';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { ConfirmationAction } from './ConfirmationAction';
 
@@ -20,16 +21,18 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
     onRecord: (amount: number) => Promise<void>;
 }) {
     const { t: { groupDetail: text }, locale } = useI18n();
+    const id = useId();
     const [value, setValue] = useState(() => decimal(maximum, precision(currency)).replace('.', locale === 'de' ? ',' : '.'));
     const amount = amountToMinorUnits(value, precision(currency));
     const valid = amount > 0 && amount <= maximum;
     const formatted = valid ? formatMoney(BigInt(amount), currency, locale) : '';
     return (
         <div className="mt-2 space-y-2">
-            <label className="block text-xs">{text.paymentAmount} ({currency})
-                <Input inputMode="decimal" value={value} onChange={event => setValue(event.target.value)}
-                    aria-invalid={!valid} disabled={busy} className="mt-1" />
-            </label>
+            <div>
+                <Label htmlFor={id}>{text.paymentAmount} ({currency})</Label>
+                <Input id={id} inputMode="decimal" value={value} onChange={event => setValue(event.target.value)}
+                    aria-invalid={!valid} disabled={busy} />
+            </div>
             {!valid && <p role="alert" className="text-xs text-red-700">{text.paymentLimit}</p>}
             {valid && amount < maximum && <p className="text-xs">{text.remainingPayment} · {formatMoney(BigInt(maximum - amount), currency, locale)}</p>}
             <ConfirmationAction description={`${text.confirmSettleUp} ${recipient} · ${formatted}`}

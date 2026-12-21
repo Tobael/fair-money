@@ -6,7 +6,7 @@ Die vollständige Web-App soll in jeder Entwicklungsphase nutzbar bleiben. Die [
 
 Stand vom 21. Dezember 2026. Fair Money nutzt SemVer. In der Beta erhalten Fehlerkorrekturen eine Patch-Version und Funktionspakete eine Minor-Version, etwa 0.10.0 nach 0.9.0. Inkompatible Änderungen vor 1.0 erfordern eine neue Minor-Version und einen Hinweis im Änderungsverlauf. Produktversionen ändern keine Formatnummern.
 
-Der Release-Kandidat `1.0.0-rc.1` enthält alle zehn Pakete. Die Prüfung auf echten Geräten steht noch aus.
+Der Release-Kandidat `1.0.0-rc.2` enthält alle zehn Pakete. Die Prüfung auf echten Geräten steht noch aus.
 
 1. **Abrechnung**. Parallel erfasste Zahlungen erkennen, Fehleinträge stornieren und deaktivierte Plätze erneut öffnen.
 2. **Übersicht**. Persönliche Summen je Währung und ein lokales Archiv mit Wiederherstellung.

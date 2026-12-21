@@ -8,6 +8,7 @@ import { BrandLogo } from '../components/Logo';
 import { Loader2, ShieldCheck, Smartphone, Upload, UserRoundCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';
@@ -88,18 +89,19 @@ export function Onboarding() {
                     <Card>
                         <CardHeader><CardTitle className="text-2xl normal-case tracking-normal text-[#004502]">{t.onboarding.whatsYourName}</CardTitle><CardDescription>{t.onboarding.nameSubtitle}</CardDescription></CardHeader>
                         <CardContent className="space-y-5">
-                            <Input
-                                type="text"
-                                placeholder={t.onboarding.namePlaceholder}
-                                value={name}
-                                onChange={(event) => {
-                                    setName(event.target.value);
-                                    setCreationFailed(false);
-                                }}
-                                onKeyDown={e => e.key === 'Enter' && handleCreate()}
-                                autoFocus
-                                className="text-center text-lg"
-                            />
+                            <div>
+                                <Label htmlFor="onboarding-name">{t.settings.displayNameLabel}</Label>
+                                <Input id="onboarding-name"
+                                    type="text"
+                                    value={name}
+                                    onChange={(event) => {
+                                        setName(event.target.value);
+                                        setCreationFailed(false);
+                                    }}
+                                    onKeyDown={e => e.key === 'Enter' && handleCreate()}
+                                    autoFocus
+                                />
+                            </div>
                             {creationFailed && <p role="alert" className="text-sm text-red-700">{t.onboarding.createIdentityFailed}</p>}
                             <div className="flex gap-2">
                                 <Button variant="ghost" onClick={() => setStep('welcome')}>

@@ -12,7 +12,7 @@ import { ArrowLeft, LogIn } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export function JoinGroup() {
@@ -118,7 +118,6 @@ export function JoinGroup() {
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
-                        placeholder={t.joinGroup.invitePlaceholder}
                         value={inviteLink}
                         onChange={(event) => resetInvite(event.target.value)}
                         disabled={joining}
@@ -144,16 +143,16 @@ export function JoinGroup() {
                 {preview?.status === 'ready' && preview.participants.length > 1 && (
                     <div>
                         <Label htmlFor="participant-choice">{t.joinGroup.chooseParticipant}</Label>
-                        <select id="participant-choice" disabled={joining} className="h-10 w-full rounded-lg border border-[#004502]/15 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-[#004502]/30" value={selectedParticipantId} onChange={(event) => setSelectedParticipantId(event.target.value)}>
+                        <Select id="participant-choice" disabled={joining} value={selectedParticipantId} onChange={(event) => setSelectedParticipantId(event.target.value)}>
                             <option value="">{t.joinGroup.chooseParticipantPlaceholder}</option>
                             {preview.participants.map((participant) => <option key={participant.participantId} value={participant.participantId}>{participant.displayName}</option>)}
-                        </select>
+                        </Select>
                     </div>
                 )}
 
                 {error && <Alert className="rounded-lg border border-red-200 bg-red-50 text-left text-red-700">{error}</Alert>}
 
-                <div className="flex gap-2">
+                <div className="flex flex-col-reverse gap-2 sm:flex-row">
                     <Button variant="ghost" onClick={() => navigate('/dashboard')}><ArrowLeft className="size-4" />{t.common.cancel}</Button>
                     <Button
                         className="flex-1"

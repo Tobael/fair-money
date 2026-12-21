@@ -18,6 +18,14 @@ Fair Money is in beta. Tags through v0.8.0 mark retrospective milestones on main
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobile onboarding and messenger links |
 
+## v1.0.0-rc.2 — 2026-12-21
+
+[v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) is a release candidate. Group, invitation and backup formats are unchanged.
+
+- The app applies [updates](flows/04-synchronization.md) automatically. After an interaction it waits until navigation.
+- Form fields keep visible labels. The empty dashboard shows each action once. Search, filters and sorting share one expandable section.
+- The outstanding balance warning appears only when someone tries to disable a participant.
+
 ## v1.0.0-rc.1 — 2026-12-21
 
 [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) is a release candidate. Update every device in a group before use. Older clients cannot read new expense fields, payment voids or reopened slots. Existing valid v2 histories, invitations and backups remain readable.

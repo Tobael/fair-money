@@ -13,11 +13,14 @@ async function cacheApplication() {
 }
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(cacheApplication());
+    event.waitUntil(cacheApplication().then(() => self.skipWaiting()));
 });
 
-// Only an explicit user request activates an update while other tabs are open.
 self.addEventListener('message', (event) => {
+    if (event.data?.type === 'GET_APP_BUILD') {
+        event.source?.postMessage({ type: 'APP_BUILD', build: BUILD });
+        return;
+    }
     const port = event.ports[0];
     if (!port || event.data?.type !== 'REFRESH_APPLICATION') return;
     event.waitUntil((async () => {
@@ -37,7 +40,7 @@ self.addEventListener('activate', (event) => {
         const names = await caches.keys();
         const previous = names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME);
         // Keep one previous bundle for lazy imports in tabs with unsaved edits.
-        if ((await self.clients.matchAll({ includeUncontrolled: true })).length > 1) previous.pop();
+        if ((await self.clients.matchAll({ includeUncontrolled: true })).length > 0) previous.pop();
         await Promise.all(previous.map(name => caches.delete(name)));
         await self.clients.claim();
     })());

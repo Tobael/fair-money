@@ -239,24 +239,24 @@ export function Settings() {
                 </CardHeader>
                 <CardContent>
                     <Label htmlFor="relay-url">{t.settings.relayUrlLabel}</Label>
-                    <div className="flex items-center gap-2">
-                    <Input
-                        id="relay-url"
-                        type="url"
-                        inputMode="url"
-                        value={relayUrl}
-                        onChange={(event) => {
-                            setRelayUrl(event.target.value);
-                            setRelayStatus(null);
-                        }}
-                        placeholder="wss://relay.example.org/ws"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                    />
-                    <Button type="button" onClick={handleSaveRelay}>
-                        {t.common.save}
-                    </Button>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Input
+                            id="relay-url"
+                            type="url"
+                            inputMode="url"
+                            value={relayUrl}
+                            onChange={(event) => {
+                                setRelayUrl(event.target.value);
+                                setRelayStatus(null);
+                            }}
+                            placeholder="wss://relay.example.org/ws"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                        />
+                        <Button type="button" onClick={handleSaveRelay}>
+                            {t.common.save}
+                        </Button>
                     </div>
                     {relayStatus && (
                         <p role="status" className={relayStatus === 'relayInvalid' ? 'mt-2 text-sm text-red-700' : 'mt-2 text-sm'}>
@@ -329,11 +329,11 @@ export function Settings() {
                             <Label htmlFor="export-password">{t.settings.passwordPrompt}</Label>
                             <Input id="export-password"
                                 type="password"
+                                autoComplete="new-password"
                                 value={exportPassword}
                                 onChange={e => setExportPassword(e.target.value)}
                                 onKeyDown={e => e.key === 'Enter' && handleExport()}
                                 autoFocus
-                                placeholder="••••••"
                             />
                             <div className="grid grid-cols-2 gap-2">
                                 <Button variant="ghost" onClick={() => { setShowExport(false); setExportPassword(''); }}>{t.common.cancel}</Button>
@@ -349,22 +349,22 @@ export function Settings() {
                     ) : (
                         <div className="space-y-3 rounded-lg bg-[#f7f9f7] p-4">
                             <Alert className="rounded-lg border border-amber-700/15">{t.settings.importWarning}</Alert>
-                            <input
+                            <Label htmlFor="import-file">{t.onboarding.identityFileLabel}</Label>
+                            <Input id="import-file"
                                 ref={fileInputRef}
                                 type="file"
                                 accept=".json"
                                 onChange={e => setImportFile(e.target.files?.[0] ?? null)}
-                                className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#eef4ef] file:px-3 file:py-2 file:font-medium file:text-[#004502]"
                             />
                             {importFile && (
                                 <>
                                     <Label htmlFor="import-password">{t.settings.passwordPrompt}</Label>
                                     <Input id="import-password"
                                         type="password"
+                                        autoComplete="current-password"
                                         value={importPassword}
                                         onChange={e => setImportPassword(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && handleImport()}
-                                        placeholder="••••••"
                                     />
                                 </>
                             )}

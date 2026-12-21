@@ -6,7 +6,7 @@ Fair Money's development follows a sequence that preserves a complete web applic
 
 As of December 21, 2026, Fair Money uses SemVer. During beta, fixes increment the patch version and feature packages increment the minor version, for example 0.10.0 after 0.9.0. Breaking changes before 1.0 require a minor bump and explicit changelog entry. Product releases do not renumber data formats.
 
-Release candidate `1.0.0-rc.1` includes all ten packages. Physical device verification is pending.
+Release candidate `1.0.0-rc.2` includes all ten packages. Physical device verification is pending.
 
 1. **Settlements**. Detect concurrent payments, void mistakes and reopen disabled participant slots.
 2. **Dashboard**. Personal totals by currency and a local archive with restore.

@@ -52,7 +52,7 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 2. Filter by person, date, currency and category. Correct then remove an expense. Check the original, correction, tombstone and totals after restart.
 3. Import a test file containing a duplicate and an unbalanced row. Verify mapping, cancellation, reimport and synchronization to another device. Compare CSV with the statement preview.
 4. Void a duplicate test payment as its original payer. Verify the balance on the second device. Reopen a disabled slot as creator and verify only a newly issued invitation works.
-5. Upgrade a 0.9.0 test profile through `/reload.html`. Check identity, group and preferences. Refresh through the footer on a test invitation and verify the full fragment. Retry offline and verify the next offline launch.
+5. Upgrade a 0.9.0 test profile through `/reload.html`. Check identity, group and preferences. From RC.2 open two windows. Verify an automatic update in the untouched window including the URL fragment. Verify an open draft in the other window survives until navigation. Check manual refresh in Settings and the next offline launch.
 
 ## Disposable relay behavior
 

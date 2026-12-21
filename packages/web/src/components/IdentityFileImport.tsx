@@ -45,7 +45,7 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
                 {error && <Alert className="rounded-lg border border-red-700/15 bg-red-50 text-red-950"><IdentityImportMessage reason={error} /></Alert>}
                 <div className="space-y-2">
                     <Label htmlFor="identity-file">{t.onboarding.identityFileLabel}</Label>
-                    <input id="identity-file" type="file" accept=".json,application/json" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#eef4ef] file:px-3 file:py-2 file:font-medium file:text-[#004502]" />
+                    <Input id="identity-file" type="file" accept=".json,application/json" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="identity-password">{t.settings.passwordPrompt}</Label>

@@ -52,7 +52,7 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 2. Filtere nach Person, Datum, Währung und Kategorie. Korrigiere und entferne eine Ausgabe. Prüfe Original, Korrektur, Aufhebung und Summen nach dem Neustart.
 3. Importiere eine Testdatei mit einer Dublette und einer unausgeglichenen Zeile. Prüfe Zuordnung, Abbruch, erneuten Import und den Abgleich auf dem zweiten Gerät. Vergleiche die CSV mit der Abrechnungsvorschau.
 4. Storniere eine doppelte Testzahlung mit dem ursprünglichen Zahler. Prüfe auf dem anderen Gerät den Saldo. Öffne als Gruppenleitung einen deaktivierten Platz und prüfe, dass nur eine neu ausgestellte Einladung funktioniert.
-5. Aktualisiere ein Testprofil von 0.9.0 über `/reload.html`. Prüfe Identität, Gruppe und Einstellungen. Wiederhole die Aktualisierung über die Fußzeile mit einer Testeinladung und prüfe das vollständige Fragment. Versuche es offline erneut und prüfe den nächsten Offline-Start.
+5. Aktualisiere ein Testprofil von 0.9.0 über `/reload.html`. Prüfe Identität, Gruppe und Einstellungen. Öffne ab RC.2 zwei Fenster. Prüfe bei einem Update den automatischen Wechsel im unberührten Fenster einschließlich URL-Fragment. Ein offener Entwurf im zweiten Fenster muss bis zum Seitenwechsel erhalten bleiben. Prüfe das manuelle Neuladen in den Einstellungen und den nächsten Offlinestart.
 
 ## Austauschbares Relay
 

@@ -8,7 +8,6 @@ import { formatMoney } from '../utils/money';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { BrowserGuidance } from '../components/BrowserGuidance';
-import { applicationHomeUrl } from '../platform/BrowserPwa';
 
 export function Dashboard() {
     const { groups, setArchived } = useApp();
@@ -70,12 +69,11 @@ export function Dashboard() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-[#004502]">{t.dashboard.title}</h1>
-                    <p className="mt-1 text-sm text-[#716969]">{t.dashboard.returnHint} <Link to="/" className="break-all font-medium text-[#004502] underline underline-offset-2">{applicationHomeUrl()}</Link>. {t.dashboard.inviteHint}</p>
                 </div>
-                <div className="flex gap-2">
+                {groups.length > 0 && <div className="flex gap-2">
                     <Button asChild variant="secondary" className="flex-1 sm:flex-none"><Link to="/join"><LogIn className="size-4" />{t.dashboard.joinGroup}</Link></Button>
                     <Button asChild className="flex-1 sm:flex-none"><Link to="/create-group"><Plus className="size-4" />{t.dashboard.newGroup}</Link></Button>
-                </div>
+                </div>}
             </div>
 
             <BrowserGuidance />

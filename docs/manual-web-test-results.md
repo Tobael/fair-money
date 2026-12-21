@@ -6,8 +6,8 @@ Complete this record against the deployed HTTPS application in browser and insta
 
 | Field | Value |
 |---|---|
-| Web version | [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) |
-| Relay version | [v1.0.0-rc.1](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.1) |
+| Web version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
+| Relay version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
 | Web URL | `https://money.betz.coffee` |
 | Relay URL | `https://relay.betz.coffee` |
 | Test date | Pending |

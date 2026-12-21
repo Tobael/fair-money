@@ -57,20 +57,22 @@ export function Layout({ children }: { children: ReactNode }) {
                     <div className="flex items-center gap-1">
                         <Link
                             to="/dashboard"
-                            title={t.nav.groups}
+                            aria-label={t.nav.groups}
                             className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-[#004502]/10 text-[#004502]' : 'text-[#716969] hover:bg-[#004502]/5'}`}
                         >
                             <UsersRound className="size-4" /><span className="hidden md:inline">{t.nav.groups}</span>
                         </Link>
                         <Link
                             to="/settings"
+                            aria-label={t.settings.title}
                             title={identity?.displayName ?? t.settings.title}
                             className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-[#004502]/10 text-[#004502]' : 'text-[#716969] hover:bg-[#004502]/5'}`}
                         >
-                            <Settings className="size-4" /><span className="hidden lg:inline">{identity?.displayName ?? t.settings.title}</span>
+                            <Settings className="size-4" /><span className="hidden max-w-48 truncate lg:inline">{identity?.displayName ?? t.settings.title}</span>
                         </Link>
                         {/* Compact language switcher in nav */}
                         <select
+                            aria-label={t.settings.languageTitle}
                             value={locale}
                             onChange={e => setLocale(e.target.value as typeof locale)}
                             className="h-9 cursor-pointer rounded-lg border border-[#004502]/15 bg-transparent px-2 text-xs text-[#716969] outline-none focus:ring-2 focus:ring-[#004502]/30"

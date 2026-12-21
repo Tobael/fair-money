@@ -10,6 +10,8 @@ import { statement, statementCsv } from '../utils/statement';
 import { formatMoney } from '../utils/money';
 import { parseSplitwise, previewSplitwise, type SplitwiseData } from '../utils/splitwise';
 import { Alert } from './ui/alert';
+import { Label } from './ui/label';
+import { Input, Select, Textarea } from './ui/input';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { ConfirmationAction } from './ConfirmationAction';
@@ -36,7 +38,8 @@ function SharePanel({ group }: { group: GroupStateV2 }) {
         <details>
             <summary className="cursor-pointer font-semibold">{text.shareTitle}</summary>
             <p className="my-3">{text.csvNotice}</p>
-            <textarea className="h-40 w-full rounded-lg border p-3" aria-label={text.shareTitle} readOnly value={preview} />
+            <Label htmlFor="preview">{text.previewLabel}</Label>
+            <Textarea id="preview" readOnly value={preview} />
             <div className="mt-2 flex flex-wrap gap-2">
                 <Button onClick={() => void share()}><Share2 className="size-4" />{text.share}</Button>
                 <Button variant="secondary" onClick={download}><Download className="size-4" />{text.downloadCsv}</Button>
@@ -100,14 +103,15 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV2; isCreator: boo
         <details>
             <summary className="cursor-pointer font-semibold">{text.splitwise}</summary>
             <p className="my-3">{text.csvHelp}</p>
-            <input ref={fileInput} type="file" accept=".csv,text/csv" className="w-full" disabled={busy}
-                aria-label={text.splitwise} onChange={event => void load(event.target.files?.[0])} />
+            <Label htmlFor="csv-file">{text.csvFile}</Label>
+            <Input id="csv-file" ref={fileInput} type="file" accept=".csv,text/csv" className="w-full" disabled={busy}
+                onChange={event => void load(event.target.files?.[0])} />
             {review && <fieldset className="mt-3 space-y-3" disabled={busy}>
                 <legend>{text.mapping}</legend>
                 {review.data.names.map((column, i) => (
                     <label className="grid grid-cols-2 items-center gap-2" key={i}>
                         <span className="break-all">{i + 1} · {column}</span>
-                        <select className="min-w-0 rounded-lg border bg-white p-2" value={review.ids[i]} onChange={event => {
+                        <Select value={review.ids[i]} onChange={event => {
                             const ids = review.ids.slice();
                             ids[i] = event.target.value;
                             setReview({ ...review, ids });
@@ -116,7 +120,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV2; isCreator: boo
                             <option value="">{text.assign}</option>
                             {people.map(person => <option key={person.participantId} value={person.participantId}>{person.displayName}</option>)}
                             {isCreator && <option value={review.newIds[i]}>{text.newSlot} · {column}</option>}
-                        </select>
+                        </Select>
                     </label>
                 ))}
                 {!rows.length ? <Alert>{text.mapping}</Alert> : <>

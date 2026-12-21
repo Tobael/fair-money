@@ -29,7 +29,6 @@ export interface Translations {
         getStarted: string;
         whatsYourName: string;
         nameSubtitle: string;
-        namePlaceholder: string;
         createIdentityFailed: string;
         createIdentity: string;
         keyHint: string;
@@ -70,7 +69,6 @@ export interface Translations {
         title: string;
         subtitle: string;
         inviteLabel: string;
-        invitePlaceholder: string;
         nameLabel: string;
         namePlaceholder: string;
         syncing: string;
@@ -100,6 +98,10 @@ export interface Translations {
         understood: string;
     };
     groupDetail: {
+        filters: string;
+        blockedTitle: string;
+        csvFile: string;
+        previewLabel: string;
         shareTitle: string;
         share: string;
         downloadCsv: string;
@@ -176,7 +178,7 @@ export interface Translations {
         waitingForMemberTitle: string;
         waitingForMemberText: string;
         addParticipant: string;
-        participantNamePlaceholder: string;
+        participantNameLabel: string;
         createInviteForParticipant: string;
         replaceInviteForParticipant: string;
         copyInvite: string;
@@ -380,7 +382,6 @@ const en: Translations = {
         getStarted: 'Get Started',
         whatsYourName: "What's your name?",
         nameSubtitle: 'This is how other group members will see you.',
-        namePlaceholder: 'Enter your display name',
         createIdentityFailed: 'Could not create your identity. Check that your browser can save local data and try again.',
         createIdentity: 'Create Identity',
         keyHint: '🔑 A unique cryptographic identity will be generated on your device. No passwords, no accounts.',
@@ -421,7 +422,6 @@ const en: Translations = {
         title: 'Join Group',
         subtitle: 'Paste an invite link from a group member',
         inviteLabel: 'Invite Link',
-        invitePlaceholder: 'Paste invite link here',
         nameLabel: 'Your Display Name',
         namePlaceholder: 'How others will see you',
         joining: 'Joining…',
@@ -451,6 +451,10 @@ const en: Translations = {
         understood: 'Got it',
     },
     groupDetail: {
+        filters: "Filters and sorting",
+        blockedTitle: "Outstanding balances",
+        csvFile: "CSV file",
+        previewLabel: "Preview",
         shareTitle: "Share balances and export CSV",
         share: "Share summary",
         downloadCsv: "Download CSV",
@@ -527,7 +531,7 @@ const en: Translations = {
         waitingForMemberTitle: 'Waiting for group history',
         waitingForMemberText: 'Another group member who has the missing history needs to come online. Your existing local data remains available.',
         addParticipant: 'Add participant',
-        participantNamePlaceholder: 'Participant name',
+        participantNameLabel: 'Participant name',
         createInviteForParticipant: 'Create invite',
         replaceInviteForParticipant: 'Replace invite',
         copyInvite: 'Copy invite',
@@ -550,7 +554,7 @@ const en: Translations = {
         revokeOpenInvites: 'Revoke all open invites',
         openInviteGroupFull: 'All participant slots are currently claimed. Existing open invitations can be used again for newly added slots until you revoke them.',
         revokeOpenInvitesFailed: 'Could not revoke all open invitations. Reload the group and try again.',
-        genericInviteHelp: 'Share one open invitation with your group chat. Each new identity can claim one available participant slot. The link stays valid until revoked and also works for newly added slots. Share it with the intended group only.',
+        genericInviteHelp: 'Share only with the group. Each new identity can claim one free slot. The link covers future slots until revoked.',
         confirmReplaceInvite: 'Replace this invitation? All earlier links for this participant will stop working.',
         confirmRevokeOpenInvites: 'Revoke all outstanding open invitations? The shared links will stop authorizing new claims.',
         inviteFailed: 'Could not create the invitation. Reload the group and try again.',
@@ -646,7 +650,7 @@ const en: Translations = {
         transferDescription: 'Copy your identity and all current groups to another browser or device. Both devices can edit and sync. New groups are shared automatically when the devices synchronize.',
         exportButton: 'Export identity and groups',
         importButton: 'Import identity and groups',
-        passwordPrompt: 'Enter a password to protect the export:',
+        passwordPrompt: 'Backup password',
         passwordMinLength: 'Password must be at least 6 characters',
         exporting: 'Encrypting…',
         importing: 'Decrypting…',
@@ -695,7 +699,7 @@ const en: Translations = {
     },
     connection: {
         offline: 'You are offline. Changes remain saved on this device and will synchronize when a connection returns.',
-        relayUnavailable: 'The relay server is unavailable. You can keep working locally, but synchronization and invitations may not work until it reconnects.',
+        relayUnavailable: 'Relay offline. You can keep working locally. Sync and invitations may be delayed.',
     },
     footer: {
         impressum: 'Legal Notice',

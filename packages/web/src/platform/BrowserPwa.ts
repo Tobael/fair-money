@@ -1,10 +1,48 @@
 import { BrowserDeviceInfo, type MobilePlatform } from './BrowserDeviceInfo';
+import { BrowserSyncLifecycle } from './BrowserSyncLifecycle';
+
+// Each window decides independently when its current view can be replaced.
+let interacted = false;
+let pending = false;
+
+export function applicationRouteChanged() {
+    interacted = false;
+    if (pending) reloadApplication();
+}
 
 /** Register the production application shell. Local development uses Vite directly. */
 export async function registerApplicationWorker(): Promise<void> {
     if (!import.meta.env.PROD) return;
     try {
-        await navigator.serviceWorker?.register('/service-worker.js', { updateViaCache: 'none' });
+        const workers = navigator.serviceWorker;
+        if (!workers) return;
+        const build = document.querySelector<HTMLMetaElement>('meta[name="app-build"]')?.content;
+        const checkController = () => workers.controller?.postMessage({ type: 'GET_APP_BUILD' });
+        for (const type of ['input', 'change', 'click', 'submit', 'keydown', 'pointerdown']) {
+            document.addEventListener(type, () => { interacted = true; }, true);
+        }
+        workers.addEventListener('message', event => {
+            if (!workers.controller || event.source !== workers.controller || event.data?.type !== 'APP_BUILD') return;
+            const next = event.data.build;
+            pending = !!build && typeof next === 'string' && /^[a-f0-9]{64}$/.test(next) && next !== build;
+            if (pending && !interacted) reloadApplication();
+        });
+        workers.addEventListener('controllerchange', checkController);
+        checkController();
+        const registration = await workers.register('/service-worker.js', { updateViaCache: 'none' });
+        let checking = false;
+        const lifecycle = new BrowserSyncLifecycle(window, document, () => !document.hidden, 15 * 60_000);
+        lifecycle.subscribe(async () => {
+            if (checking || document.hidden) return;
+            checking = true;
+            try {
+                await registration.update();
+            } catch {
+                // Retry on reconnect or the next foreground check.
+            } finally {
+                checking = false;
+            }
+        });
     } catch {
         // Embedded browsers can deny even the serviceWorker property access.
     }

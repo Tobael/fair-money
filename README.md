@@ -1,6 +1,6 @@
 # Fair Money
 
-**Release candidate 1.0.0-rc.1** · [Changelog](docs/changelog.md) · [Road to 1.0](docs/design/08-roadmap.md)
+**Release candidate 1.0.0-rc.2** · [Changelog](docs/changelog.md) · [Road to 1.0](docs/design/08-roadmap.md)
 
 **Private, offline-first expense splitting with a signed operation history.**
 
@@ -12,7 +12,7 @@ Fair Money is a privacy-first application for managing shared expenses. It uses 
 -   **Expenses**. Split by amount, percentage or shares. Repeat entries, filter the list and inspect the complete change history.
 -   **Data exchange**. Review Splitwise group exports before import, share settlement summaries and download CSV. See the [expense guide](docs/flows/03-adding-expense.md).
 
-Update all devices in a group before using the new features. Check the version and build in Settings or the footer. For older cached installations open [the update page](https://money.betz.coffee/reload.html) in the same browser. Older clients reject operations containing new fields or operation types. Existing valid v2 histories, invitations and backup formats remain readable in this build.
+Update all devices in a group before using the new features. Check the version and build in Settings or the footer. Updates now apply automatically after download, deferring until navigation if you interacted with the page. If an older installation stays on the previous build, reopen it online or open [the update page](https://money.betz.coffee/reload.html) in the same browser. Older clients reject operations containing new fields or operation types. Existing valid v2 histories, invitations and backup formats remain readable in this build.
 
 -   **🔒 End-to-End Encrypted**: Data is encrypted on your device before it ever touches the network.
 -   **🛡️ Tamper-Evident**: Uses signed, content-addressed operations to detect unauthorized history changes.

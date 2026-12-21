@@ -2,11 +2,11 @@
 
 Fair Money's development follows a sequence that preserves a complete web application throughout. The [changelog](../changelog.md) records completed development milestones, and the [implementation plan](14-product-rearchitecture-plan.md) contains the detailed checklist and unresolved design decisions.
 
-## From beta to 1.0.0
+## Fair Money 1.0.0
 
-As of December 21, 2026, Fair Money uses SemVer. During beta, fixes increment the patch version and feature packages increment the minor version, for example 0.10.0 after 0.9.0. Breaking changes before 1.0 require a minor bump and explicit changelog entry. Product releases do not renumber data formats.
+Fair Money uses SemVer. Fixes increment the patch version, compatible features increment the minor version and breaking changes increment the major version. Data formats are versioned independently.
 
-Release candidate `1.0.0-rc.2` includes all ten packages. Physical device verification is pending.
+Version 1.0.0 includes all ten feature packages.
 
 1. **Settlements**. Detect concurrent payments, void mistakes and reopen disabled participant slots.
 2. **Dashboard**. Personal totals by currency and a local archive with restore.
@@ -19,7 +19,7 @@ Release candidate `1.0.0-rc.2` includes all ten packages. Physical device verifi
 9. **Share settlements**. Preview and export CSV without keys or invitation links.
 10. **Splitwise import**. Preview data, map participants and detect duplicates before import.
 
-Before 1.0.0, verify the main journeys on iOS, Android and desktop, including offline launch, synchronization and restore. Keep open security questions and the status of external protocol review visible.
+The project owner confirmed [device testing](../manual-web-test-results.md) for release. Independent cryptographic and protocol review remains outstanding.
 
 ## Foundation implemented
 
@@ -32,14 +32,14 @@ flowchart TD
     Web[Web and protocol v2 foundation] --> Migration[Complete cryptographic migration]
     Migration --> Checks[Deploy and verify web on physical devices]
     Checks --> PWA[Verify installed PWA and storage retention]
-    PWA --> Release[Release readiness and external review]
+    PWA --> Release[External review]
 ```
 
 | Stage | Outcome |
 |---|---|
 | Complete protocol and crypto migration | Authenticated credential rotation, retirement of old signing suites, recipient key distribution, and group-key epochs. See [cryptographic agility](15-cryptographic-agility.md). |
-| Verify the web release | Deploy the invitation and crypto fixes and complete the [physical-device checklist](../manual-web-test-plan.md), including WhatsApp links, offline behavior, transfer, and empty-relay recovery. |
+| Verify the web release | Repeat the [physical-device checklist](../manual-web-test-plan.md), including WhatsApp links, offline behavior, transfer, and empty-relay recovery. |
 | Verify installed PWA | Install the standalone web app on iOS and Android, verify persistent storage and offline launch, and test transferring the identity and complete invite URL across browser contexts. |
-| Prepare for release | Finalize license and governance, operator documentation, platform CI releases, and external cryptographic and protocol review. |
+| Further review | Finalize license and governance, operator documentation, platform CI releases, and external cryptographic and protocol review. |
 
 The [implementation plan's migration phases](14-product-rearchitecture-plan.md#11-migration-phases) specify exit criteria for each slice. The complete web client must remain usable at every stage.

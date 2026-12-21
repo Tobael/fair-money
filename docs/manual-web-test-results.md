@@ -2,6 +2,8 @@
 
 Complete this record against the deployed HTTPS application in browser and installed PWA contexts. Do not mark an item passed from automated tests alone.
 
+On December 21, 2026 the project owner confirmed successful device testing of RC.2 and approved 1.0.0. The confirmation covers the overall test. Device details and individual test outcomes were not supplied.
+
 ## Release under test
 
 | Field | Value |
@@ -10,16 +12,16 @@ Complete this record against the deployed HTTPS application in browser and insta
 | Relay version | [v1.0.0-rc.2](https://github.com/Tobael/split-ledger/tree/v1.0.0-rc.2) |
 | Web URL | `https://money.betz.coffee` |
 | Relay URL | `https://relay.betz.coffee` |
-| Test date | Pending |
-| Tester | Pending |
+| Test date | Not recorded |
+| Tester | Not recorded |
 
 ## Devices
 
 | Label | Hardware | OS version | Browser or messenger | Version |
 |---|---|---|---|---|
-| A | Pending | Pending | Pending | Pending |
-| B | Pending | Pending | Pending | Pending |
-| iOS embedded | Pending | Pending | Pending | Pending |
+| A | Not recorded | Not recorded | Not recorded | Not recorded |
+| B | Not recorded | Not recorded | Not recorded | Not recorded |
+| iOS embedded | Not recorded | Not recorded | Not recorded | Not recorded |
 
 ## Results
 
@@ -27,37 +29,35 @@ Use `Pass`, `Fail`, or `Blocked`. Link screenshots or logs only after removing i
 
 | Area | Result | Evidence or failure notes |
 |---|---|---|
-| Deployment and authenticated relay administration | Pending | |
-| Identity persistence after reload | Pending | |
-| Targeted invite and replay rejection | Pending | |
-| Reissued targeted invite invalidates the old link | Pending | |
-| Reusable open invite slot selection, shared link and full group behavior | Pending | |
-| Compact invitation generation and opening earlier JSON invites | Pending | |
-| Expense custom distribution and editable shares | Pending | |
-| Expense correction and void convergence | Pending | |
-| Settlement authorization and convergence | Pending | |
-| Empty-relay recovery from an online member | Pending | |
-| Local group use while relay is unavailable | Pending | |
-| Password-encrypted identity transfer to a fresh device | Pending | |
-| New device receives a distinct key | Pending | |
-| ML-DSA device signing-key upgrade, offline history and revocation | Pending | |
-| Device revocation | Pending | |
-| iOS messenger fragment preservation | Pending | |
-| Isolated-browser explanation | Pending | |
-| Existing member reopens a consumed invite | Pending | |
-| Reusable open invitation concurrency, new slots and explicit revocation | Pending | |
-| iOS Home Screen standalone installation | Pending | |
-| Android and desktop installation | Pending | |
-| Persistence API result in installed iOS app | Pending | |
-| PWA offline cold launch, editing and update | Pending | |
-| Installed iOS storage after more than seven days of non-use | Pending | |
-| Complete messenger link paste into installed app | Pending | |
-| Static-only service worker cache | Pending | |
+| Deployment and authenticated relay administration | Not recorded | |
+| Identity persistence after reload | Not recorded | |
+| Targeted invite and replay rejection | Not recorded | |
+| Reissued targeted invite invalidates the old link | Not recorded | |
+| Reusable open invite slot selection, shared link and full group behavior | Not recorded | |
+| Compact invitation generation and opening earlier JSON invites | Not recorded | |
+| Expense custom distribution and editable shares | Not recorded | |
+| Expense correction and void convergence | Not recorded | |
+| Settlement authorization and convergence | Not recorded | |
+| Empty-relay recovery from an online member | Not recorded | |
+| Local group use while relay is unavailable | Not recorded | |
+| Password-encrypted identity transfer to a fresh device | Not recorded | |
+| New device receives a distinct key | Not recorded | |
+| ML-DSA device signing-key upgrade, offline history and revocation | Not recorded | |
+| Device revocation | Not recorded | |
+| iOS messenger fragment preservation | Not recorded | |
+| Isolated-browser explanation | Not recorded | |
+| Existing member reopens a consumed invite | Not recorded | |
+| Reusable open invitation concurrency, new slots and explicit revocation | Not recorded | |
+| iOS Home Screen standalone installation | Not recorded | |
+| Android and desktop installation | Not recorded | |
+| Persistence API result in installed iOS app | Not recorded | |
+| PWA offline cold launch, editing and update | Not recorded | |
+| Installed iOS storage after more than seven days of non-use | Not recorded | |
+| Complete messenger link paste into installed app | Not recorded | |
+| Static-only service worker cache | Not recorded | |
 
 ## Go or no-go
 
 Release readiness requires verification of installed app behavior and persistent identities on physical devices as well as invitations, corrections, transfer and empty-relay recovery.
 
-Decision: **Pending**
-
-Blocking failures: None recorded yet.
+**Approved for 1.0.0.** No blocking failures were reported.

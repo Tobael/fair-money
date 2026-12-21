@@ -2,11 +2,11 @@
 
 Die vollständige Web-App soll in jeder Entwicklungsphase nutzbar bleiben. Die [Änderungsübersicht](../changelog.md) dokumentiert abgeschlossene Meilensteine, der [Umsetzungsplan](14-product-rearchitecture-plan.md) enthält Aufgaben und offene Entscheidungen.
 
-## Von der Beta zu 1.0.0
+## Fair Money 1.0.0
 
-Stand vom 21. Dezember 2026. Fair Money nutzt SemVer. In der Beta erhalten Fehlerkorrekturen eine Patch-Version und Funktionspakete eine Minor-Version, etwa 0.10.0 nach 0.9.0. Inkompatible Änderungen vor 1.0 erfordern eine neue Minor-Version und einen Hinweis im Änderungsverlauf. Produktversionen ändern keine Formatnummern.
+Fair Money nutzt SemVer. Fehlerkorrekturen erhöhen die Patch-Version, kompatible Erweiterungen die Minor-Version und inkompatible Änderungen die Major-Version. Datenformate werden unabhängig versioniert.
 
-Der Release-Kandidat `1.0.0-rc.2` enthält alle zehn Pakete. Die Prüfung auf echten Geräten steht noch aus.
+Version 1.0.0 enthält alle zehn Funktionspakete.
 
 1. **Abrechnung**. Parallel erfasste Zahlungen erkennen, Fehleinträge stornieren und deaktivierte Plätze erneut öffnen.
 2. **Übersicht**. Persönliche Summen je Währung und ein lokales Archiv mit Wiederherstellung.
@@ -19,7 +19,7 @@ Der Release-Kandidat `1.0.0-rc.2` enthält alle zehn Pakete. Die Prüfung auf ec
 9. **Abrechnung teilen**. Vorschau und CSV-Export ohne Schlüssel oder Einladungslinks anbieten.
 10. **Splitwise-Import**. Daten vor dem Import prüfen, Personen zuordnen und Dubletten erkennen.
 
-Für 1.0.0 müssen die zentralen Abläufe auf iOS, Android und Desktop einschließlich Offline-Start, Synchronisierung und Wiederherstellung geprüft sein. Offene Sicherheitsfragen und der Stand der externen Protokollprüfung bleiben sichtbar.
+Die [Gerätetests](../manual-web-test-results.md) wurden für die Freigabe bestätigt. Eine unabhängige Prüfung von Kryptografie und Protokoll steht noch aus.
 
 ## Umgesetzte Grundlage
 
@@ -32,7 +32,7 @@ flowchart TD
     Web[Web und Protokoll v2] --> Migration[Kryptografische Migration]
     Migration --> Checks[Tests auf echten Geräten]
     Checks --> PWA[Installierte App und Speicher prüfen]
-    PWA --> Release[Externe Prüfung und Freigabe]
+    PWA --> Release[Externe Prüfung]
 ```
 
 | Phase | Ergebnis |
@@ -40,6 +40,6 @@ flowchart TD
 | Protokoll und Kryptografie | Authentifizierter Schlüsselwechsel, Ablösung alter Verfahren, Schlüsselverteilung und Epochen gemäß [Migrationsentwurf](15-cryptographic-agility.md) |
 | Web-App prüfen | [Gerätetests](../manual-web-test-plan.md) mit WhatsApp, Offline-Nutzung, Geräteübertragung und leerem Relay |
 | PWA prüfen | Installation auf iOS und Android, dauerhafter Speicher, Offline-Start und Übertragung von Identität und vollständigen Links zwischen Browserkontexten |
-| Veröffentlichung vorbereiten | Lizenz, Projektregeln, Betriebsdokumentation, CI und unabhängige Prüfung von Kryptografie und Protokoll |
+| Weitere Prüfungen | Lizenz, Projektregeln, Betriebsdokumentation, CI und unabhängige Prüfung von Kryptografie und Protokoll |
 
 Die [Migrationsphasen](14-product-rearchitecture-plan.md#11-migrationsphasen) nennen die Abschlusskriterien.

@@ -12,7 +12,7 @@ Since 0.9.0 the local group service checks outstanding amounts by currency befor
 
 The development build flags payments by the same participant in the same currency when neither entry is an ancestor of the other. Both count towards balances. Timestamps are for display. Archive preferences use local IndexedDB keys separate from deletion markers. They do not affect backups, synchronization or balances and are reset when replacing the identity.
 
-The release candidate adds payment voids and slot restoration to the signed history. Reviewed imports generate a chain of individually signed operations. An IndexedDB transaction rechecks the expected history before writing the batch. Expense entry stores exact shares. Original CSV files and archive preferences stay on the device.
+Version 1.0.0 adds payment voids and slot restoration to the signed history. Reviewed imports generate a chain of individually signed operations. An IndexedDB transaction rechecks the expected history before writing the batch. Expense entry stores exact shares. Original CSV files and archive preferences stay on the device.
 
 ## 1. Product goals
 

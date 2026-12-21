@@ -1,6 +1,6 @@
 # Fair Money
 
-**Release candidate 1.0.0-rc.2** · [Changelog](docs/changelog.md) · [Road to 1.0](docs/design/08-roadmap.md)
+**Fair Money 1.0.0** · [Changelog](docs/changelog.md) · [Roadmap](docs/design/08-roadmap.md)
 
 **Private, offline-first expense splitting with a signed operation history.**
 

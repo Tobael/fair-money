@@ -46,7 +46,7 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 4. Stelle die Gruppe auf A wieder her, trage den Rest ein und prüfe den ausgeglichenen Saldo und zwei Zahlungen im Verlauf.
 5. Erfasse in einer separaten Testgruppe auf zwei Geräten derselben zahlenden Person offline je eine Zahlung in derselben Währung. Nach dem Abgleich müssen beide Einträge erhalten und als parallel markiert sein. Prüfe, dass aufeinanderfolgende Zahlungen ohne Warnung erscheinen.
 
-## Ausgaben und Datenaustausch im Release-Kandidaten
+## Ausgaben und Datenaustausch in 1.0.0
 
 1. Teile 1,001 KWD zu 25 und 75 Prozent auf. Erwartet werden 0,250 und 0,751. Wiederhole die Ausgabe, prüfe das Datum und teste Anteile von 2 zu 1. Verwende für JPY nur ganze Einheiten.
 2. Filtere nach Person, Datum, Währung und Kategorie. Korrigiere und entferne eine Ausgabe. Prüfe Original, Korrektur, Aufhebung und Summen nach dem Neustart.

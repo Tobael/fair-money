@@ -46,7 +46,7 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 4. Restore the group on A, pay the remainder and verify a zero balance and two history entries.
 5. In a separate test group, record payments offline on two devices of the same payer in the same currency. After sync both entries must remain and be marked as parallel. Sequential payments should have no warning.
 
-## Release candidate expenses and exchange
+## Expenses and exchange in 1.0.0
 
 1. Split KWD 1.001 at 25 and 75 percent. Expect 0.250 and 0.751. Repeat the expense, verify the date and try shares of 2 to 1. Use whole units for JPY.
 2. Filter by person, date, currency and category. Correct then remove an expense. Check the original, correction, tombstone and totals after restart.

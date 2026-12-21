@@ -5,7 +5,7 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-Fair Money is in beta. Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Historical package versions remain unchanged. See the [road to 1.0](design/08-roadmap.md) for upcoming work.
+Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Historical package versions remain unchanged. See the [roadmap](design/08-roadmap.md) for upcoming work.
 
 | Tag | Date | Commit | Milestone |
 | --- | --- | --- | --- |
@@ -17,6 +17,14 @@ Fair Money is in beta. Tags through v0.8.0 mark retrospective milestones on main
 | [v0.6.0](https://github.com/Tobael/split-ledger/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a) | Multiple devices and history recovery |
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobile onboarding and messenger links |
+
+## v1.0.0 — 2026-12-21
+
+[Fair Money 1.0.0](https://github.com/Tobael/split-ledger/tree/v1.0.0) ends the beta. Following [device testing](manual-web-test-results.md), the release retains the application logic of [RC.2](https://github.com/Tobael/split-ledger/commit/2b06f3c).
+
+- All [ten feature packages](design/08-roadmap.md) are included, covering partial payments, corrections, percentage splits and Splitwise import.
+- Group, invitation and backup formats match RC.2. [Update older installations](flows/04-synchronization.md) on all devices before recording new entries.
+- Independent cryptographic and protocol review remains outstanding.
 
 ## v1.0.0-rc.2 — 2026-12-21
 

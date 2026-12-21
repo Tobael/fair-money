@@ -5,7 +5,7 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungen
 
-Fair Money ist in der Beta. Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte auf main. Das Datum bezeichnet den jeweiligen Commit. Historische Paketversionen bleiben unverändert. Die [Planung für 1.0](design/08-roadmap.md) beschreibt die nächsten Schritte.
+Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte auf main. Das Datum bezeichnet den jeweiligen Commit. Historische Paketversionen bleiben unverändert. Die [Projektplanung](design/08-roadmap.md) beschreibt die nächsten Schritte.
 
 | Tag | Datum | Commit | Meilenstein |
 | --- | --- | --- | --- |
@@ -17,6 +17,14 @@ Fair Money ist in der Beta. Die Tags bis einschließlich v0.8.0 markieren rückw
 | [v0.6.0](https://github.com/Tobael/split-ledger/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/split-ledger/commit/a9b9e2a) | Mehrere Geräte und Wiederherstellung des Verlaufs |
 | [v0.7.0](https://github.com/Tobael/split-ledger/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/split-ledger/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/split-ledger/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/split-ledger/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
+
+## v1.0.0 — 2026-12-21
+
+[Fair Money 1.0.0](https://github.com/Tobael/split-ledger/tree/v1.0.0) beendet die Beta. Nach den [Gerätetests](manual-web-test-results.md) wurde [RC.2](https://github.com/Tobael/split-ledger/commit/2b06f3c) mit unveränderter Anwendungslogik freigegeben.
+
+- Alle [zehn Funktionspakete](design/08-roadmap.md) sind enthalten, darunter Teilzahlungen, Korrekturen, prozentuale Aufteilung und Splitwise-Import.
+- Gruppen, Einladungen und Sicherungen bleiben kompatibel mit RC.2. Ältere Installationen sollten vor neuen Buchungen auf allen Geräten [aktualisiert werden](flows/04-synchronization.md).
+- Eine unabhängige Prüfung von Kryptografie und Protokoll steht noch aus.
 
 ## v1.0.0-rc.2 — 2026-12-21
 

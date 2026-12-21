@@ -10,7 +10,7 @@ Ab 0.9.0 prüft der lokale Gruppendienst vor dem Signieren pro Währung, ob die 
 
 Der aktuelle Entwicklungsstand kennzeichnet Zahlungen derselben Person in derselben Währung als parallel, wenn keine der beiden Buchungen im Vorgängerverlauf der anderen liegt. Beide zählen zum Saldo. Zeitstempel dienen der Anzeige. Die App speichert die Archivwahl als lokalen IndexedDB-Eintrag, getrennt von Löschmarkierungen. Sie hat keinen Einfluss auf Sicherung, Abgleich oder Salden und wird beim Ersetzen der Identität zurückgesetzt.
 
-Der Release-Kandidat ergänzt die signierte Historie um Stornos und das erneute Öffnen deaktivierter Plätze. Importe erzeugen nach der Vorschau eine Kette einzeln signierter Vorgänge. Vor dem gemeinsamen Schreiben prüft eine IndexedDB-Transaktion den bekannten Verlauf erneut. Die Ausgabenerfassung speichert exakte Einzelbeträge. CSV-Dateien und die Archivwahl werden nicht an das Relay übertragen.
+Version 1.0.0 ergänzt die signierte Historie um Stornos und das erneute Öffnen deaktivierter Plätze. Importe erzeugen nach der Vorschau eine Kette einzeln signierter Vorgänge. Vor dem gemeinsamen Schreiben prüft eine IndexedDB-Transaktion den bekannten Verlauf erneut. Die Ausgabenerfassung speichert exakte Einzelbeträge. CSV-Dateien und die Archivwahl werden nicht an das Relay übertragen.
 
 ## 1. Produktziele
 

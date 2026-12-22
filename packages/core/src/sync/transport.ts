@@ -37,6 +37,8 @@ export interface Transport {
 
     /** Publish an encrypted operation to a group. */
     publishEntry(groupId: GroupId, entry: TransportEntry): Promise<void>;
+    /** Publish an encrypted operation set with bounded batches and retention checks. */
+    publishEntries?(groupId: GroupId, entries: readonly TransportEntry[]): Promise<void>;
 
     /** Publish one encrypted blob into a namespace that may be consumed exactly once. */
     publishDisposableEntry(groupId: GroupId, entry: TransportEntry): Promise<void>;

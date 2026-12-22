@@ -4,15 +4,17 @@ import type { GroupServiceV2 } from './group-service.js';
 import { rotationAncestorsV2, rotationChainV2, rotationDescendantsV2 } from './rotation-policy.js';
 import { assertRotatedAccessV2 } from './key-rotation.js';
 import { validateAuthorizationV2 } from './authorization.js';
-import { verifyOperationV2 } from './operation.js';
+import { signedOperationV2Schema } from './schemas.js';
+import type { GroupStateV2 } from './projector.js';
 import type { GroupAccessV2 } from './storage.js';
 
 export async function synchronizeGroupV2(service: GroupServiceV2, access: GroupAccessV2, transport?: Transport) {
     let waitingForHistory = false;
+    let state: GroupStateV2 | null | undefined;
     await exchangeEncryptedSet({
         access, transport,
         parse(value, id) {
-            const record = verifyOperationV2(value);
+            const record = signedOperationV2Schema.parse(value);
             if (record.groupId !== access.groupId || record.operationId !== id) throw new Error('Relay operation ID mismatch');
             return record;
         },
@@ -50,34 +52,10 @@ export async function synchronizeGroupV2(service: GroupServiceV2, access: GroupA
         },
         id: (record) => record.operationId,
         async accept(records) {
-            if (records.length === 0) {
-                waitingForHistory = !(await service.getGroupState(access.groupId));
-                return;
-            }
-            try {
-                await service.acceptOperations(access.groupId, records);
-                waitingForHistory = false;
-            } catch {
-                const local = await service.getOperations(access.groupId);
-                const accepted = new Set(local.map(record => record.operationId));
-                const ordered = records.filter(record => !accepted.has(record.operationId))
-                    .sort((a, b) => a.lamportClock - b.lamportClock || (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0));
-                const candidates = new Set(ordered.map(record => record.operationId));
-                let missingHistory = false;
-                for (const record of ordered) {
-                    if (record.parents.some(parent => !accepted.has(parent))) {
-                        if (record.parents.some(parent => !accepted.has(parent) && !candidates.has(parent))) missingHistory = true;
-                        continue;
-                    }
-                    try {
-                        await service.acceptOperations(access.groupId, [record]);
-                        accepted.add(record.operationId);
-                    } catch {
-                        // Reject unauthorized operations and their descendants.
-                    }
-                }
-                waitingForHistory = missingHistory || !(await service.getGroupState(access.groupId));
-            }
+            if (!records.length) return;
+            const result = await service.acceptRemoteOperations(access.groupId, records);
+            state = result.state;
+            waitingForHistory = result.waitingForHistory;
         },
     });
     if (access.relayCipherVersion === 2) {
@@ -85,5 +63,6 @@ export async function synchronizeGroupV2(service: GroupServiceV2, access: GroupA
         if (!history.some(operation => operation.operationId === access.rotationOperationId)) waitingForHistory = true;
         else assertRotatedAccessV2(access, history);
     }
-    return { state: await service.getGroupState(access.groupId), waitingForHistory };
+    state ??= await service.getGroupState(access.groupId);
+    return { state, waitingForHistory: waitingForHistory || !state };
 }

@@ -25,6 +25,7 @@ export interface RelayConfig {
     admissionDifficultyBits: number;
     wsIdleTimeoutMs: number;
     maxConnectionsPerIp: number;
+    maxConnections: number;
     trustProxy: boolean;
     trustProxyClientIpHeader: 'x-forwarded-for' | 'cf-connecting-ip';
     pageSize: number;
@@ -85,8 +86,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         maxUploadBytesPerIpPerMinute: integerSetting(env, 'MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE', 16777216, 1),
         maxRateLimitSources: integerSetting(env, 'MAX_RATE_LIMIT_SOURCES', 10000, 1),
         admissionDifficultyBits,
-        wsIdleTimeoutMs: integerSetting(env, 'WS_IDLE_TIMEOUT_MS', 300000, 1),
-        maxConnectionsPerIp: integerSetting(env, 'MAX_CONNECTIONS_PER_IP', 50, 1),
+        wsIdleTimeoutMs: integerSetting(env, 'WS_IDLE_TIMEOUT_MS', 60_000, 1),
+        maxConnectionsPerIp: integerSetting(env, 'MAX_CONNECTIONS_PER_IP', 10, 1),
+        maxConnections: integerSetting(env, 'MAX_CONNECTIONS', 1024, 1),
         trustProxy: booleanSetting(env, 'TRUST_PROXY', false),
         trustProxyClientIpHeader: clientIpHeader,
         pageSize: integerSetting(env, 'PAGE_SIZE', 500, 1),

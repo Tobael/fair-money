@@ -60,7 +60,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$DEPLOY_ENV_FILE"
-          sed 's/^SPLITLEDGER_/FAIR_MONEY_/' <<< "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+          # Replace the previous connection and idle defaults in the retained deployment secret.
+          sed -e 's/^SPLITLEDGER_/FAIR_MONEY_/' -e 's/^MAX_CONNECTIONS_PER_IP=50$/MAX_CONNECTIONS_PER_IP=10/' \
+            -e 's/^WS_IDLE_TIMEOUT_MS=300000$/WS_IDLE_TIMEOUT_MS=60000/' <<< "$DEPLOY_ENV_FILE" | ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             "umask 077; cat > '/home/${{ secrets.SSH_USER }}/splitledger/.env'; chmod 600 '/home/${{ secrets.SSH_USER }}/splitledger/.env'"
       - name: Build and start services
         run: |

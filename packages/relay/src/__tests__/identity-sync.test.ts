@@ -6,6 +6,7 @@ import {
     createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
     groupAccessFromInviteV2, parseInviteV2, synchronizeGroupV2, appendCommandV2, createRelayForAccess, relayNamespaceId, type GroupId,
     InMemoryOperationStorageV2, type GroupAccessV2, type IdentityDirectoryRecord, type IdentitySyncStorage, type SignedOperationV2,
+    generateKeyPair, signOperationV2, exchangeEncryptedSet,
 } from '@fair-money/core';
 import { startRelay } from '../server.js';
 
@@ -28,6 +29,66 @@ class DeviceStore extends InMemoryOperationStorageV2 implements IdentitySyncStor
 }
 
 describe('identity discovery through the real relay', () => {
+    it.each([400, 2400])('synchronizes %i expenses including a poisoned branch in one attempt', async (count) => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: ':memory:', admissionDifficultyBits: 0 });
+        try {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            const access = createGroupAccessV2(crypto.randomUUID(), `ws://127.0.0.1:${relay.address().port}/ws`);
+            const source = new GroupServiceV2(new InMemoryOperationStorageV2());
+            const creator = generateKeyPair('ed25519');
+            const device = generateKeyPair('ed25519');
+            const state = await source.createGroup({ creator, creatorDisplayName: 'Alice', groupName: 'Large history', groupId: access.groupId });
+            let parent = await source.authorizeDevice(access.groupId, creator, device, 'Phone');
+            const history = await source.getOperations(access.groupId);
+            const expense = { description: 'Shared expense', amountMinorUnits: 100, currency: 'EUR', paidBy: state.creatorParticipantId, splits: { [state.creatorParticipantId]: 100 } };
+            for (let index = 0; index < count; index++) {
+                parent = signOperationV2({ protocolVersion: 2, groupId: access.groupId, parents: [parent.operationId], lamportClock: parent.lamportClock + 1,
+                    createdAt: index + 1, actorPublicKey: device.publicKey, payload: { type: 'ExpenseCreated', expenseId: crypto.randomUUID(), expense } }, device.secretKey);
+                history.push(parent);
+            }
+            const attacker = generateKeyPair('ed25519');
+            const poisonedParent = history[Math.floor(count / 2)]!;
+            const poisoned = signOperationV2({ protocolVersion: 2, groupId: access.groupId, parents: [poisonedParent.operationId], lamportClock: poisonedParent.lamportClock + 1,
+                createdAt: 1, actorPublicKey: attacker.publicKey, payload: { type: 'ExpenseCreated', expenseId: crypto.randomUUID(), expense } }, attacker.secretKey);
+            const descendant = signOperationV2({ protocolVersion: 2, groupId: access.groupId, parents: [poisoned.operationId], lamportClock: poisoned.lamportClock + 1,
+                createdAt: 1, actorPublicKey: device.publicKey, payload: { type: 'ExpenseCreated', expenseId: crypto.randomUUID(), expense } }, device.secretKey);
+            await exchangeEncryptedSet({ access, local: async () => [...history, poisoned, descendant], id: record => record.operationId,
+                parse: value => value as SignedOperationV2, accept: async () => {} });
+            const storage = new InMemoryOperationStorageV2();
+            const persisted = vi.spyOn(storage, 'putOperations');
+            const receiver = new GroupServiceV2(storage);
+            const result = await synchronizeGroupV2(receiver, access);
+            expect(result.waitingForHistory).toBe(false);
+            expect(Object.keys(result.state!.expenses)).toHaveLength(count);
+            expect(persisted).toHaveBeenCalledTimes(1);
+            expect(await storage.getOperation(poisoned.operationId)).toBeNull();
+            expect(await storage.getOperation(descendant.operationId)).toBeNull();
+            expect(await storage.getOperations(access.groupId)).toHaveLength(count + 2);
+        } finally { vi.unstubAllGlobals(); await relay.close(); }
+    }, 60_000);
+
+    it('retries only the missing upload records after a temporary source quota', async () => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: ':memory:', admissionDifficultyBits: 0, maxPublishesPerIpPerMinute: 2 });
+        const realNow = Date.now.bind(Date);
+        const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() - 59_500);
+        try {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            const access = createGroupAccessV2(crypto.randomUUID(), `ws://127.0.0.1:${relay.address().port}/ws`);
+            const transport = createRelayForAccess(access);
+            const id = access.groupId as GroupId;
+            await transport.connect(id);
+            const entries = Array.from({ length: 3 }, (_, index) => ({ operationId: (index + 1).toString(16).padStart(64, '0'), encryptedOperation: 'YWJj' }));
+            await transport.publishEntry(id, entries[0]!);
+            expect(await transport.getOperationIds!(id)).toEqual([entries[0]!.operationId]);
+            clock.mockRestore();
+            await transport.publishEntries!(id, entries.slice(1));
+            expect(new Set(await transport.getOperationIds!(id))).toEqual(new Set(entries.map(entry => entry.operationId)));
+            await transport.disconnectAll();
+        } finally { clock.mockRestore(); vi.unstubAllGlobals(); await relay.close(); }
+    });
+
     it('synchronizes rotated group epochs through the opaque relay without revealing new records to the old capability', async () => {
         vi.stubGlobal('WebSocket', WebSocket);
         const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `rotation-${crypto.randomUUID()}.db`), admissionDifficultyBits: 0 });

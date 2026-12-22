@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateKeyPair } from '../crypto.js';
 import {
-    appendCommandV2, createExpenseCommandV2, createSettlementCommandV2, GroupServiceV2,
+    appendCommandV2, createExpenseCommandV2, createSettlementCommandV2, deriveGroupStateV2, GroupServiceV2,
     InMemoryOperationStorageV2, parseInviteV2, signOperationV2,
 } from '../protocol-v2/index.js';
 
@@ -106,5 +106,25 @@ describe('security hardening', () => {
             createdAt: 1, actorPublicKey: guestDevice.publicKey, payload: { type: 'SettlementDisputed', paymentOperationId: payment.operationId },
         }, guestDevice.secretKey);
         await expect(service.acceptOperations(groupId, [forged])).rejects.toThrow('recipient');
+    });
+
+    it('counts only one of five concurrent payments against the same debt and restores debt on dispute', async () => {
+        const { service, creatorDevice, guestDevice, groupId, creatorParticipantId, participantId, history, approve } = await group();
+        await approve();
+        await service.createExpense(groupId, creatorDevice, {
+            description: 'Shared bill', amountMinorUnits: 1000, currency: 'EUR', paidBy: creatorParticipantId, splits: { [participantId]: 1000 },
+        });
+        const base = await history();
+        const payments = Array.from({ length: 5 }, () => createSettlementCommandV2({ history: base, actor: guestDevice, createdAt: 1 }, participantId, creatorParticipantId, 1000, 'EUR'));
+        const merged = await service.acceptOperations(groupId, payments);
+        expect(merged.balances.EUR).toEqual({ [creatorParticipantId]: 0, [participantId]: 0 });
+        expect(merged).toEqual(deriveGroupStateV2([...base, ...[...payments].reverse()]));
+        const effective = Object.values(merged.settlements).filter(payment => !payment.exceedsBalance);
+        expect(effective).toHaveLength(1);
+        const dispute = appendCommandV2({ history: await history(), actor: creatorDevice,
+            payload: { type: 'SettlementDisputed', paymentOperationId: effective[0]!.operationId } });
+        const disputed = await service.acceptOperations(groupId, [dispute]);
+        expect(disputed.balances.EUR).toEqual({ [creatorParticipantId]: 1000, [participantId]: -1000 });
+        expect(Object.values(disputed.settlements).filter(payment => payment.exceedsBalance)).toHaveLength(4);
     });
 });

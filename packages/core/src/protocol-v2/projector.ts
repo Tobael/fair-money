@@ -6,7 +6,7 @@ import {
 } from './authorization.js';
 import { rotationChainV2, rotationCoordinatorV2, rotationAncestorsV2, rotationRecipientsV2, issueInvalidatedByRotationV2 } from './rotation-policy.js';
 import { claimPredatesResetV2, projectSlotsV2, effectiveClaimPayloadV2, claimIssueV2 } from './membership-authorization.js';
-import type { ClaimCapabilityScopeV2, ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
+import { MAX_AMOUNT_MINOR_UNITS_V2, type ClaimCapabilityScopeV2, type ExpenseDataV2, type OperationPayloadV2, type SignedOperationV2 } from './schemas.js';
 
 export interface ProjectionOperationV2 {
     operationId: string;
@@ -68,6 +68,7 @@ export interface SettlementStateV2 {
     concurrent: boolean;
     voidedAt?: number;
     disputedAt?: number;
+    exceedsBalance?: boolean;
     settlementId: string;
     from: string;
     to: string;
@@ -433,22 +434,86 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
 
     const expenses = Object.fromEntries(projectExpensesV2(ordered));
     const exactBalances: Record<string, Record<string, bigint>> = {};
-    for (const expenseState of Object.values(expenses)) {
-        if (expenseState.status !== 'effective') continue;
-        const expense = expenseState.expense;
-        addBalance(exactBalances, expense.currency, expense.paidBy, expense.amountMinorUnits);
+    const activeExpenses = new Map<string, ExpenseDataV2>();
+    const voidedExpenses = new Set<string>();
+    const countedPayments: SettlementStateV2[] = [];
+    const activePayments = new Map<string, SettlementStateV2>();
+    const cancellations = new Map<string, string[]>();
+    for (const operation of ordered) {
+        if (operation.payload.type !== 'SettlementVoided' && operation.payload.type !== 'SettlementDisputed') continue;
+        const id = operation.payload.paymentOperationId;
+        const entries = cancellations.get(id) ?? [];
+        entries.push(operation.operationId);
+        cancellations.set(id, entries);
+    }
+    const fits = (balances: typeof exactBalances, payment: SettlementStateV2) => {
+        const currency = balances[payment.currency];
+        const amount = BigInt(payment.amountMinorUnits);
+        return payment.amountMinorUnits <= MAX_AMOUNT_MINOR_UNITS_V2
+            && amount <= -(currency?.[payment.from] ?? 0n) && amount <= (currency?.[payment.to] ?? 0n);
+    };
+    const applyExpense = (balances: typeof exactBalances, expense: ExpenseDataV2, direction: 1 | -1) => {
+        addBalance(balances, expense.currency, expense.paidBy, direction * expense.amountMinorUnits);
         for (const [participantId, share] of Object.entries(expense.splits)) {
-            addBalance(exactBalances, expense.currency, participantId, -share);
+            addBalance(balances, expense.currency, participantId, -direction * share);
+        }
+    };
+    const applyPayment = (balances: typeof exactBalances, payment: SettlementStateV2, direction: 1 | -1 = 1) => {
+        addBalance(balances, payment.currency, payment.from, direction * payment.amountMinorUnits);
+        addBalance(balances, payment.currency, payment.to, -direction * payment.amountMinorUnits);
+    };
+    // Replay in authenticated Lamport order. An expense revision changes the
+    // balance from that point onward; timestamps cannot move a payment before it.
+    // Concurrent claims compete for the same outstanding balance deterministically.
+    for (const operation of ordered) {
+        const payload = operation.payload;
+        if (payload.type === 'ExpenseCreated' || payload.type === 'ExpenseCorrected' || payload.type === 'ExpenseVoided') {
+            const id = payload.expenseId;
+            if (voidedExpenses.has(id)) continue;
+            const previous = activeExpenses.get(id);
+            if (previous) applyExpense(exactBalances, previous, -1);
+            if (payload.type === 'ExpenseVoided') {
+                voidedExpenses.add(id);
+                activeExpenses.delete(id);
+            } else {
+                activeExpenses.set(id, payload.expense);
+                applyExpense(exactBalances, payload.expense, 1);
+            }
+        } else if (payload.type === 'SettlementCreated') {
+            const payment = settlements[operation.operationId]!;
+            // Legacy histories can contain signed claims that exceed their own
+            // causal balance. Keep the records readable, but deny financial effect.
+            const seen = new Set(ancestorsFor(operation, byId).map(parent => parent.operationId));
+            const causalBalances: typeof exactBalances = {};
+            for (const entry of projectExpensesV2(ordered.filter(candidate => seen.has(candidate.operationId))).values()) {
+                if (entry.status === 'effective') applyExpense(causalBalances, entry.expense, 1);
+            }
+            for (const prior of countedPayments) {
+                if (seen.has(prior.operationId) && !cancellations.get(prior.operationId)?.some(id => seen.has(id))) applyPayment(causalBalances, prior);
+            }
+            if (!fits(exactBalances, payment) || !fits(causalBalances, payment)) {
+                payment.exceedsBalance = true;
+                continue;
+            }
+            applyPayment(exactBalances, payment);
+            countedPayments.push(payment);
+            activePayments.set(payment.operationId, payment);
+        } else if (payload.type === 'SettlementVoided' || payload.type === 'SettlementDisputed') {
+            const payment = activePayments.get(payload.paymentOperationId);
+            if (payment) {
+                applyPayment(exactBalances, payment, -1);
+                activePayments.delete(payload.paymentOperationId);
+            }
         }
     }
-    for (const settlement of Object.values(settlements)) {
-        if (settlement.voidedAt !== undefined || settlement.disputedAt !== undefined) continue;
-        addBalance(exactBalances, settlement.currency, settlement.from, settlement.amountMinorUnits);
-        addBalance(exactBalances, settlement.currency, settlement.to, -settlement.amountMinorUnits);
-    }
 
+    const finalBalances: typeof exactBalances = {};
+    for (const entry of Object.values(expenses)) {
+        if (entry.status === 'effective') applyExpense(finalBalances, entry.expense, 1);
+    }
+    for (const payment of activePayments.values()) applyPayment(finalBalances, payment);
     const balances: Record<string, Record<string, number>> = Object.fromEntries(
-        Object.entries(exactBalances).map(([currency, entries]) => [currency, Object.fromEntries(
+        Object.entries(finalBalances).map(([currency, entries]) => [currency, Object.fromEntries(
             Object.entries(entries).map(([participantId, amount]) => {
                 const value = Number(amount);
                 if (!Number.isSafeInteger(value)) throw new Error('Balance exceeds safe integer range');

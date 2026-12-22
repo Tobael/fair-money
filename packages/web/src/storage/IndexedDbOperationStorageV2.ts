@@ -95,22 +95,29 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
     }
 
     async putOperation(operation: SignedOperationV2): Promise<void> {
-        const parsed = signedOperationV2Schema.parse(operation);
+        await this.putOperations([operation]);
+    }
+
+    async putOperations(operations: readonly SignedOperationV2[]): Promise<void> {
+        if (!operations.length) return;
+        const parsed = operations.map(operation => signedOperationV2Schema.parse(operation));
         const transaction = (await this.database).transaction(OPERATIONS, 'readwrite');
+        const done = transactionDone(transaction);
         const store = transaction.objectStore(OPERATIONS);
-        const existing = await requestResult(
-            store.get(parsed.operationId) as IDBRequest<StoredOperationV2 | undefined>,
-        );
-        if (existing && existing.groupId !== parsed.groupId) {
-            transaction.abort();
-            throw new Error('Operation ID already belongs to another group');
+        try {
+            const existing = await Promise.all(parsed.map(operation => requestResult(
+                store.get(operation.operationId) as IDBRequest<StoredOperationV2 | undefined>,
+            )));
+            for (const [index, operation] of parsed.entries()) {
+                if (existing[index] && existing[index]?.groupId !== operation.groupId) throw new Error('Operation ID already belongs to another group');
+                store.put({ operationId: operation.operationId, groupId: operation.groupId, operation } satisfies StoredOperationV2);
+            }
+        } catch (error) {
+            try { transaction.abort(); } catch { /* The browser may have aborted the transaction already. */ }
+            await done.catch(() => undefined);
+            throw error;
         }
-        store.put({
-            operationId: parsed.operationId,
-            groupId: parsed.groupId,
-            operation: parsed,
-        } satisfies StoredOperationV2);
-        await transactionDone(transaction);
+        await done;
     }
 
     async appendReviewedChanges(

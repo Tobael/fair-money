@@ -28,6 +28,10 @@ export class SourceRateLimiter {
         return true;
     }
 
+    retryAfterMs(source: string, now = Date.now()): number {
+        return Math.max(1, (this.buckets.get(source)?.startedAt ?? now) + this.windowMs - now);
+    }
+
     private prune(now: number): void {
         for (const [source, bucket] of this.buckets) {
             if (now - bucket.startedAt >= this.windowMs) this.buckets.delete(source);

@@ -34,6 +34,8 @@ sequenceDiagram
 - A group remains locally usable with no relay. A relay is needed only when devices need an asynchronous rendezvous point for synchronization.
 - When validation is blocked by unavailable ancestors or an empty relay, the client shows that another member with the missing history must come online.
 
+Independent operations are validated together in causal order and committed in one storage transaction. Invalid parents exclude only dependent branches. The relay client publishes at most 32 encrypted records at once, verifies retention by ID, and retries records missing after temporary rate limits.
+
 ## Convergence
 
 If two honest clients eventually receive the same valid operation set and use the same protocol version, their derived state must match. Property tests must cover arbitrary delivery order, duplication, delay, and concurrent branches.

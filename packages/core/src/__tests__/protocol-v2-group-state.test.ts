@@ -52,10 +52,13 @@ describe('protocol v2 complete group-state projection', () => {
                 splits: { [creatorId]: 400, [guestId]: 600 },
             },
         }, device);
-        const settlement = child(expense, {
-            type: 'SettlementCreated', settlementId: '018cc251-f400-7000-8000-000000000011',
-            from: creatorId, to: guestId, amountMinorUnits: 200, currency: 'EUR',
-        }, device);
+        const settlement = signOperationV2({
+            protocolVersion: 2, groupId, parents: [expense.operationId], lamportClock: expense.lamportClock + 1,
+            createdAt: 1, actorPublicKey: device.publicKey, payload: {
+                type: 'SettlementCreated', settlementId: '018cc251-f400-7000-8000-000000000011',
+                from: creatorId, to: guestId, amountMinorUnits: 200, currency: 'EUR',
+            },
+        }, device.secretKey);
 
         const state = deriveGroupStateV2([settlement, expense, slot, root, authorization]);
 
@@ -67,9 +70,12 @@ describe('protocol v2 complete group-state projection', () => {
         expect(state.devices[device.publicKey]).toMatchObject({ deviceName: 'Phone', status: 'active' });
         expect(Object.keys(state.expenses)).toHaveLength(1);
         expect(Object.keys(state.settlements)).toHaveLength(1);
-        expect(state.balances.EUR).toEqual({ [creatorId]: 800, [guestId]: -800 });
+        expect(state.settlements[settlement.operationId]?.exceedsBalance).toBe(true);
+        expect(state.balances.EUR).toEqual({ [creatorId]: 600, [guestId]: -600 });
         expect(state.frontier).toEqual([settlement.operationId]);
         expect(state.operationCount).toBe(5);
+        const checkpoint = child(expense, { type: 'SecurityPolicyActivated', version: 1 }, creator);
+        expect(deriveGroupStateV2([root, authorization, slot, expense, checkpoint, settlement]).balances.EUR).toEqual({ [creatorId]: 600, [guestId]: -600 });
     });
 
     it('keeps currencies in independent balance projections', () => {

@@ -18,6 +18,13 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
 
+## 2026-12-22 — Security follow-up
+
+- Validate received operation sets in one causal pass and persist accepted records in an atomic batch. Invalid branches cannot force repeated validation of the valid history.
+- Upload encrypted records in confirmed batches of up to 32. Retry only missing records after temporary upload rate limits.
+- Cap settlement effects by causal and deterministically replayed outstanding balances, including in legacy groups. Retain excess payment claims in history and mark them as uncounted. Disputes and voids reverse counted claims without promoting rejected claims.
+- Allow 1,024 concurrent relay WebSockets, at most ten per resolved source. Unauthenticated sockets expire within ten seconds, and authorized idle sockets within one minute at the default settings.
+
 ## v1.0.4 — 2026-12-22
 
 [Fair Money 1.0.4](https://github.com/Tobael/fair-money/tree/v1.0.4) contains the security hardening for stability testing. Update all devices before using the new group-key epochs.

@@ -32,7 +32,7 @@ type ServerMessage =
     | { type: 'OPERATIONS_RESPONSE'; groupId: string; operations: Array<{ cursor: number; operationId: string; encryptedOperation: string }>; nextCursor: number; hasMore: boolean }
     | { type: 'OPERATIONS_CONSUMED'; groupId: string; operations: Array<{ operationId: string; encryptedOperation: string }> }
     | { type: 'PONG' }
-    | { type: 'ERROR'; code: string; message: string; groupId?: string; admissionDifficulty?: number };
+    | { type: 'ERROR'; code: string; message: string; groupId?: string; operationId?: string; retryAfterMs?: number; admissionDifficulty?: number };
 
 export class RoomManager {
     private rooms = new Map<string, Set<WebSocket>>();
@@ -97,10 +97,9 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
     const readLimiter = new SourceRateLimiter(config.maxReadsPerIpPerMinute, minute, config.maxRateLimitSources);
     const messageLimiter = new SourceRateLimiter(config.maxPublishesPerIpPerMinute + config.maxReadsPerIpPerMinute + 100, minute, config.maxRateLimitSources);
     return function handleConnection(ws: WebSocket, _req: IncomingMessage, sourceIp = 'unknown'): void {
-        let idle = setTimeout(() => ws.close(1000, 'Idle timeout'), config.wsIdleTimeoutMs);
-        const reset = () => { clearTimeout(idle); idle = setTimeout(() => ws.close(1000, 'Idle timeout'), config.wsIdleTimeoutMs); };
+        let idle = setTimeout(() => ws.terminate(), Math.min(config.wsIdleTimeoutMs, 10_000));
+        const reset = () => { clearTimeout(idle); idle = setTimeout(() => ws.terminate(), config.wsIdleTimeoutMs); };
         ws.on('message', (raw) => {
-            reset();
             if (!messageLimiter.consume(sourceIp)) { ws.close(1008, 'Message rate exceeded'); return; }
             try {
                 const parsed = clientMessageSchema.safeParse(JSON.parse(raw.toString()));
@@ -108,7 +107,9 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                 const msg = parsed.data;
                 if (msg.type === 'PING') { send(ws, { type: 'PONG' }); return; }
                 if ((msg.type === 'GET_OPERATIONS' || msg.type === 'CONSUME_OPERATIONS') && !readLimiter.consume(sourceIp)) {
-                    error(ws, 'RATE_LIMITED', 'Read rate exceeded'); return;
+                    send(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: 'Read rate exceeded', groupId: msg.groupId,
+                        retryAfterMs: readLimiter.retryAfterMs(sourceIp) });
+                    return;
                 }
                 // The first holder of an unguessable group capability establishes the
                 // opaque relay namespace. Requiring a publish first deadlocks new groups:
@@ -136,6 +137,7 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                 }
                 const mode = msg.type === 'PUBLISH_DISPOSABLE' ? 'disposable' : msg.type === 'CONSUME_OPERATIONS' ? 'existing' : 'group';
                 if (!authorized(msg, db, mode) || (msg.type === 'CONSUME_OPERATIONS' && !db.authorizeDisposableGroup(msg.groupId, capabilityHash(msg.capability)))) { error(ws, 'UNAUTHORIZED', 'Invalid group capability'); return; }
+                reset();
                 if (msg.type === 'CONSUME_OPERATIONS') {
                     if (db.getGroupStoredBytes(msg.groupId) > config.maxOperationSizeBytes || db.getOperationCount(msg.groupId) > 1) {
                         error(ws, 'OPERATION_SIZE', 'Disposable namespace exceeds limit'); return;
@@ -152,9 +154,15 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                         error(ws, 'GROUP_FULL', 'Disposable namespace contains a record'); return;
                     }
                     if (!bytes.length || bytes.length > config.maxOperationSizeBytes) { error(ws, 'OPERATION_SIZE', 'Invalid operation size'); return; }
-                    if (!publishLimiter.consume(sourceIp) || !uploadLimiter.consume(sourceIp, bytes.length)
-                        || (!db.hasOperation(msg.groupId, msg.operationId) && !dailyUploadLimiter.consume(sourceIp, bytes.length))) {
-                        error(ws, 'RATE_LIMITED', 'Publish rate exceeded'); return;
+                    const publishAllowed = publishLimiter.consume(sourceIp);
+                    const uploadAllowed = publishAllowed && uploadLimiter.consume(sourceIp, bytes.length);
+                    if (!publishAllowed || !uploadAllowed) {
+                        send(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: 'Publish rate exceeded', groupId: msg.groupId,
+                            operationId: msg.operationId, retryAfterMs: (publishAllowed ? uploadLimiter : publishLimiter).retryAfterMs(sourceIp) });
+                        return;
+                    }
+                    if (!db.hasOperation(msg.groupId, msg.operationId) && !dailyUploadLimiter.consume(sourceIp, bytes.length)) {
+                        error(ws, 'DAILY_UPLOAD_LIMIT', 'Daily upload limit exceeded'); return;
                     }
                     if (db.getOperationCount(msg.groupId) >= config.maxOperationsPerGroup
                         && !db.hasOperation(msg.groupId, msg.operationId)) {
@@ -180,7 +188,9 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                         Math.max(1, Math.floor(MAX_RESPONSE_BYTES / (Math.ceil(config.maxOperationSizeBytes / 3) * 4 + 256)) - 1));
                     if (msg.inventory) {
                         const inventoryLimit = Math.min(msg.limit ?? config.pageSize, 500);
-                        const rows = db.getOperationIdsAfter(msg.groupId, cursor, inventoryLimit + 1);
+                        const rows = msg.ids
+                            ? db.getOperationsByIds(msg.groupId, msg.ids, cursor, inventoryLimit + 1).map(({ cursor, operationId }) => ({ cursor, operationId }))
+                            : db.getOperationIdsAfter(msg.groupId, cursor, inventoryLimit + 1);
                         const page = rows.slice(0, inventoryLimit);
                         send(ws, { type: 'OPERATIONS_RESPONSE', groupId: msg.groupId,
                             operations: page.map(row => ({ ...row, encryptedOperation: '' })),

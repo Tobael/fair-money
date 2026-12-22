@@ -78,6 +78,7 @@ export function archiveGroupAccess(previous: GroupAccessV2, next: GroupAccessV2)
 /** Durable protocol-v2 operation-set storage. Projection state is always derived, never authoritative. */
 export interface OperationStorageV2 {
     putOperation(operation: SignedOperationV2): Promise<void>;
+    putOperations(operations: readonly SignedOperationV2[]): Promise<void>;
     getOperation(operationId: string): Promise<SignedOperationV2 | null>;
     getOperations(groupId: string): Promise<SignedOperationV2[]>;
     getGroupIds(): Promise<string[]>;
@@ -102,12 +103,16 @@ export class InMemoryOperationStorageV2 implements OperationStorageV2 {
     private readonly operations = new Map<string, SignedOperationV2>();
 
     async putOperation(operation: SignedOperationV2): Promise<void> {
-        const parsed = validated(operation);
-        const existing = this.operations.get(parsed.operationId);
-        if (existing && existing.groupId !== parsed.groupId) {
-            throw new Error('Operation ID already belongs to another group');
+        await this.putOperations([operation]);
+    }
+
+    async putOperations(operations: readonly SignedOperationV2[]): Promise<void> {
+        const parsed = operations.map(validated);
+        for (const operation of parsed) {
+            const existing = this.operations.get(operation.operationId);
+            if (existing && existing.groupId !== operation.groupId) throw new Error('Operation ID already belongs to another group');
         }
-        this.operations.set(parsed.operationId, parsed);
+        for (const operation of parsed) this.operations.set(operation.operationId, operation);
     }
 
     async getOperation(operationId: string): Promise<SignedOperationV2 | null> {

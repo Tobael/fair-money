@@ -116,6 +116,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                 <p className="text-xs text-muted">{new Date(payment.createdAt).toLocaleString(locale)}
                                     {payment.concurrent && <strong className="ml-2 text-amber-900">{text.parallelPayment}</strong>}
                                 </p>
+                                {payment.exceedsBalance && <p className="text-xs text-red-700">{locale === 'de' ? 'Überschreitet den offenen Saldo · nicht angerechnet' : 'Exceeds outstanding balance · not counted'}</p>}
                                 {payment.voidedAt ? <p className="text-xs">{text.cancelled} · {new Date(payment.voidedAt).toLocaleString(locale)}</p>
                                     : payment.disputedAt ? <p className="text-xs text-red-700">{locale === 'de' ? 'Zahlung widersprochen' : 'Payment disputed'}</p>
                                     : payment.to === myId ? (

@@ -162,11 +162,34 @@ describe('protocol v2 relay', () => {
         const first = new WebSocket(`ws://${host}:${address.port}`);
         await waitForOpen(first);
         const second = new WebSocket(`ws://${host}:${address.port}`);
-        const closed = waitForClose(second);
-        await waitForOpen(second);
-        expect(await closed).toEqual({ code: 1013, reason: 'Connection limit exceeded' });
+        await expect(waitForOpen(second)).rejects.toThrow('503');
         first.close();
         await limited.close();
+    });
+    it('keeps capacity available for other sources and expires idle sockets even with PINGs', async () => {
+        const limited = startTestRelay({ port: 0, dbPath: ':memory:', trustProxy: true, wsIdleTimeoutMs: 200 });
+        const url = await wsAddress(limited);
+        const sockets: WebSocket[] = [];
+        try {
+            expect(limited.config.maxConnectionsPerIp).toBe(10);
+            expect(limited.config.maxConnections).toBe(1024);
+            for (let source = 1; source <= 3; source++) {
+                const connections = Array.from({ length: 10 }, () => new WebSocket(url, { headers: { 'x-forwarded-for': `192.0.2.${source}` } }));
+                sockets.push(...connections);
+                await Promise.all(connections.map(waitForOpen));
+                const rejected = new WebSocket(url, { headers: { 'x-forwarded-for': `192.0.2.${source}` } });
+                await expect(waitForOpen(rejected)).rejects.toThrow('503');
+            }
+            const legitimate = new WebSocket(url, { headers: { 'x-forwarded-for': '192.0.2.100' } });
+            sockets.push(legitimate);
+            await waitForOpen(legitimate);
+            const closed = waitForClose(legitimate);
+            send(legitimate, { type: 'PING' });
+            expect(await closed).toMatchObject({ code: 1006 });
+        } finally {
+            for (const socket of sockets) socket.terminate();
+            await limited.close();
+        }
     });
     it('accepts idempotent republication after a group reaches its quota', async () => {
         const quotaRelay = startTestRelay({

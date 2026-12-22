@@ -50,10 +50,18 @@ export async function exchangeEncryptedSet<T>(options: {
         }
         return records;
     };
-    const publish = (record: T) => transport.publishEntry(groupId, {
+    const envelope = (record: T): TransportEntry => ({
         operationId: options.id(record),
         encryptedOperation: encodeBase64(cipher.encrypt(new TextEncoder().encode(JSON.stringify(record)), options.id(record))),
     });
+    async function publish(records: readonly T[]): Promise<void> {
+        // Encrypt only a bounded part of the retained history at a time.
+        for (let offset = 0; offset < records.length; offset += 32) {
+            const batch = records.slice(offset, offset + 32).map(envelope);
+            if (transport.publishEntries) await transport.publishEntries(groupId, batch);
+            else for (const entry of batch) await transport.publishEntry(groupId, entry);
+        }
+    }
     try {
         await transport.connect(groupId);
         const inventory = transport.getOperationIds?.bind(transport);
@@ -65,7 +73,7 @@ export async function exchangeEncryptedSet<T>(options: {
             const received = decode(await fetchByIds(groupId, [...remoteIds].filter(id => !knownIds.has(id))));
             await options.accept(received);
             const missing = (await options.local()).filter(record => !remoteIds.has(options.id(record)));
-            for (const record of missing) await publish(record);
+            await publish(missing);
             if (missing.length) {
                 const barrier = new Set(await inventory(groupId));
                 if (missing.some(record => !barrier.has(options.id(record)))) throw new Error('Relay did not retain published records');
@@ -79,7 +87,7 @@ export async function exchangeEncryptedSet<T>(options: {
             const local = await options.local();
             const missing = local.filter(record => !remoteIds.has(options.id(record)));
             if (missing.length === 0) return;
-            for (const record of missing) await publish(record);
+            await publish(missing);
             const remote = decode(await transport.getOperations(groupId));
             const ids = new Set(remote.map(options.id));
             if (missing.some(record => !ids.has(options.id(record)))) throw new Error('Relay did not retain published records');

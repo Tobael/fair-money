@@ -193,7 +193,7 @@ function creatorKeyIsActive(actor: string, creatorRoot: string, causal: readonly
     return authorized && !revoked;
 }
 
-function assertMembershipAuthorized(
+export function assertMembershipAuthorized(
     operation: SignedOperationV2,
     causal: readonly SignedOperationV2[],
     creatorRoot: string,
@@ -201,6 +201,11 @@ function assertMembershipAuthorized(
     deviceProofRequired: boolean,
 ): void {
     const payload = operation.payload;
+    // Financial operations are authorized by the financial policy. They do
+    // not modify membership, and need no second membership projection.
+    if (payload.type === 'ExpenseCreated' || payload.type === 'ExpenseCorrected' || payload.type === 'ExpenseVoided'
+        || payload.type === 'SettlementCreated' || payload.type === 'SettlementVoided' || payload.type === 'SettlementDisputed'
+        || payload.type === 'HistoryMerged' || payload.type === 'GroupCreated') return;
     const slots = projectSlotsV2(causal, payload.type === 'ClaimCapabilityIssued' && payload.scope === 'any-unclaimed-slot-reusable');
     const creatorAuthorized = creatorKeyIsActive(operation.actorPublicKey, creatorRoot, causal);
     const requireCreator = () => {

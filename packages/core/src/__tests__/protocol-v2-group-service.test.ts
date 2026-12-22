@@ -82,22 +82,26 @@ describe('GroupServiceV2', () => {
         const merged = deriveGroupStateV2([...history, offline, first]);
         expect(merged).toEqual(deriveGroupStateV2([...history, first, offline]));
         expect(Object.values(merged.settlements).map(entry => entry.concurrent)).toEqual([true, true]);
-        expect(merged.balances.EUR).toEqual({ [aliceId]: -300, [bobId]: 300 });
+        const winner = [first, offline].sort((a, b) => a.operationId < b.operationId ? -1 : 1)[0]!;
+        const outstandingAfterMerge = winner === first ? 400 : 0;
+        expect(merged.balances.EUR).toEqual({ [aliceId]: outstandingAfterMerge, [bobId]: -outstandingAfterMerge || 0 });
+        expect(Object.values(merged.settlements).filter(payment => payment.exceedsBalance)).toHaveLength(1);
         const parallel = [...history, first, offline];
         const payload = { type: 'SettlementVoided', paymentOperationId: offline.operationId } as const;
         expect(() => appendCommandV2({ history: parallel, actor: aliceDevice, payload })).toThrow('original payer');
         const cancelled = appendCommandV2({ history: parallel, actor: bobDevice, payload });
         const corrected = deriveGroupStateV2([...parallel, cancelled]);
-        expect(corrected.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
+        const remaining = winner === first ? 400 : 700;
+        expect(corrected.balances.EUR).toEqual({ [aliceId]: remaining, [bobId]: -remaining });
         expect(Object.values(corrected.settlements).filter(payment => payment.voidedAt)).toHaveLength(1);
         expect(Object.values(corrected.settlements).some(payment => payment.concurrent)).toBe(false);
         expect(() => appendCommandV2({ history: [...parallel, cancelled], actor: bobDevice, payload })).toThrow('already voided');
         expect(Object.values(corrected.revisions).map(entries => entries.map(entry => entry.payload.type))).toEqual([
             ['ExpenseCreated', 'ExpenseCorrected'], ['ExpenseCreated', 'ExpenseVoided'],
         ]);
-        await expect(pay(700)).rejects.toThrow('exceeds');
-        expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
-        await pay(400);
+        await expect(pay(remaining + 1)).rejects.toThrow('exceeds');
+        expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: remaining, [bobId]: -remaining });
+        await pay(remaining);
         const sequential = await service.getGroupState(groupId);
         expect(Object.values(sequential!.settlements).map(entry => entry.concurrent)).toEqual([false, false]);
         await service.disableParticipantSlot(groupId, aliceDevice, bobId);

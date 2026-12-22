@@ -132,6 +132,9 @@ Die Standardregel ist vorläufig. Jede Gruppe legt ihre eigene Regel signiert in
 - Das optionale Feld `expenseDate` ist ein gültiges Kalenderdatum im Format `YYYY-MM-DD`. Das Datum hat keine Wirkung auf Berechtigungen oder Reihenfolge der Vorgänge.
 - `importedPayment: true` kennzeichnet einen importierten Ausgleich im Ausgabenmodell. Genau eine andere Person erhält den gesamten Anteil. Der Eintrag zählt nur für Salden und lässt sich aufheben, aber nicht korrigieren. Er ist keine vom Zahler signierte native Zahlung.
 - `SettlementVoided.paymentOperationId` verweist auf einen kausal bekannten Zahlungsvorgang. Zahlender Platz und ursprüngliche Identität müssen übereinstimmen. Ein bekanntes Storno schließt weitere aus. Gleichzeitige Stornos wirken zusammen einmal.
+
+Zahlungen werden nach aufsteigendem `(lamportClock, operationId)` anhand des offenen Saldos an dieser Stelle und des kausalen Verlaufs bewertet. Eine Zahlung, die einen der beiden offenen Salden überschreitet, bleibt ohne finanzielle Wirkung im Verlauf. Das gilt auch für Altgruppen; `createdAt` beeinflusst die Grenze niemals. Ein späterer Widerspruch oder ein Storno macht eine angerechnete Zahlung rückgängig. Zuvor nicht angerechnete Zahlungen bleiben ohne Wirkung. Bestehende signierte Verläufe bleiben lesbar. Aktualisiert alle Geräte für dieselben Projektionsregeln.
+
 - `ParticipantSlotRestored` beginnt eine neue Platzepoche. Früher ausgestellte Links können den Platz nicht übernehmen. Der Gruppenverlauf bleibt erhalten.
 - Die zusätzlichen Felder und Vorgänge erfordern aktualisierte Clients. Das Protokoll liest bestehende gültige v2-Vorgänge weiterhin.
 

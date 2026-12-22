@@ -1,4 +1,6 @@
-import { validateMembershipAuthorizationV2, projectSlotsV2, type SlotStateV2 } from './membership-authorization.js';
+import { assertMembershipAuthorized, projectSlotsV2, type SlotStateV2 } from './membership-authorization.js';
+import { validateOperationGraphV2 } from './graph.js';
+import { verifyOperationV2 } from './operation.js';
 import { projectGroupStateV2 } from './projector.js';
 import { MAX_AMOUNT_MINOR_UNITS_V2, type ExpenseDataV2, type SignedOperationV2 } from './schemas.js';
 
@@ -125,9 +127,29 @@ function assertExpenseAuthorized(
         if (!recipient || recipient.disabled) throw new Error('Settlement recipient must be active');
         if (payload.from === payload.to) throw new Error('Settlement participants must differ');
         if (hardened) {
-            const balances = projectGroupStateV2(causal).balances[payload.currency];
-            if (payload.amountMinorUnits > MAX_AMOUNT_MINOR_UNITS_V2 || payload.amountMinorUnits > -(balances?.[payload.from] ?? 0)
-                || payload.amountMinorUnits > (balances?.[payload.to] ?? 0)) throw new Error('Payment exceeds the open balance');
+            const projected = projectGroupStateV2(causal);
+            const balances = projected.balances[payload.currency];
+            const amount = BigInt(payload.amountMinorUnits);
+            const from = BigInt(balances?.[payload.from] ?? 0);
+            const to = BigInt(balances?.[payload.to] ?? 0);
+            // Previously valid signed histories can include overpayments. Keep
+            // their historical authorization readable while projection applies
+            // the new cap to every payment, including legacy records.
+            let historicalFrom = from;
+            let historicalTo = to;
+            for (const payment of Object.values(projected.settlements)) {
+                if (!payment.exceedsBalance || payment.voidedAt !== undefined || payment.disputedAt !== undefined
+                    || payment.currency !== payload.currency) continue;
+                const delta = BigInt(payment.amountMinorUnits);
+                if (payment.from === payload.from) historicalFrom += delta;
+                if (payment.to === payload.from) historicalFrom -= delta;
+                if (payment.from === payload.to) historicalTo += delta;
+                if (payment.to === payload.to) historicalTo -= delta;
+            }
+            if (payload.amountMinorUnits > MAX_AMOUNT_MINOR_UNITS_V2
+                || !((amount <= -from && amount <= to) || (amount <= -historicalFrom && amount <= historicalTo))) {
+                throw new Error('Payment exceeds the open balance');
+            }
         }
         return;
     }
@@ -174,21 +196,56 @@ function assertExpenseAuthorized(
 export function validateAuthorizationV2(
     values: readonly unknown[],
 ): SignedOperationV2[] {
-    const ordered = validateMembershipAuthorizationV2(values);
+    const ordered = validateOperationGraphV2(values);
     const root = ordered[0]!;
     if (root.payload.type !== 'GroupCreated') throw new Error('Invalid protocol v2 root');
-    const expenseEditPolicy = root.payload.expenseEditPolicy ?? defaultExpenseEditPolicyV2;
     const byId = new Map(ordered.map((operation) => [operation.operationId, operation]));
-    const activations = new Set(ordered.filter(operation => operation.payload.type === 'SecurityPolicyActivated').map(operation => operation.operationId));
     for (const operation of ordered) {
-        const causal = ancestorsFor(operation, byId);
-        assertExpenseAuthorized(
-            operation,
-            causal,
-            root.payload.creatorParticipantId,
-            expenseEditPolicy,
-            root.payload.securityVersion === 1 || causal.some(candidate => activations.has(candidate.operationId)),
-        );
+        if (operation !== root) assertCausalAuthorization(operation, root, byId);
     }
     return ordered;
+}
+
+function assertCausalAuthorization(operation: SignedOperationV2, root: SignedOperationV2, byId: ReadonlyMap<string, SignedOperationV2>): void {
+    if (root.payload.type !== 'GroupCreated') throw new Error('Invalid protocol v2 root');
+    const causal = ancestorsFor(operation, byId);
+    const hardened = root.payload.securityVersion === 1 || causal.some(candidate => candidate.payload.type === 'SecurityPolicyActivated');
+    assertMembershipAuthorized(operation, causal, root.actorPublicKey, root.payload.creatorParticipantId, hardened);
+    assertExpenseAuthorized(operation, causal, root.payload.creatorParticipantId,
+        root.payload.expenseEditPolicy ?? defaultExpenseEditPolicyV2, hardened);
+}
+
+/** Validate a received operation set in one causal pass. Invalid records and
+ * their descendants are excluded without revalidating the accepted prefix. */
+export function selectValidOperationsV2(groupId: string, local: readonly SignedOperationV2[], incoming: readonly SignedOperationV2[]) {
+    const localIds = new Set(local.map(operation => operation.operationId));
+    const candidates = new Map(local.map(operation => [operation.operationId, operation]));
+    for (const operation of incoming) if (!candidates.has(operation.operationId)) candidates.set(operation.operationId, operation);
+    const ordered = [...candidates.values()].sort(compareOperations);
+    const localRoot = local.find(operation => operation.payload.type === 'GroupCreated');
+    const accepted = new Map<string, SignedOperationV2>();
+    let root: SignedOperationV2 | undefined;
+    let missingHistory = false;
+    for (const candidate of ordered) {
+        try {
+            const operation = verifyOperationV2(candidate);
+            if (operation.groupId !== groupId) throw new Error('Remote operation belongs to another group');
+            if (operation.payload.type === 'GroupCreated') {
+                if (root || (localRoot && localRoot.operationId !== operation.operationId)) throw new Error('Conflicting group root');
+                root = operation;
+            } else {
+                if (operation.parents.some(parent => !candidates.has(parent))) missingHistory = true;
+                if (!root || operation.parents.some(parent => !accepted.has(parent))) throw new Error('Missing or rejected parent');
+                if (operation.lamportClock !== Math.max(...operation.parents.map(parent => accepted.get(parent)!.lamportClock)) + 1) {
+                    throw new Error('Invalid Lamport clock');
+                }
+                assertCausalAuthorization(operation, root, accepted);
+            }
+            accepted.set(operation.operationId, operation);
+        } catch (error) {
+            // A damaged local history must remain visible as an error.
+            if (localIds.has(candidate.operationId)) throw error;
+        }
+    }
+    return { operations: [...accepted.values()], missingHistory };
 }

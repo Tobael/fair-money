@@ -26,7 +26,8 @@ import { assertRotatedAccessV2 } from './key-rotation.js';
 import { rotationChainV2, rotationCoordinatorV2 } from './rotation-policy.js';
 import { parseInviteV2 } from './invite.js';
 import { hasOpenBalance } from '../balance.js';
-import { deriveGroupStateV2, type GroupStateV2 } from './projector.js';
+import { deriveGroupStateV2, projectGroupStateV2, type GroupStateV2 } from './projector.js';
+import { selectValidOperationsV2 } from './authorization.js';
 import { signedOperationV2Schema, type ExpenseDataV2, type SignedOperationV2 } from './schemas.js';
 import type { OperationStorageV2 } from './storage.js';
 
@@ -68,8 +69,17 @@ export class GroupServiceV2 {
         for (const operation of incoming) union.set(operation.operationId, operation);
         const accepted = [...union.values()];
         const state = deriveGroupStateV2(accepted);
-        for (const operation of incoming) await this.storage.putOperation(operation);
+        await this.storage.putOperations(incoming);
         return state;
+    }
+
+    async acceptRemoteOperations(groupId: string, incoming: readonly SignedOperationV2[]) {
+        const local = await this.storage.getOperations(groupId);
+        const known = new Set(local.map(operation => operation.operationId));
+        const { operations, missingHistory } = selectValidOperationsV2(groupId, local, incoming);
+        const state = operations.length ? projectGroupStateV2(operations) : null;
+        await this.storage.putOperations(operations.filter(operation => !known.has(operation.operationId)));
+        return { state, waitingForHistory: missingHistory || !state };
     }
 
     async activateSecurityPolicy(groupId: string, creator: SigningKeyPair): Promise<void> {

@@ -76,10 +76,11 @@ npx wscat -c wss://relay.example.org/ws
 | `MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE` | `16777216` | Dekodierte Upload-Bytes je Client-IP und Minute |
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Gespeicherte IP-Zähler je Ratenbegrenzung |
 | `ADMISSION_DIFFICULTY_BITS` | `16` | Schwierigkeit des Arbeitsnachweises für neue Bereiche, `0` schaltet ihn ab |
-| `MAX_CONNECTIONS_PER_IP` | `50` | Gleichzeitige WebSockets je Client-IP |
+| `MAX_CONNECTIONS` | `1024` | Gleichzeitige WebSockets insgesamt; weitere 256 TCP-Verbindungen für HTTP und Verbindungsaufbau |
+| `MAX_CONNECTIONS_PER_IP` | `10` | Gleichzeitige WebSockets je Client-IP beziehungsweise IPv6-/64-Netz |
 | `TRUST_PROXY` | `false` einzeln, `true` im Homelab | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
 | `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` einzeln, `cf-connecting-ip` im Homelab | Geprüfte Quelle der Besucher-IP |
-| `WS_IDLE_TIMEOUT_MS` | `300000` | WebSockets ohne Nachricht nach dieser Frist schließen |
+| `WS_IDLE_TIMEOUT_MS` | `60000` | WebSockets ohne autorisierte Anfrage nach dieser Frist schließen; für die erste Autorisierung gelten höchstens 10 Sekunden, PING verlängert die Frist nicht |
 | `PAGE_SIZE` | `500` | Vorgänge pro Seite |
 | `OPERATION_RETENTION_DAYS` | `0` | Unbegrenzt bei `0`, sonst stündliches dauerhaftes Löschen nach Frist |
 

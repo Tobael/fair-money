@@ -18,6 +18,13 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## 2026-12-22 — Sicherheitsnachbesserungen
+
+- Empfangene Vorgänge werden in einem kausalen Durchlauf geprüft und gültige Datensätze gesammelt atomar gespeichert. Ungültige Zweige lösen keine wiederholte Prüfung des gültigen Verlaufs aus.
+- Verschlüsselte Datensätze werden in bestätigten Paketen mit höchstens 32 Vorgängen übertragen. Nach vorübergehenden Upload-Limits werden nur fehlende Datensätze erneut gesendet.
+- Zahlungen werden auch in Altgruppen durch den kausalen und deterministisch berechneten offenen Saldo begrenzt. Überzählige Zahlungen bleiben im Verlauf und werden als nicht angerechnet markiert. Widerspruch und Storno machen angerechnete Zahlungen rückgängig.
+- Das Relay erlaubt standardmäßig 1.024 gleichzeitige WebSockets, höchstens zehn pro Quelle. Ohne Autorisierung läuft die Verbindung nach spätestens zehn Sekunden ab, bei autorisierter Inaktivität nach einer Minute.
+
 ## v1.0.4 — 2026-12-22
 
 [Fair Money 1.0.4](https://github.com/Tobael/fair-money/tree/v1.0.4) enthält die Sicherheitsmaßnahmen für den Stabilitätstest. Aktualisiert alle Geräte, bevor ihr neue Gruppenschlüssel-Epochen verwendet.

@@ -81,10 +81,11 @@ npx wscat -c wss://relay.example.org/ws
 | `MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE` | `16777216` | Decoded publish bytes allowed per resolved client IP each minute |
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Maximum client-IP buckets retained by each in-memory rate limiter |
 | `ADMISSION_DIFFICULTY_BITS` | `16` | Proof-of-work difficulty (maximum 20 bits) for establishing a previously unknown namespace; `0` disables admission work |
-| `MAX_CONNECTIONS_PER_IP` | `50` | Concurrent WebSocket limit per resolved client address |
+| `MAX_CONNECTIONS` | `1024` | Total concurrent WebSocket limit; 256 additional TCP connections are reserved for HTTP and handshakes |
+| `MAX_CONNECTIONS_PER_IP` | `10` | Concurrent WebSocket limit per resolved client address or IPv6 /64 |
 | `TRUST_PROXY` | `false` standalone; `true` homelab | Trust the selected proxy visitor-IP header for connection and protocol limits |
 | `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` standalone; `cf-connecting-ip` in homelab Compose | Select the verified visitor-IP source |
-| `WS_IDLE_TIMEOUT_MS` | `300000` | Close WebSockets that send no messages during this interval |
+| `WS_IDLE_TIMEOUT_MS` | `60000` | Close WebSockets without an authorized request during this interval; initial authorization is limited to 10 seconds, and PING does not extend the deadline |
 | `PAGE_SIZE` | `500` | Maximum operations returned by one cursor page |
 | `OPERATION_RETENTION_DAYS` | `0` | `0` retains ciphertext indefinitely; a positive value enables permanent hourly pruning |
 

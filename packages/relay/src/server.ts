@@ -79,19 +79,26 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     });
 
     // WebSocket server on same HTTP server
-    const wss = new WebSocketServer({ server: httpServer, maxPayload: config.maxWsMessageSizeBytes });
-    const wsHandler = createWsHandler(db, config, rooms);
     const connectionsByIp = new Map<string, number>();
+    let activeConnections = 0;
+    const wss = new WebSocketServer({
+        server: httpServer,
+        maxPayload: config.maxWsMessageSizeBytes,
+        verifyClient(info, done) {
+            const ip = rateLimitSource(clientIp(info.req, config));
+            const allowed = (connectionsByIp.get(ip) ?? 0) < config.maxConnectionsPerIp && activeConnections < config.maxConnections;
+            done(allowed, 503, 'Connection limit exceeded');
+        },
+    });
+    const wsHandler = createWsHandler(db, config, rooms);
     wss.on('connection', (ws, req) => {
         ws.on('error', () => ws.terminate());
         const ip = rateLimitSource(clientIp(req, config));
         const count = connectionsByIp.get(ip) ?? 0;
-        if (count >= config.maxConnectionsPerIp || wss.clients.size > 128) {
-            ws.close(1013, 'Connection limit exceeded');
-            return;
-        }
+        activeConnections++;
         connectionsByIp.set(ip, count + 1);
         ws.once('close', () => {
+            activeConnections--;
             const remaining = (connectionsByIp.get(ip) ?? 1) - 1;
             if (remaining > 0) connectionsByIp.set(ip, remaining);
             else connectionsByIp.delete(ip);
@@ -100,7 +107,8 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     });
 
     // Start listening
-    httpServer.maxConnections = 256;
+    // Reserve room for HTTP requests and WebSocket handshakes.
+    httpServer.maxConnections = config.maxConnections + 256;
     httpServer.maxHeadersCount = 100;
     httpServer.requestTimeout = 15_000;
     httpServer.headersTimeout = 10_000;

@@ -48,6 +48,8 @@ interface ServerError {
     code: string;
     message: string;
     groupId?: string;
+    operationId?: string;
+    retryAfterMs?: number;
     admissionDifficulty?: number;
 }
 
@@ -64,8 +66,13 @@ const serverMessageSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('OPERATIONS_CONSUMED'), groupId: groupIdSchema, operations: z.array(envelopeSchema).max(1) }),
     z.object({ type: z.literal('PONG') }),
     z.object({ type: z.literal('ERROR'), code: z.string().max(100), message: z.string().max(1000),
-        groupId: groupIdSchema.optional(), admissionDifficulty: z.number().int().min(0).max(32).optional() }),
+        groupId: groupIdSchema.optional(), operationId: operationIdSchema.optional(),
+        retryAfterMs: z.number().int().positive().max(60_000).optional(), admissionDifficulty: z.number().int().min(0).max(32).optional() }),
 ]);
+
+class RelayRateLimitError extends Error {
+    constructor(readonly retryAfterMs: number) { super('Relay rate limit reached'); }
+}
 
 // ─── Pending Request Tracker ───
 
@@ -104,6 +111,7 @@ export class RelayTransport implements Transport {
     private readonly pendingAdmissionMessages = new Map<string, Record<string, unknown>>();
 
     private readonly legacyInventories = new Map<string, TransportEntry[]>();
+    private readonly publishRetryAt = new Map<string, number>();
     private entryHandlers: OnEntryHandler[] = [];
     private connectionStateHandlers: OnConnectionStateHandler[] = [];
     private connectedGroups = new Set<GroupId>();
@@ -175,6 +183,7 @@ export class RelayTransport implements Transport {
 
     async disconnectAll(): Promise<void> {
         this.connectedGroups.clear();
+        this.publishRetryAt.clear();
         this.cleanup();
         if (this.ws) {
             this.ws.close(1000, 'Client disconnect');
@@ -198,6 +207,33 @@ export class RelayTransport implements Transport {
             operationId: entry.operationId,
             encryptedOperation: entry.encryptedOperation,
         });
+    }
+
+    async publishEntries(groupId: GroupId, entries: readonly TransportEntry[]): Promise<void> {
+        for (let offset = 0; offset < entries.length; offset += 32) {
+            await this.publishBatch(groupId, entries.slice(offset, offset + 32));
+        }
+    }
+
+    private async publishBatch(groupId: GroupId, entries: readonly TransportEntry[]): Promise<void> {
+        let pending = [...entries];
+        for (let attempt = 0; pending.length; attempt++) {
+            if (attempt > 3) throw new Error('Relay upload rate limit persisted');
+            const retryAt = this.publishRetryAt.get(groupId) ?? 0;
+            if (retryAt > Date.now()) await this.waitForRateLimit(groupId, retryAt - Date.now());
+            this.publishRetryAt.delete(groupId);
+            for (const entry of pending) await this.publishEntry(groupId, entry);
+            const ids = pending.map(entry => entry.operationId);
+            const retained = new Set((await this.readPages(groupId, { inventory: true, ids })).map(entry => entry.operationId));
+            pending = pending.filter(entry => !retained.has(entry.operationId));
+            if (pending.length && !this.publishRetryAt.has(groupId)) throw new Error('Relay did not retain published records');
+        }
+    }
+
+    private async waitForRateLimit(groupId: GroupId, delay: number): Promise<void> {
+        await new Promise<void>(resolve => setTimeout(resolve, delay + 50));
+        if (!this.connectedGroups.has(groupId)) throw new Error('Relay is disconnected');
+        if (!this.connected) await this.ensureConnection(groupId);
     }
 
     async publishDisposableEntry(groupId: GroupId, entry: TransportEntry): Promise<void> {
@@ -250,7 +286,14 @@ export class RelayTransport implements Transport {
         const deadline = Date.now() + 120_000;
         do {
             if (++pages > 10_000 || Date.now() > deadline) throw new Error('Relay pagination limit exceeded');
-            const page = await this.requestPage(groupId, cursor, selection);
+            let page: RelayPage;
+            for (let attempt = 0; ; attempt++) {
+                try { page = await this.requestPage(groupId, cursor, selection); break; }
+                catch (error) {
+                    if (!(error instanceof RelayRateLimitError) || attempt >= 2) throw error;
+                    await this.waitForRateLimit(groupId, error.retryAfterMs);
+                }
+            }
             if (!selection?.inventory && page.entries.some(entry => !entry.encryptedOperation)) throw new Error('Missing relay ciphertext');
             bytes += page.entries.reduce((total, entry) => total + entry.encryptedOperation.length, 0);
             if (bytes > 96 * 1024 * 1024) throw new Error('Relay download limit exceeded');
@@ -423,12 +466,20 @@ export class RelayTransport implements Transport {
                     void this.handleAdmissionRequired(msg.groupId as GroupId, msg.admissionDifficulty);
                     break;
                 }
+                // A publish error may arrive while its retention read is pending.
+                // Keep it separate from that read so already stored records survive retries.
+                if (msg.code === 'RATE_LIMITED' && (msg.operationId || msg.message === 'Publish rate exceeded')) {
+                    const group = msg.groupId ?? (this.connectedGroups.size === 1 ? this.connectedGroups.values().next().value : undefined);
+                    if (group) this.publishRetryAt.set(group, Date.now() + (msg.retryAfterMs ?? 60_000));
+                    break;
+                }
                 if (msg.groupId) {
                     const pending = this.pendingGetEntries.get(msg.groupId);
                     if (pending) {
                         clearTimeout(pending.timeout);
                         this.pendingGetEntries.delete(msg.groupId);
-                        pending.reject(new Error(`Relay rejected request: ${msg.code}`));
+                        pending.reject(msg.code === 'RATE_LIMITED' && msg.retryAfterMs
+                            ? new RelayRateLimitError(msg.retryAfterMs) : new Error(`Relay rejected request: ${msg.code}`));
                     }
                     const consume = this.pendingConsumeEntries.get(msg.groupId);
                     if (consume) {

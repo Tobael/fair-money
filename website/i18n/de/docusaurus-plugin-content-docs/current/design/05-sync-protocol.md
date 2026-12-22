@@ -28,6 +28,8 @@ sequenceDiagram
 - Relay-Fehler löschen keine akzeptierten lokalen Vorgänge. Nach jeder Wiederverbindung vergleicht der Client die verfügbaren IDs mit dem lokalen Verlauf und sendet fehlende lokale Vorgänge. Ein leeres Relay erhält den vollständigen vorhandenen Verlauf.
 - Ein Mitglied mit ausreichend vollständiger Kopie kann ein neues oder ersetztes Relay befüllen. Fehlen Daten, bittet die App ein Mitglied mit dem fehlenden Verlauf, online zu kommen.
 
+Unabhängige Vorgänge werden gemeinsam in kausaler Reihenfolge geprüft und atomar gespeichert. Ungültige Vorgänger schließen nur abhängige Zweige aus. Der Client überträgt höchstens 32 verschlüsselte Vorgänge gleichzeitig, prüft die Speicherung über IDs und wiederholt fehlende Vorgänge nach vorübergehenden Limits.
+
 ## Konvergenz
 
 Bei gleicher Protokollversion und gleicher gültiger Menge müssen ehrliche Clients denselben Zustand berechnen. Eigenschaftstests variieren Reihenfolge, Duplikate, Verzögerungen und parallele Zweige.

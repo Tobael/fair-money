@@ -9,16 +9,7 @@ import SecurityFlow from '@site/src/components/SecurityFlow';
 
 Mia hat **120 € für die Hütte** bezahlt. Sam und Jo müssen das wissen, um die Kosten zu teilen. Der Server kann den Eintrag weiterleiten, ohne zu erfahren, wer wie viel wofür bezahlt hat. Er sieht, wann die Gruppe ihre Daten abgleicht. Ohne Gruppenschlüssel kann er den Eintrag nicht lesen.
 
-<SecurityFlow steps={[
-  ['Mia gründet die Gruppe „Am See“', 'Mias Handy erzeugt ein Gruppengeheimnis und einen separaten Zugang für den Server, das sogenannte Relay. Mia legt Plätze für Sam und Jo an. Jede Person behält ihre eigenen privaten Signaturschlüssel.'],
-  ['Mia schickt Sam einen privaten Link', 'Mia signiert die Einladung für Sams Platz. Die App überträgt diesen Eintrag verschlüsselt. Sam bekommt separat einen HTTPS-Link. Der Teil nach dem # entschlüsselt die Einladung auf Sams Handy.'],
-  ['Sam nimmt die Einladung an', 'Sams Handy entschlüsselt die Einladung, erhält das Gruppengeheimnis und prüft die Einladung anhand des signierten Verlaufs. Sam signiert die Übernahme des Platzes mit dem Identitätsschlüssel. Das Handy verschlüsselt den Eintrag vor dem Versand.'],
-  ['Beide Handys signieren offline', 'Mia trägt 120 € für die Hütte ein, Sam 60 € fürs Abendessen. Jedes Handy signiert den eigenen Eintrag und speichert ihn lokal. Beide berücksichtigen Jo schon bei der Aufteilung. Internet brauchen sie dafür nicht.'],
-  ['Mias Handy verschlüsselt eine Kopie', 'Wieder online leitet Mias Handy den Gruppenschlüssel ab und verschlüsselt den gesamten signierten Hütteneintrag mit AES-256-GCM. Die ersten Bytes des Geheimtexts lauten 3b47f6d0. Das Original bleibt auf Mias Handy.'],
-  ['Das Relay empfängt den Geheimtext', 'Das Relay erhält die verschlüsselte Kopie und die Eintrags-ID. An dieser ID erkennt es wiederholte Übertragungen. „Hütte“ und 120 € kann es nicht lesen. Sams Handy sendet das Abendessen auf dieselbe Weise.'],
-  ['Sams Handy prüft die Rechnung', 'Beim Entschlüsseln prüft Sams Handy den Authentifizierungscode. Dann prüft es die ID, die Signatur, die Vorgänger und Mias Berechtigung. Erst danach zählen die 120 € für die Abrechnung.'],
-  ['Beide Handys zeigen die gleiche Aufteilung', 'Mias Handy prüft auch das Abendessen. Zusammen sind es 180 €, also 60 € pro Kopf. Sam hat genau diesen Betrag bezahlt. Jo schuldet Mia 60 € und sieht den Saldo nach Beitritt und Synchronisation.'],
-]}/>
+<SecurityFlow/>
 
 ## Wer kann den Verlauf lesen?
 
@@ -30,7 +21,7 @@ Mia hat **120 € für die Hütte** bezahlt. Sam und Jo müssen das wissen, um d
 
 ## Was aus der Hüttenrechnung wird
 
-Unter **Verschlüsselung im Detail** kannst du alle 20 Schritte des Beispiels einzeln auswählen und den gesamten Geheimtext in Hex ansehen. Die Werte stammen aus einem Testlauf mit erfundenen Daten. Fair Money hat dabei für eine neue Gruppe mit neuen Schlüsseln folgende Schritte ausgeführt.
+Mit **Verschlüsselungsdetails anzeigen** kannst du alle 20 Schritte des Beispiels einzeln auswählen und den gesamten Geheimtext in Hex ansehen. Die Werte stammen aus einem Testlauf mit erfundenen Daten. Fair Money hat dabei für eine neue Gruppe mit neuen Schlüsseln folgende Schritte ausgeführt.
 
 1. **Signieren.** Mias Identitätsschlüssel autorisiert den Signaturschlüssel ihres Handys. Die App erfasst 12.000 Cent mit drei Anteilen zu je 4.000 Cent. Zum Eintrag gehören Gruppe, zahlende Person, Teilnehmer-IDs und Verweise auf Vorgänger. Der SHA-256-Hash des einheitlich kodierten, unsignierten Inhalts ergibt die Eintrags-ID. Das Gerät signiert den vollständigen kanonischen Inhalt mit einem Protokollpräfix per [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final). Ältere Ed25519-Schlüssel signieren die ID mit einem Präfix.
 2. **Schlüssel ableiten.** Jedes Handy leitet aus dem zufälligen, 32 Byte langen Gruppengeheimnis mit [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html) denselben 32-Byte-Schlüssel ab. Die Gruppen-ID dient als Salt. Eine feste Kennung bezeichnet das Verschlüsselungsformat für das Relay.

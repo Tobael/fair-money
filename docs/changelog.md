@@ -20,7 +20,7 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 
 ## 2026-12-22 — Documentation
 
-[How Fair Money protects your expenses](security.mdx) follows a shared bill from invitation to verified balances. The homepage links to the animation in both languages. Its detailed view shows the encrypted bytes and what happens if one bit changes. The navigation now leads directly from local development to the protocol reference. The documentation build uses parse5 8.1.1.
+[How Fair Money protects your expenses](security.mdx) follows a shared bill from invitation to verified balances. The homepage and security guide share the same animation. Turn on **Show encryption details** at any point to follow the example byte by byte and see what happens if one bit changes. The navigation now leads directly from local development to the protocol reference. The documentation build uses parse5 8.1.1.
 
 ## v1.0.3 — 2026-12-21
 

@@ -20,7 +20,7 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 
 ## 2026-12-22 — Dokumentation
 
-[Wie Fair Money eure Ausgaben schützt](security.mdx) zeigt den Weg von der Einladung bis zum geprüften Saldo. Die Animation ist auf Deutsch und Englisch über die Startseite erreichbar. Die Detailansicht zeigt die verschlüsselten Bytes und die Folgen einer Änderung um ein Bit. In der Navigation folgt auf die lokale Entwicklung jetzt direkt die Protokollreferenz. Die Dokumentation wird mit parse5 8.1.1 gebaut.
+[Wie Fair Money eure Ausgaben schützt](security.mdx) zeigt den Weg von der Einladung bis zum geprüften Saldo. Die Animation läuft direkt auf der Startseite und im Sicherheitskapitel. Mit **Verschlüsselungsdetails anzeigen** lassen sich während der Wiedergabe die verschlüsselten Bytes und die Folgen einer Änderung um ein Bit ansehen. In der Navigation folgt auf die lokale Entwicklung jetzt direkt die Protokollreferenz. Die Dokumentation wird mit parse5 8.1.1 gebaut.
 
 ## v1.0.3 — 2026-12-21
 

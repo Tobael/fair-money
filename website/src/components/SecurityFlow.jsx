@@ -10,6 +10,7 @@ const icons = {
   link: 'M10 6l2-2a5.66 5.66 0 0 1 8 8l-3 3a5.7 5.7 0 0 1-8 0 M14 18l-2 2a5.66 5.66 0 0 1-8-8l3-3a5.7 5.7 0 0 1 8 0',
   receipt: 'M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h6',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  reject: 'M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M9 9l6 6 M15 9l-6 6',
   check: 'M12 2l9 4v5q0 7-9 11-9-4-9-11V6z M8 12l3 3 5-6',
   server: 'M2 4h20v7H2z M2 14h20v7H2z M6 7.5h.1 M6 17.5h.1',
   play: 'M6 4l13 8-13 8z',
@@ -28,7 +29,7 @@ function Icon({name}) {
 
 function Screen({data: [icon, label, value]}) {
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} data-icon={icon}>
       <Icon name={icon}/>
       <span>{label}</span>
       <strong>{value}</strong>
@@ -48,33 +49,74 @@ function Phone({name, screen, before}) {
   );
 }
 
-function Lake({step, de}) {
+function overview(de) {
+  return de ? {
+    group: ['Mia plant ein Wochenende am See', 'Mia gründet eine Gruppe für sich, Sam und Jo. Ihr Handy erzeugt ein Gruppengeheimnis und einen eigenen Zugang zum Server, dem Relay.'],
+    invite: ['Ein privater Link für Sam', 'Mia sendet Sam eine verschlüsselte Einladung. Der Teil nach dem # enthält den Schlüssel. Wer den ganzen Link hat, kann das Gruppengeheimnis lesen.'],
+    join: ['Sam tritt bei', 'Sams Handy öffnet die Einladung und prüft den Platz im signierten Verlauf. Sam signiert die Übernahme des Platzes. Die App verschlüsselt den Eintrag vor dem Versand.'],
+    offline: ['Zwei Rechnungen, kein Netz', 'Mia zahlt 120 € für die Hütte, Sam 60 € fürs Essen. Beide Handys signieren und speichern die Einträge offline. Jo zählt bei der Aufteilung schon mit.'],
+    encrypt: ['Aus der Rechnung wird Geheimtext', 'Wieder online verschlüsselt Mias Handy eine Kopie des signierten Eintrags mit AES-256-GCM. Die lesbare Rechnung bleibt auf dem Handy.'],
+    publish: ['Was sieht das Relay?', 'Das Relay sieht verschlüsselte Daten und eine ID. Es erkennt wiederholte Übertragungen, erfährt aber weder „Hütte“ noch 120 €. Sams Handy sendet das Essen auf dieselbe Weise.'],
+    verify: ['Sam prüft die Rechnung', 'Sams Handy entschlüsselt die Kopie und prüft den Eintrag, die Signatur und Mias Berechtigung. Erst danach zählen die 120 € für die Abrechnung.'],
+    split: ['Jo schuldet Mia 60 €', 'Die 180 € teilen sich durch drei. Sam hat genau den eigenen Anteil bezahlt. Jo sieht nach dem Beitritt dieselbe Abrechnung. Für das Relay bleiben die Beträge verschlüsselt.'],
+  } : {
+    group: ['Mia plans a weekend at the lake', 'Mia creates a group for herself, Sam and Jo. Her phone generates a group secret and a separate access token for the sync server, called a relay.'],
+    invite: ['A private link for Sam', 'Mia sends Sam an encrypted invitation. The part after # holds the key. Anyone with the whole link can read the group secret.'],
+    join: ['Sam joins the group', 'Sam’s phone opens the invitation and checks the slot against the signed history. Sam signs the claim. The app encrypts it before sending it.'],
+    offline: ['Two bills, no signal', 'Mia pays €120 for the cabin and Sam pays €60 for dinner. Both phones sign and save their entries offline. Both include Jo in the split.'],
+    encrypt: ['The bill becomes ciphertext', 'Back online, Mia’s phone encrypts a copy of the signed entry using AES-256-GCM. The readable bill stays on the phone.'],
+    publish: ['What does the relay see?', 'The relay sees encrypted data and a record ID. It can recognize repeat uploads but can’t read “Cabin” or €120. Sam’s phone sends the dinner entry the same way.'],
+    verify: ['Sam checks the bill', 'Sam’s phone decrypts the copy and checks the entry, signature and Mia’s permission to add the bill. Only then does €120 count.'],
+    split: ['Jo owes Mia €60', 'The €180 total comes to €60 each. Sam has paid exactly that. Jo sees the same balance after joining and syncing. The amounts stay encrypted on the relay.'],
+  };
+}
+
+function Lake({scene, action, de}) {
   const encrypted = ['lock', 'AES-GCM', ciphertext.slice(0, 8) + '…'];
   const cabin = ['receipt', de ? 'Hütte' : 'Cabin', de ? '120 €' : '€120'];
   const dinner = ['receipt', de ? 'Essen' : 'Dinner', de ? '60 €' : '€60'];
   const joined = ['check', de ? 'Gruppe' : 'Group', de ? 'Am See' : 'Lake trip'];
   const total = ['check', de ? 'Pro Kopf' : 'Each', de ? '60 €' : '€60'];
-  const scenes = [
-    [['key', de ? 'Gruppe' : 'Group', de ? 'Am See' : 'Lake trip'], ['key', de ? 'Identität' : 'Identity', de ? 'Privat' : 'Private']],
-    [['link', de ? 'Einladung' : 'Invitation', 'AES-GCM'], ['link', 'Link', '#key=…'], 'invite'],
-    [joined, joined, 'claim'],
-    [cabin, dinner],
-    [encrypted, dinner],
-    [cabin, dinner, 'upload'],
-    [cabin, ['check', cabin[1], cabin[2]], 'download'],
-    [total, total],
-  ];
-  const [mia, sam, transfer] = scenes[step];
+  const identity = ['key', de ? 'Identität' : 'Identity', de ? 'Privat' : 'Private'];
+  const groupKey = ['key', 'HKDF', '256 bit'];
+  const verifying = action === 'validate';
+  const sendingLink = !action || action === 'link';
+  const encrypting = !action || action === 'cipher';
+  const scenes = {
+    group: [['key', joined[1], joined[2]], identity],
+    invite: [['link', de ? 'Einladung' : 'Invitation', 'AES-GCM'], sendingLink ? ['link', 'Link', '#key=…'] : identity, sendingLink && 'invite'],
+    join: [joined, joined, 'claim'],
+    offline: [cabin, dinner],
+    encrypt: [encrypted, dinner],
+    publish: [cabin, dinner, 'upload'],
+    verify: [cabin, ['check', cabin[1], cabin[2]], !verifying && 'download'],
+    split: [total, total],
+  };
+  const previews = {
+    device: [identity, identity],
+    issue: [['receipt', de ? 'Platz' : 'Slot', 'Sam'], identity],
+    sign: [['check', 'ML-DSA-65', cabin[2]], dinner],
+    extract: [['key', 'HKDF', 'PRK'], ['key', 'HKDF', 'PRK']],
+    expand: [groupKey, groupKey],
+    nonce: [['key', 'Nonce', '96 bit'], dinner],
+    context: [['receipt', 'AAD', '127 B'], dinner],
+    tag: [['lock', 'Tag', '128 bit'], dinner],
+    envelope: [['lock', 'AES-GCM', '7755 B'], dinner],
+    reject: [cabin, ['reject', de ? 'Abgelehnt' : 'Rejected', '0x3a'], 'download'],
+    open: [cabin, cabin, 'download'],
+  };
+  const [mia, sam, transfer] = previews[action] ?? scenes[scene];
+  const delivered = ['publish', 'verify', 'split'].includes(scene);
   return (
     <div className={styles.lake} aria-hidden="true">
-      <Phone name="Mia" screen={mia} before={step === 4 ? cabin : null}/>
+      <Phone name="Mia" screen={mia} before={scene === 'encrypt' && encrypting ? cabin : null}/>
       <div className={styles.relay}>
         <Icon name="server"/>
         <b>Relay</b>
-        <code key={step}>{step >= 5 ? encrypted[2] : step >= 1 ? '••••••••' : '–'}</code>
+        <code>{delivered ? encrypted[2] : scene === 'group' ? '–' : '••••••••'}</code>
       </div>
-      <Phone name="Sam" screen={sam} before={step === 6 ? encrypted : null}/>
-      {transfer && <div key={transfer} className={styles[transfer]}>
+      <Phone name="Sam" screen={sam} before={transfer === 'download' ? encrypted : null}/>
+      {transfer && <div key={action || transfer} className={styles[transfer]}>
         <span className={styles.packet}><Icon name={transfer === 'invite' ? 'link' : 'lock'}/></span>
       </div>}
     </div>
@@ -101,89 +143,97 @@ function Trace({location, fields, de}) {
   );
 }
 
-export default function SecurityFlow({steps: overview}) {
+export default function SecurityFlow() {
   const {i18n: {currentLocale}} = useDocusaurusContext();
   const de = currentLocale === 'de';
   const [detailed, setDetailed] = useState(false);
-  const steps = detailed ? encryptionTrace(de) : overview;
-  const [step, setStep] = useState(0);
+  // Keep the exact technical step when showing or hiding its explanation.
+  const [cursor, setCursor] = useState(0);
   const [mode, setMode] = useState('manual');
   const playing = mode === 'playing';
-  const last = steps.length - 1;
-  const [title, caption, location, fields] = steps[step];
-  const action = playing ? 'pause' : step === last ? 'replay' : 'play';
+  const trace = encryptionTrace(de);
+  const {scene, action, title, caption, location, fields} = trace[cursor];
+  const story = overview(de);
+  const scenes = Object.keys(story).map(name => ({
+    name, start: trace.findIndex(frame => frame.scene === name),
+  }));
+  const sceneIndex = scenes.findIndex(item => item.name === scene);
+  const step = detailed ? cursor : sceneIndex;
+  const last = (detailed ? trace : scenes).length - 1;
+  const playIcon = playing ? 'pause' : step === last ? 'replay' : 'play';
   const labels = de
     ? {play: 'Abspielen', pause: 'Pause', replay: 'Wiederholen', previous: 'Zurück', next: 'Weiter'}
     : {play: 'Play', pause: 'Pause', replay: 'Replay', previous: 'Previous', next: 'Next'};
 
+  const next = detailed ? cursor + 1 : scenes[sceneIndex + 1]?.start;
+  const previous = detailed ? cursor - 1 : scenes[sceneIndex - 1]?.start;
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || step === last) return;
     const timer = setTimeout(() => {
-      setStep(step + 1);
+      setCursor(next);
       if (step + 1 === last) setMode('manual');
-    }, 11000);
+    }, detailed ? 11000 : 8500);
     return () => clearTimeout(timer);
-  }, [playing, step, last]);
+  }, [playing, step, last, next, detailed]);
 
   function select(index) {
     setMode('manual');
-    setStep(index);
+    setCursor(index);
   }
 
   return (
     <section className={styles.player} data-mode={mode}
       aria-label={de ? 'Animation zur Verschlüsselung' : 'Encryption animation'}>
-      <div className={styles.modes}>
-        <button type="button" aria-pressed={!detailed} onClick={() => {
-          if (detailed) { select(0); setDetailed(false); }
-        }}>
-          {de ? 'Überblick' : 'Overview'}
-        </button>
-        <button type="button" aria-pressed={detailed} onClick={() => {
-          if (!detailed) { select(0); setDetailed(true); }
-        }}>
-          {de ? 'Verschlüsselung im Detail' : 'Encryption details'}
-        </button>
+      <Lake scene={scene} action={detailed ? action : null} de={de}/>
+      <div className={styles.bill}>
+        <span>{de ? 'Hütte' : 'Cabin'} <b>{de ? '120 €' : '€120'}</b></span>
+        <span>{de ? 'Essen' : 'Dinner'} <b>{de ? '60 €' : '€60'}</b></span>
+        <span>{de ? 'Gesamt' : 'Total'} <b>{de ? '180 €' : '€180'}</b></span>
       </div>
-      {!detailed && <Lake step={step} de={de}/>}
       <div className={styles.controls}>
         <button type="button" className={styles.play} onClick={() => {
-          if (step === last) setStep(0);
+          if (step === last) setCursor(0);
           setMode(playing ? 'paused' : 'playing');
         }}>
-          <Icon name={action}/>{labels[action]}
+          <Icon name={playIcon}/>{labels[playIcon]}
         </button>
-        <button type="button" aria-label={labels.previous} disabled={step === 0} onClick={() => select(step - 1)}>
+        <button type="button" aria-label={labels.previous} disabled={step === 0} onClick={() => select(previous)}>
           <Icon name="previous"/>
         </button>
-        <span>{step + 1} / {steps.length}</span>
-        <button type="button" aria-label={labels.next} disabled={step === last} onClick={() => select(step + 1)}>
+        <span>{step + 1} / {last + 1}</span>
+        <button type="button" aria-label={labels.next} disabled={step === last} onClick={() => select(next)}>
           <Icon name="next"/>
         </button>
       </div>
-      {detailed ? (
-        <>
-          <label className={styles.chapters}>
-            <span aria-hidden="true">{step + 1}. {title}</span>
-            <Icon name="next"/>
-            <select value={step} onChange={event => select(Number(event.target.value))}
-              aria-label={de ? 'Schritt auswählen' : 'Select step'}>
-              {steps.map(([label], index) => (
-                <option key={label} value={index}>{index + 1}. {label}</option>
-              ))}
-            </select>
-          </label>
-          <Trace key={step} location={location} fields={fields} de={de}/>
-        </>
-      ) : <div className={styles.track}>
-        {steps.map(([label], index) => (
-          <button type="button" key={label} aria-current={index === step ? 'step' : undefined}
-            aria-label={label} title={label} onClick={() => select(index)}/>
+      <div className={styles.track}>
+        {scenes.map(({name, start}, index) => (
+          <button type="button" key={name} aria-current={index === sceneIndex ? 'step' : undefined}
+            aria-label={story[name][0]} title={story[name][0]} onClick={() => select(start)}/>
         ))}
-      </div>}
+      </div>
+      <label className={styles.toggle}>
+        <input type="checkbox" checked={detailed} onChange={event => {
+          setDetailed(event.target.checked);
+          if (!playing) setMode('manual');
+        }}/>
+        {de ? 'Verschlüsselungsdetails anzeigen' : 'Show encryption details'}
+      </label>
+      {detailed && (
+        <label className={styles.chapters}>
+          <span aria-hidden="true">{cursor + 1}. {title}</span>
+          <Icon name="next"/>
+          <select value={cursor} onChange={event => select(Number(event.target.value))}
+            aria-label={de ? 'Schritt auswählen' : 'Select step'}>
+            {trace.map((frame, index) => (
+              <option key={frame.action} value={index}>{index + 1}. {frame.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {detailed && <Trace key={action} location={location} fields={fields} de={de}/>}
       <div className={styles.caption} aria-live="polite" aria-atomic="true">
-        {!detailed && <strong>{title}</strong>}
-        <p>{caption}</p>
+        {!detailed && <strong>{story[scene][0]}</strong>}
+        <p>{detailed ? caption : story[scene][1]}</p>
       </div>
       {detailed && <details className={styles.bytes} onToggle={event => {
         if (event.currentTarget.open && playing) setMode('paused');

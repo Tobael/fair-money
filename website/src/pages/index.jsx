@@ -1,54 +1,9 @@
-import React, {useState} from 'react';
+import React from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import Translate, {translate} from '@docusaurus/Translate';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import SecurityFlow from '../components/SecurityFlow';
 import styles from './index.module.css';
-
-function TripDemo() {
-  const [synced, setSynced] = useState(false);
-  const {i18n: {currentLocale}} = useDocusaurusContext();
-  const euro = new Intl.NumberFormat(currentLocale, {
-    style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-  });
-  const cabin = 120;
-  const dinner = 60;
-  const share = (cabin + dinner) / 3;
-  return (
-    <section className={styles.scene} aria-labelledby="trip">
-      <div className={styles.receipt}>
-        <div className={styles.caption}><Translate id="home.example">Interactive example</Translate></div>
-        <h2 id="trip"><Translate id="home.trip">Lake weekend</Translate></h2>
-        <dl>
-          <div className={styles.row}>
-            <dt>Mia · <Translate id="home.stay">Cabin</Translate></dt><dd>{euro.format(cabin)}</dd>
-          </div>
-          <div className={styles.row}>
-            <dt>Sam · <Translate id="home.meal">Dinner</Translate></dt><dd>{euro.format(dinner)}</dd>
-          </div>
-          <div className={styles.row}>
-            <dt>Jo</dt><dd><Translate id="home.later">Joining later</Translate></dd>
-          </div>
-        </dl>
-        <div aria-live="polite" aria-atomic="true">
-          <div className={styles.result}>
-            {synced ? <Translate id="home.settled">Jo owes Mia</Translate>
-              : <Translate id="home.local">Two offline entries</Translate>}
-            {synced && <strong>{euro.format(share)}</strong>}
-          </div>
-          <p>{synced
-            ? <Translate id="home.after">Mia and Sam see the same split. The server can’t read anyone’s name or how much Jo owes.</Translate>
-            : <Translate id="home.before">No signal at the lake. Mia and Sam each record a payment on their own phone.</Translate>}
-          </p>
-        </div>
-        <button type="button" onClick={() => setSynced(!synced)}>
-          {synced ? <Translate id="home.reset">Replay example</Translate>
-            : <Translate id="home.connect">See what happens online</Translate>}
-        </button>
-      </div>
-    </section>
-  );
-}
 
 function Path({number, to, title, children}) {
   return (
@@ -84,10 +39,9 @@ export default function Home() {
             </p>
             <Link to="/security/" className={styles.security}>
               <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.7"/>
-                <path d="M10 7.5v9l7-4.5z" fill="currentColor"/>
+                <path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/>
               </svg>
-              <Translate id="home.security">See how encryption works</Translate>
+              <Translate id="home.security">What stays private?</Translate>
             </Link>
             <div className={styles.actions}>
               <a href="https://money.betz.coffee/"><Translate id="home.open">Open Fair Money</Translate></a>
@@ -95,7 +49,7 @@ export default function Home() {
             </div>
             <small><Translate id="home.platforms">Use in your browser or install on iOS, Android or desktop.</Translate></small>
           </div>
-          <TripDemo/>
+          <SecurityFlow/>
         </div>
         <div className={styles.paths}>
           <Path number="01" to="/flows/01-group-creation/" title={<Translate id="home.start">No sign-up queue</Translate>}>

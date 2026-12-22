@@ -9,16 +9,7 @@ import SecurityFlow from '@site/src/components/SecurityFlow';
 
 Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bill. The server that passes the entry along can do its job without knowing who paid, how much or what for. It can see when the group syncs, but it can’t read the entry without the group key.
 
-<SecurityFlow steps={[
-  ['Mia creates the lake group', 'Mia’s phone generates a group secret and a separate pass for the sync server, called a relay. Mia adds places for Sam and Jo. Each person keeps their own private signing keys.'],
-  ['Mia sends Sam a private link', 'Mia signs an invitation for Sam’s place. Her phone encrypts the record before syncing it. She sends Sam a separate HTTPS link. The part after # unlocks the invitation on Sam’s phone.'],
-  ['Sam claims a place', 'Sam’s phone opens the invitation, gets the group secret and checks the signed invitation against the group history. Sam signs a claim with a personal identity key. The phone encrypts the claim before sending it.'],
-  ['Two phones sign offline', 'Mia records €120 for the cabin. Sam records €60 for dinner. Each phone signs its own entry and saves it locally. Neither needs a connection, and both include Jo in the split.'],
-  ['Mia’s phone encrypts a copy', 'Back online, Mia’s phone derives the group key and encrypts the whole signed cabin entry with AES-256-GCM. The first bytes of the ciphertext are 3b47f6d0. The original stays on Mia’s phone.'],
-  ['The relay receives ciphertext', 'The relay gets the encrypted copy and its record ID. It can match repeat uploads by ID but can’t read “Cabin” or €120. Sam’s phone sends the dinner entry the same way.'],
-  ['Sam’s phone opens and checks the bill', 'Sam’s phone checks the authentication tag as it decrypts. It then verifies the record ID, signature, earlier entries and Mia’s permission to add the bill. Only then does €120 count.'],
-  ['Both phones agree on the split', 'Mia also receives and checks dinner. The two bills total €180, or €60 each. Sam has paid exactly that. Jo owes Mia €60 and sees the same balance after joining and syncing.'],
-]}/>
+<SecurityFlow/>
 
 ## Who can read the history?
 
@@ -30,7 +21,7 @@ Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bil
 
 ## Inside the encrypted bill
 
-Here’s what Fair Money did for the cabin example, using a new group and new keys. Select **Encryption details** to explore all 20 steps and inspect the complete ciphertext in hex. The values come from a test run with fictional data.
+Here’s what Fair Money did for the cabin example, using a new group and new keys. Check **Show encryption details** to explore all 20 steps and inspect the complete ciphertext in hex. The values come from a test run with fictional data.
 
 1. **Sign.** Mia’s identity key authorizes her phone’s signing key. The app records the amount as 12,000 euro cents, with three shares of 4,000. It includes the group, payer, participant IDs and references to prior operations. SHA-256 of the standardized unsigned content gives the record ID. The device signs the full canonical content with a protocol prefix using [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final). Older Ed25519 credentials sign a prefixed record ID.
 2. **Derive the key.** Each phone independently derives the same 32-byte key from the random 32-byte group secret using [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html). The group ID is the salt. A fixed label identifies the relay encryption format.

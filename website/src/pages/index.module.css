@@ -21,7 +21,7 @@
   align-items: center;
   gap: 5%;
 }
-.hero { grid-template-columns: 1fr 1fr; }
+.hero { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .caption {
   text-transform: uppercase;
   letter-spacing: .16em;
@@ -43,7 +43,7 @@
   letter-spacing: -.045em;
   font-size: 1.06em;
 }
-.home p, .copy small { color: var(--muted); }
+.copy p, .path p, .copy small { color: var(--muted); }
 .copy p { font-size: 1.19rem; max-width: 30rem; }
 .promise { display: block; color: var(--ink); margin-bottom: .35rem; text-wrap: balance; }
 .security { display: inline-flex; align-items: center; gap: .55rem; font-weight: 650; color: var(--accent); }
@@ -58,65 +58,6 @@
 }
 .actions a:first-child { color: #fff; background: #14543d; border-color: #14543d; }
 .actions a:hover { box-shadow: 0 3px 0 var(--accent); text-decoration: none; }
-.scene {
-  background: #d6e8df url('./lake.svg') center / cover;
-  border-radius: 2rem;
-  padding: 3.65rem 1rem;
-  display: grid;
-  place-items: center;
-  color: #143f32;
-  overflow: hidden;
-}
-.receipt {
-  width: min(100%, 315px);
-  padding: 1.7rem 1.6rem 1.25rem;
-  position: relative;
-  background: #fffef7;
-  box-shadow: 0 20px 34px #142b2040;
-  transform: rotate(3deg);
-  font-variant-numeric: tabular-nums;
-}
-.receipt::before {
-  content: '';
-  position: absolute;
-  width: 35%;
-  height: 1.7rem;
-  left: 32%;
-  top: -.9rem;
-  transform: rotate(-8deg);
-  background: #f7d888cf;
-}
-.receipt::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -9px;
-  height: 10px;
-  background: linear-gradient(135deg,#fffef7 50%,transparent 51%) 0 0 / 18px 100%,
-              linear-gradient(-135deg,#fffef7 50%,transparent 51%) 0 0 / 18px 100%;
-}
-.receipt h2 { font-size: 1.55rem; margin: .2rem 0 1rem; letter-spacing: -.035em; }
-.receipt dl { margin-bottom: .85rem; }
-.row, .result { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.row { padding: .18rem 0; font-size: .96rem; }
-.row dd { margin: 0; font-family: ui-monospace, monospace; }
-.receipt dl .row:last-child { color: #486758; }
-.receipt dl .row:last-child dd { font: inherit; font-style: italic; }
-.receipt p { color: #365447; font-size: .94rem; line-height: 1.45; margin: .85rem 0; min-height: 4.35em; }
-.receipt button {
-  width: 100%;
-  border-radius: .6rem;
-  background: #14543d;
-  color: #fff;
-  border: 0;
-  padding: .8rem .5rem;
-  font: inherit;
-  font-size: .94rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.receipt button:hover { background: #103f33; }
-.result { background: #e2f2c8; padding: .55rem .85rem; border-radius: .5rem; min-height: 3.2rem; font-weight: 650; }
-.result strong { font-size: 1.35rem; line-height: 1; }
 .paths { grid-template-columns: repeat(3, 1fr); align-items: start; margin-top: clamp(2.5rem, 5vw, 5rem); }
 .path { border-top: 1px solid var(--rule); padding-top: 1rem; color: inherit; }
 .path h2 { font-size: 1.35rem; letter-spacing: -.03em; margin: .55rem 0; display: flex; justify-content: space-between; align-items: center; }
@@ -127,8 +68,6 @@
   .hero, .paths { grid-template-columns: 1fr; gap: 2rem; max-width: 540px; }
   .copy h1 { font-size: clamp(2rem, 10.3vw, 3.85rem); }
   .actions a { flex: auto; text-align: center; }
-  .scene { padding: 3rem 1.5rem; }
-  .receipt { padding: 1.4rem 1rem 1rem; transform: rotate(1.5deg); }
 }
 @media (min-width: 821px) {
   :global(html[lang='de']) .copy h1 { font-size: min(5.3vw, 4.45rem); }

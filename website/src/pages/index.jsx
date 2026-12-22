@@ -37,7 +37,7 @@ function TripDemo() {
             {synced && <strong>{euro.format(share)}</strong>}
           </div>
           <p>{synced
-            ? <Translate id="home.after">Both phones now show the same split. Jo’s share is ready before Jo joins.</Translate>
+            ? <Translate id="home.after">Mia and Sam see the same split. The server can’t read anyone’s name or how much Jo owes.</Translate>
             : <Translate id="home.before">No signal at the lake. Mia and Sam each record a payment on their own phone.</Translate>}
           </p>
         </div>
@@ -65,7 +65,7 @@ function Path({number, to, title, children}) {
 export default function Home() {
   const description = translate({
     id: 'home.description',
-    message: 'Split expenses without creating an account. Each phone keeps its own history, even offline. When you reconnect, end-to-end encryption keeps the amounts and names private from the server.',
+    message: 'Track shared expenses without an account, even offline. Each phone encrypts the entries before sending them.',
   });
   return (
     <Layout title={translate({id: 'home.title', message: 'Private expense sharing without an account'})} description={description}>
@@ -76,7 +76,19 @@ export default function Home() {
             <h1><Translate id="home.line1">Split the bill.</Translate><br/>
               <em><Translate id="home.line2">Keep it private.</Translate></em>
             </h1>
-            <p>{description}</p>
+            <p>
+              <strong className={styles.promise}>
+                <Translate id="home.promise">Because your shared expenses are nobody else’s business.</Translate>
+              </strong>
+              {description}
+            </p>
+            <Link to="/security/" className={styles.security}>
+              <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.7"/>
+                <path d="M10 7.5v9l7-4.5z" fill="currentColor"/>
+              </svg>
+              <Translate id="home.security">See how encryption works</Translate>
+            </Link>
             <div className={styles.actions}>
               <a href="https://money.betz.coffee/"><Translate id="home.open">Open Fair Money</Translate></a>
               <Link to="/guide/"><Translate id="home.guide">How it works</Translate></Link>

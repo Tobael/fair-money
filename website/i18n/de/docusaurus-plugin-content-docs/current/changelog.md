@@ -5,7 +5,7 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungen
 
-Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte auf main. Das Datum bezeichnet den jeweiligen Commit. Historische Paketversionen bleiben unverändert. Die [Projektplanung](design/08-roadmap.md) beschreibt die nächsten Schritte.
+Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte auf main. Das Datum bezeichnet den jeweiligen Commit. Historische Paketversionen bleiben unverändert.
 
 | Tag | Datum | Commit | Meilenstein |
 | --- | --- | --- | --- |
@@ -17,6 +17,10 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 | [v0.6.0](https://github.com/Tobael/fair-money/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/fair-money/commit/a9b9e2a) | Mehrere Geräte und Wiederherstellung des Verlaufs |
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
+
+## 2026-12-22 — Dokumentation
+
+[Wie Fair Money eure Ausgaben schützt](security.mdx) zeigt den Weg von der Einladung bis zum geprüften Saldo. Die Animation ist auf Deutsch und Englisch über die Startseite erreichbar. Die Detailansicht zeigt die verschlüsselten Bytes und die Folgen einer Änderung um ein Bit. In der Navigation folgt auf die lokale Entwicklung jetzt direkt die Protokollreferenz. Die Dokumentation wird mit parse5 8.1.1 gebaut.
 
 ## v1.0.3 — 2026-12-21
 

@@ -373,8 +373,11 @@
   "home.trip": {
     "message": "Wochenende am See"
   },
+  "home.promise": {
+    "message": "Weil eure Ausgaben nur euch etwas angehen."
+  },
   "home.description": {
-    "message": "Teilt eure Ausgaben ohne Anmeldung. Jedes Handy speichert den Verlauf, auch ohne Netz. Beim Abgleich schützt die Ende-zu-Ende-Verschlüsselung Namen und Beträge vor dem Server."
+    "message": "Teilt Rechnungen ohne Anmeldung, auch offline. Eure Handys verschlüsseln jeden Eintrag vor dem Versand."
   },
   "home.title": {
     "message": "Privat Ausgaben teilen ohne Anmeldung"
@@ -419,7 +422,7 @@
     "message": "Zwei Offline-Buchungen"
   },
   "home.after": {
-    "message": "Beide Handys zeigen dieselbe Abrechnung. Jos Anteil steht schon fest, bevor Jo der Gruppe beitritt."
+    "message": "Mia und Sam sehen dieselbe Abrechnung. Für den Server bleiben Namen und Beträge verschlüsselt."
   },
   "home.before": {
     "message": "Kein Empfang am See. Mia und Sam tragen ihre Ausgaben jeweils auf dem eigenen Handy ein."
@@ -429,6 +432,9 @@
   },
   "home.connect": {
     "message": "Wieder online gehen"
+  },
+  "home.security": {
+    "message": "Verschlüsselung im Detail ansehen"
   },
   "home.host": {
     "message": "Ihr wählt den Server"

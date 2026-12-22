@@ -1,0 +1,57 @@
+---
+title: How Fair Money protects your expenses
+sidebar_label: Security
+description: Follow a €120 cabin bill from an offline phone through an encrypted relay to a verified balance. See who can read the group history and what an invite link reveals.
+hide_table_of_contents: true
+---
+
+import SecurityFlow from '@site/src/components/SecurityFlow';
+
+Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bill. The server that passes the entry along can do its job without knowing who paid, how much or what for. It can see when the group syncs, but it can’t read the entry without the group key.
+
+<SecurityFlow steps={[
+  ['Mia creates the lake group', 'Mia’s phone generates a group secret and a separate pass for the sync server, called a relay. Mia adds places for Sam and Jo. Each person keeps their own private signing keys.'],
+  ['Mia sends Sam a private link', 'Mia signs an invitation for Sam’s place. Her phone encrypts the record before syncing it. She sends Sam a separate HTTPS link. The part after # unlocks the invitation on Sam’s phone.'],
+  ['Sam claims a place', 'Sam’s phone opens the invitation, gets the group secret and checks the signed invitation against the group history. Sam signs a claim with a personal identity key. The phone encrypts the claim before sending it.'],
+  ['Two phones sign offline', 'Mia records €120 for the cabin. Sam records €60 for dinner. Each phone signs its own entry and saves it locally. Neither needs a connection, and both include Jo in the split.'],
+  ['Mia’s phone encrypts a copy', 'Back online, Mia’s phone derives the group key and encrypts the whole signed cabin entry with AES-256-GCM. The first bytes of the ciphertext are 3b47f6d0. The original stays on Mia’s phone.'],
+  ['The relay receives ciphertext', 'The relay gets the encrypted copy and its record ID. It can match repeat uploads by ID but can’t read “Cabin” or €120. Sam’s phone sends the dinner entry the same way.'],
+  ['Sam’s phone opens and checks the bill', 'Sam’s phone checks the authentication tag as it decrypts. It then verifies the record ID, signature, earlier entries and Mia’s permission to add the bill. Only then does €120 count.'],
+  ['Both phones agree on the split', 'Mia also receives and checks dinner. The two bills total €180, or €60 each. Sam has paid exactly that. Jo owes Mia €60 and sees the same balance after joining and syncing.'],
+]}/>
+
+## Who can read the history?
+
+**Treat a complete invitation like a key.** Anyone with it can recover the group secret and read group records they obtain, even before claiming a place. Send it privately. If a messenger opens the wrong browser, copy the **whole link** into the installed app.
+
+- The HTTPS path carries the encrypted invitation. The browser leaves the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) out of the web request. The app running in the browser can read it, as can anyone who receives the full message.
+- The app uses that one invitation key to open an AES-256-GCM encrypted package containing the group secret, relay access and proof material for the claim. The relay access token alone cannot decrypt expenses.
+- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. For an open link the app signs a proof for each claim and keeps the reusable signing seed out of the history. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
+
+## Inside the encrypted bill
+
+Here’s what Fair Money did for the cabin example, using a new group and new keys. Select **Encryption details** to explore all 20 steps and inspect the complete ciphertext in hex. The values come from a test run with fictional data.
+
+1. **Sign.** Mia’s identity key authorizes her phone’s signing key. The app records the amount as 12,000 euro cents, with three shares of 4,000. It includes the group, payer, participant IDs and references to prior operations. SHA-256 of the standardized unsigned content gives the record ID. The device signs the full canonical content with a protocol prefix using [ML-DSA-65](https://csrc.nist.gov/pubs/fips/204/final). Older Ed25519 credentials sign a prefixed record ID.
+2. **Derive the key.** Each phone independently derives the same 32-byte key from the random 32-byte group secret using [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html). The group ID is the salt. A fixed label identifies the relay encryption format.
+3. **Encrypt.** For each upload the phone chooses a fresh random 12-byte nonce. [AES-256-GCM](https://csrc.nist.gov/pubs/sp/800/38/d/final) encrypts the signed JSON, including the signature. It also authenticates the envelope version, group ID and record ID as additional data.
+4. **Verify.** Changing a ciphertext byte or moving it under a different record ID causes authentication to fail. Anyone with the group key can encrypt a new message, so the receiving phone also checks the [signature, history and permissions](design/04-ledger-validation.md). A valid signature identifies a key. It cannot prove that the cabin really cost €120.
+
+The signed example took **7,726 bytes**. Its [versioned envelope](protocol/v2/README.md) took **7,755 bytes** before Base64 encoding.
+
+| Part | Bytes | What the relay sees |
+| --- | ---: | --- |
+| Version | 1 | Format number 1 |
+| Nonce | 12 | Random bytes for this encryption |
+| Ciphertext | 7,726 | Starts with `3b47f6d0fc211e608e20a8e2…` in hex |
+| Authentication tag | 16 | Bytes the recipient checks with the group key |
+
+The relay also receives the group ID, access token and record ID (here `3990e7ae…`). It can observe timing, sizes and connections. Encrypting the same entry again changes the nonce and ciphertext while the record ID stays the same.
+
+## Where protection ends
+
+- **Delivery.** A malicious relay can delay, omit, replay, reorder or delete ciphertext even though it cannot forge valid signatures. A repeated ID counts once. On reconnect, members [republish their retained history](design/05-sync-protocol.md) encrypted. If records are missing, another member with that history needs to come online.
+- **Devices and backups.** The app stores keys and readable history in the browser’s IndexedDB. A compromised device or malicious app code can access them. Protect your device and keep an [encrypted export](design/11-multi-device-sync.md) somewhere safe. Clearing site data or losing a phone can destroy its only copy.
+- **Shared secrets.** The long-lived group key provides no forward secrecy. Someone who obtains it can decrypt earlier recordings made with that key. Revoking a device’s signing authority does not rotate the group key.
+
+Fair Money still needs an independent cryptographic and protocol review. The [threat model](design/07-threat-model.md) and [key formats](design/03-crypto-flows.md) describe the assumptions and supported versions.

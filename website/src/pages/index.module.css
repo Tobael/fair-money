@@ -45,6 +45,9 @@
 }
 .home p, .copy small { color: var(--muted); }
 .copy p { font-size: 1.19rem; max-width: 30rem; }
+.promise { display: block; color: var(--ink); margin-bottom: .35rem; text-wrap: balance; }
+.security { display: inline-flex; align-items: center; gap: .55rem; font-weight: 650; color: var(--accent); }
+.security:hover { color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 2rem 0 1rem; }
 .actions a {
   font-weight: 650;

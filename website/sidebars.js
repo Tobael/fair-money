@@ -16,6 +16,7 @@ const sidebars = {
       type: 'category', label: 'How it works', collapsed: true,
       link: { type: 'doc', id: 'design/00-overview' },
       items: [
+        'security',
         { type: 'doc', id: 'design/01-architecture', label: 'System architecture' },
         { type: 'doc', id: 'design/02-data-models', label: 'Participants and operations' },
         { type: 'doc', id: 'design/03-crypto-flows', label: 'Keys and encryption' },
@@ -38,8 +39,6 @@ const sidebars = {
       type: 'category', label: 'Develop and contribute', collapsed: true,
       items: [
         { type: 'doc', id: 'development', label: 'Local development' },
-        { type: 'doc', id: 'design/08-roadmap', label: 'Roadmap' },
-        { type: 'doc', id: 'design/14-product-rearchitecture-plan', label: 'Implementation plan' },
       ],
     },
     {

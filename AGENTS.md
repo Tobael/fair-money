@@ -25,7 +25,7 @@ These instructions apply to the entire repository.
 
 ## Implementation approach
 
-- Follow `docs/design/14-product-rearchitecture-plan.md` for sequencing and current status.
+- Consult `docs/design/` for the intended architecture and `docs/changelog.md` for current status.
 - Prefer small vertical migrations over a big-bang Rust or protocol rewrite.
 - Keep the web build working at every migration step.
 - The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. The versioned protocol-v2 cryptographic formats and supported identity transfers have explicit compatibility requirements.
@@ -45,7 +45,7 @@ These instructions apply to the entire repository.
 - Keep a continuous reading path through the documentation. Introduce a concrete shared-expense user journey, follow it through architecture, data models, cryptography, validation and synchronization, then explain self-hosting and development. Group detailed specifications, test records and specialized instructions under Reference. Use concise navigation labels and preserve sequential previous/next navigation.
 - Maintain `docs/changelog.md` using dated milestones derived from the Git history and actual changes. Record additions, changes, fixes and release status, and link to source commits when available. Do not invent release versions when the repository has no corresponding tags.
 - Run `npm run docs:build` after documentation changes and check internal links, reference downloads and the reading order. Keep the existing Markdown files as the source for the portal.
-- Update design documents and the re-architecture plan whenever an implementation decision changes them.
+- Update design documents whenever an implementation decision changes them.
 - Do not document React Native or Expo as the target platform.
 - Do not document social recovery as a supported target feature.
 - Never use ASCII-art diagrams, ASCII trees, ASCII timelines, or box-drawing characters.

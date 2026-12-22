@@ -1,6 +1,6 @@
 # Fair Money
 
-[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://tobael.github.io/fair-money/) · [Deutsch](https://tobael.github.io/fair-money/de/) · [Changelog](docs/changelog.md) · [Roadmap](docs/design/08-roadmap.md)
+[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://tobael.github.io/fair-money/) · [Deutsch](https://tobael.github.io/fair-money/de/) · [Security](https://tobael.github.io/fair-money/security/) · [Changelog](docs/changelog.md)
 
 Share expenses without signing up or handing a server your readable group history. Each member keeps a local copy. Two people can record payments offline at the same time and sync encrypted changes when they reconnect.
 

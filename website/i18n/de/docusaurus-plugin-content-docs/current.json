@@ -95,14 +95,6 @@
     "message": "Lokale Entwicklung",
     "description": "The label for the doc item 'Local development' in sidebar 'documentation', linking to the doc development"
   },
-  "sidebar.documentation.doc.Roadmap": {
-    "message": "Ausblick",
-    "description": "The label for the doc item 'Roadmap' in sidebar 'documentation', linking to the doc design/08-roadmap"
-  },
-  "sidebar.documentation.doc.Implementation plan": {
-    "message": "Umsetzungsplan",
-    "description": "The label for the doc item 'Implementation plan' in sidebar 'documentation', linking to the doc design/14-product-rearchitecture-plan"
-  },
   "sidebar.documentation.doc.Protocol v2 specification": {
     "message": "Spezifikation für Protokoll v2",
     "description": "The label for the doc item 'Protocol v2 specification' in sidebar 'documentation', linking to the doc protocol/v2/README"

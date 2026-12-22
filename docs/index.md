@@ -32,9 +32,9 @@ Start with the [design principles](design/00-overview.md) and continue through t
 ## Run and develop Fair Money
 
 - **Self-host** — [run your own relay](relay-self-hosting.md), configure its ingress, and understand storage limits.
-- **Develop** — [start the application locally](development.md), see the [roadmap](design/08-roadmap.md), and consult the implementation plan.
+- **Develop** — [start the application locally](development.md) and run the checks.
 - **Reference** — find the [protocol specification](protocol/v2/README.md), implementation details, testing documents, and specialized recovery instructions in the sidebar.
 
 ## Project status
 
-Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. The cryptographic protocol still requires external review. The [changelog](changelog.md) identifies development milestones, and the [roadmap](design/08-roadmap.md) explains what comes next.
+Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. The cryptographic protocol still requires external review. [See how Fair Money protects a shared expense](security.mdx) or read the [changelog](changelog.md).

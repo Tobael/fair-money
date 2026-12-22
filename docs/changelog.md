@@ -5,7 +5,7 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Historical package versions remain unchanged. See the [roadmap](design/08-roadmap.md) for upcoming work.
+Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Historical package versions remain unchanged.
 
 | Tag | Date | Commit | Milestone |
 | --- | --- | --- | --- |
@@ -17,6 +17,10 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.6.0](https://github.com/Tobael/fair-money/tree/v0.6.0) | 2026-11-25 | [a9b9e2a](https://github.com/Tobael/fair-money/commit/a9b9e2a) | Multiple devices and history recovery |
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
+
+## 2026-12-22 — Documentation
+
+[How Fair Money protects your expenses](security.mdx) follows a shared bill from invitation to verified balances. The homepage links to the animation in both languages. Its detailed view shows the encrypted bytes and what happens if one bit changes. The navigation now leads directly from local development to the protocol reference. The documentation build uses parse5 8.1.1.
 
 ## v1.0.3 — 2026-12-21
 

@@ -30,9 +30,9 @@ Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Archite
 ## Betrieb und Entwicklung
 
 - [Eigenes Relay betreiben](relay-self-hosting.md), Zugang absichern und Speicher begrenzen.
-- [Lokal entwickeln](development.md), [Ausblick](design/08-roadmap.md) und Umsetzungsplan lesen.
+- [Lokal entwickeln und Tests ausführen](development.md).
 - In der Referenz findest du die [Spezifikation](protocol/v2/README.md), Tests, technische Entscheidungen und Anleitungen zu älteren Sicherungen.
 
 ## Projektstand
 
-Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Die [Änderungen](changelog.md) zeigen die bisherigen Meilensteine.
+Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Sieh dir an, [wie Fair Money eine Ausgabe schützt](security.mdx), oder lies die [Änderungsübersicht](changelog.md).

@@ -99,9 +99,11 @@ describe('GroupServiceV2', () => {
         expect(Object.values(corrected.revisions).map(entries => entries.map(entry => entry.payload.type))).toEqual([
             ['ExpenseCreated', 'ExpenseCorrected'], ['ExpenseCreated', 'ExpenseVoided'],
         ]);
-        await expect(pay(remaining + 1)).rejects.toThrow('exceeds');
-        expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: remaining, [bobId]: -remaining });
-        await pay(remaining);
+        // The local service still contains only the first payment. The merged
+        // history and its void were projected separately above.
+        await expect(pay(401)).rejects.toThrow('exceeds');
+        expect((await service.getGroupState(groupId))?.balances.EUR).toEqual({ [aliceId]: 400, [bobId]: -400 });
+        await pay(400);
         const sequential = await service.getGroupState(groupId);
         expect(Object.values(sequential!.settlements).map(entry => entry.concurrent)).toEqual([false, false]);
         await service.disableParticipantSlot(groupId, aliceDevice, bobId);

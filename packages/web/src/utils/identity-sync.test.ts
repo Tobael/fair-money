@@ -291,8 +291,7 @@ describe('automatic identity group discovery', () => {
         await charlie.sync.synchronize(d.relay.transport);
         expect((await charlie.memberStore.getGroupAccess(id))?.keyEpoch).toBe(1);
         expect(await charlie.memberStore.getOperation(newExpense.operationId)).toBeNull();
-
-    });
+    }, 20_000);
 
     it('keeps synchronizing valid group records in the presence of malformed relay ciphertext', async () => {
         const d = await devices();

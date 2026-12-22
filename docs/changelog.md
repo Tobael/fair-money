@@ -18,13 +18,16 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
 
-## 2026-12-22 — Security hardening (stability candidate)
+## v1.0.4 — 2026-12-22
+
+[Fair Money 1.0.4](https://github.com/Tobael/fair-money/tree/v1.0.4) contains the security hardening for stability testing. Update all devices before using the new group-key epochs.
 
 - Validate relay messages before processing, bound HTTP bodies, reads, buffered responses, connection counts and daily allocation. Expire empty reservations after one day and make disposable namespace type immutable.
 - Exchange paginated operation inventories, fetch missing ciphertext by operation ID, and independently accept valid records. Bound proof-of-work and pagination, while retaining recovery from an empty relay.
 - New targeted and reusable invitations use authenticated format 3, bound claim proofs and creator approval. Legacy invitations remain readable. New device registrations require proof of possession. Creator activation checkpoints anchor legacy authorization history. Independent ML-KEM-768 device credentials support group-key rotation. Member removal immediately cuts off write authority. The designated creator device distributes fresh group and relay secrets once every remaining claimed member has a credential. Epoch-aware synchronization preserves old history and recovers transition records from an empty relay.
 - Keep concurrent expenses with colliding application IDs distinct, merge broad frontiers with bounded parent lists, use locale-independent ordering, limit monetary values and support recipient payment disputes. Signed membership removals and device revocations exclude unacknowledged financial operations.
 - Strengthen identity backup encryption (format 3), retain import of previous backups, require relay consent before joining, and allow explicit CSV number format selection.
+- Update Hono and the documentation build dependency domutils to patched versions.
 - Restrict deployment to successful main-branch pushes from the project repository, pin actions, require a verified SSH host key, run containers unprivileged and supply application security headers.
 
 The [cryptographic migration](design/15-cryptographic-agility.md) describes the implemented group-key epochs and remaining identity-wide credential limitations. The dedicated Traefik header policy is live. Cloudflare still overrides HSTS with `max-age=0`; the other public security headers are verified. The deployment pins the independently verified SSH host key and migrates existing SQLite ownership with a stopped-relay backup. External protocol and legal review remain outstanding.

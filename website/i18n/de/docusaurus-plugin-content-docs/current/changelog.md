@@ -18,6 +18,20 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## v1.0.4 — 2026-12-22
+
+[Fair Money 1.0.4](https://github.com/Tobael/fair-money/tree/v1.0.4) enthält die Sicherheitsmaßnahmen für den Stabilitätstest. Aktualisiert alle Geräte, bevor ihr neue Gruppenschlüssel-Epochen verwendet.
+
+- Relay-Nachrichten werden vor der Verarbeitung validiert. HTTP-Anfragen, Lesezugriffe, gepufferte Antworten, Verbindungen und tägliche Zuweisungen sind begrenzt. Leere Reservierungen verfallen nach einem Tag. Der Typ eines Relay-Namensraums ist unveränderlich.
+- Paginierte Operationsinventare ermöglichen den gezielten Abruf fehlender Chiffretexte. Gültige Datensätze werden unabhängig angenommen. Proof-of-Work und Paginierung sind begrenzt. Ein leeres Relay kann weiterhin wiederhergestellt werden.
+- Neue gezielte und wiederverwendbare Einladungen im authentifizierten Format 3 verlangen gebundene Anspruchsnachweise und die Bestätigung durch den Ersteller. Ältere Einladungen bleiben lesbar. Neue Geräte benötigen einen Besitznachweis. Ein signierter Ersteller-Checkpoint verankert die bisherige Autorisierungshistorie. ML-KEM-768-Geräteschlüssel ermöglichen die Rotation der Gruppenschlüssel. Der Ausschluss entzieht sofort Schreibrechte. Das koordinierende Erstellergerät verteilt neue Gruppen- und Relay-Schlüssel, sobald alle verbleibenden Mitglieder passende Schlüssel veröffentlicht haben. Die Synchronisierung erhält frühere Epochen und stellt Übergänge auf einem leeren Relay wieder her.
+- Gleichzeitige Ausgaben mit kollidierenden IDs bleiben getrennt. Breite Operationsfronten werden mit begrenzten Elternlisten zusammengeführt. Sortierung ist sprachunabhängig, Geldbeträge sind begrenzt und Zahlungsempfänger können Zahlungen beanstanden. Ausschlüsse und Gerätewiderrufe schließen unbestätigte Finanzoperationen aus.
+- Identitäts-Backups im Format 3 sind stärker verschlüsselt, frühere Backups bleiben importierbar. Der Relay-Nutzung muss vor dem Beitritt zugestimmt werden. Das CSV-Zahlenformat kann ausgewählt werden.
+- Hono und die Dokumentationsabhängigkeit domutils wurden auf korrigierte Versionen aktualisiert.
+- Deployments sind auf erfolgreiche Pushes aus dem Projekt-Repository auf main begrenzt. Actions sind fest versioniert, SSH-Hostschlüssel werden geprüft und Container laufen unprivilegiert. Die Web-App sendet Sicherheitsheader.
+
+Die [kryptografische Migration](design/15-cryptographic-agility.md) beschreibt die Gruppenschlüssel-Epochen und verbleibende Einschränkungen identitätsweiter Schlüssel. Die eigene Traefik-Header-Policy ist aktiv. Cloudflare überschreibt HSTS derzeit mit `max-age=0`; die übrigen öffentlichen Sicherheitsheader wurden geprüft. Das Deployment nutzt den unabhängig geprüften SSH-Hostschlüssel und übernimmt SQLite-Dateirechte mit einer Sicherung bei gestopptem Relay. Externe Protokoll- und Rechtsprüfungen stehen noch aus.
+
 ## 2026-12-22 — Dokumentation
 
 [Wie Fair Money eure Ausgaben schützt](security.mdx) zeigt den Weg von der Einladung bis zum geprüften Saldo. Die Animation läuft direkt auf der Startseite und im Sicherheitskapitel. Mit **Verschlüsselungsdetails anzeigen** lassen sich während der Wiedergabe die verschlüsselten Bytes und die Folgen einer Änderung um ein Bit ansehen. In der Navigation folgt auf die lokale Entwicklung jetzt direkt die Protokollreferenz. Die Dokumentation wird mit parse5 8.1.1 gebaut.

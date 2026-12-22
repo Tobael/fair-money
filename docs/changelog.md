@@ -18,7 +18,9 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
 
-## 2026-12-22 — Security follow-up
+## v1.0.5 — 2026-12-22
+
+[Fair Money 1.0.5](https://github.com/Tobael/fair-money/tree/v1.0.5) addresses the security follow-up findings. Update all devices to apply the same settlement projection rules.
 
 - Validate received operation sets in one causal pass and persist accepted records in an atomic batch. Invalid branches cannot force repeated validation of the valid history.
 - Upload encrypted records in confirmed batches of up to 32. Retry only missing records after temporary upload rate limits.

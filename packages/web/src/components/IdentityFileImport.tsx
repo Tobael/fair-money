@@ -19,7 +19,7 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
     const [busy, setBusy] = useState(false);
 
     const importFile = async () => {
-        if (!file || password.length < 6) return;
+        if (!file || !password) return;
         setBusy(true);
         setError(null);
         try {
@@ -50,11 +50,10 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
                 <div className="space-y-2">
                     <Label htmlFor="identity-password">{t.settings.passwordPrompt}</Label>
                     <Input id="identity-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void importFile(); }} autoComplete="current-password" disabled={busy} />
-                    {password.length > 0 && password.length < 6 && <p className="text-xs text-muted">{t.settings.passwordMinLength}</p>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                     <Button variant="ghost" onClick={onCancel} disabled={busy}><X className="size-4" />{t.common.cancel}</Button>
-                    <Button onClick={() => void importFile()} disabled={!file || password.length < 6 || busy}><Upload className="size-4" />{busy ? t.settings.importing : t.settings.importButton}</Button>
+                    <Button onClick={() => void importFile()} disabled={!file || !password || busy}><Upload className="size-4" />{busy ? t.settings.importing : t.settings.importButton}</Button>
                 </div>
             </CardContent>
         </Card>

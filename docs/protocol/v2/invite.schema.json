@@ -11,7 +11,11 @@
     "relayUrl": { "type": "string", "pattern": "^(https|wss)://" },
     "relayGroupCapability": { "$ref": "#/$defs/secret" },
     "groupSecret": { "$ref": "#/$defs/secret" },
-    "relayCipherVersion": { "const": 1 },
+    "relayCipherVersion": { "enum": [1, 2] },
+    "relayNamespaceId": { "$ref": "#/$defs/id" },
+    "keyEpoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "rotationOperationId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "confirmationRequired": { "const": true },
     "scope": { "enum": ["targeted", "any-unclaimed-slot", "any-unclaimed-slot-reusable"] },
     "participantId": { "$ref": "#/$defs/id" },
     "capabilityId": { "$ref": "#/$defs/id" },
@@ -20,6 +24,7 @@
     "displayExpiresAt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
   },
   "allOf": [
+    { "if": { "required": ["relayCipherVersion"], "properties": { "relayCipherVersion": { "const": 2 } } }, "then": { "required": ["relayNamespaceId", "keyEpoch", "rotationOperationId", "confirmationRequired"] }, "else": { "not": { "anyOf": [{ "required": ["relayNamespaceId"] }, { "required": ["keyEpoch"] }, { "required": ["rotationOperationId"] }] } } },
     { "if": { "properties": { "scope": { "const": "targeted" } } }, "then": { "required": ["participantId"] } },
     { "if": { "properties": { "scope": { "enum": ["any-unclaimed-slot", "any-unclaimed-slot-reusable"] } } }, "then": { "not": { "required": ["participantId"] } } }
   ],

@@ -17,7 +17,10 @@ export interface RelayConfig {
     maxWsMessageSizeBytes: number;
     maxNamespaceCreationsPerIpPerMinute: number;
     maxPublishesPerIpPerMinute: number;
+    maxNamespaceCreationsPerIpPerDay: number;
+    maxReadsPerIpPerMinute: number;
     maxUploadBytesPerIpPerMinute: number;
+    maxUploadBytesPerIpPerDay: number;
     maxRateLimitSources: number;
     admissionDifficultyBits: number;
     wsIdleTimeoutMs: number;
@@ -61,7 +64,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         throw new Error('RELAY_ADMIN_TOKEN must contain at least 32 characters');
     }
     const admissionDifficultyBits = integerSetting(env, 'ADMISSION_DIFFICULTY_BITS', 16, 0);
-    if (admissionDifficultyBits > 32) throw new Error('ADMISSION_DIFFICULTY_BITS must not exceed 32');
+    if (admissionDifficultyBits > 20) throw new Error('ADMISSION_DIFFICULTY_BITS must not exceed 20');
     return {
         port: integerSetting(env, 'PORT', 8443, 0),
         host: env['HOST'] ?? '0.0.0.0',
@@ -75,7 +78,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         maxNamespaces: integerSetting(env, 'MAX_NAMESPACES', 10000, 1),
         maxWsMessageSizeBytes: integerSetting(env, 'MAX_WS_MESSAGE_SIZE_BYTES', 131072, 1),
         maxNamespaceCreationsPerIpPerMinute: integerSetting(env, 'MAX_NAMESPACE_CREATIONS_PER_IP_PER_MINUTE', 30, 1),
+        maxNamespaceCreationsPerIpPerDay: integerSetting(env, 'MAX_NAMESPACE_CREATIONS_PER_IP_PER_DAY', 300, 1),
+        maxReadsPerIpPerMinute: integerSetting(env, 'MAX_READS_PER_IP_PER_MINUTE', 600, 1),
         maxPublishesPerIpPerMinute: integerSetting(env, 'MAX_PUBLISHES_PER_IP_PER_MINUTE', 3000, 1),
+        maxUploadBytesPerIpPerDay: integerSetting(env, 'MAX_UPLOAD_BYTES_PER_IP_PER_DAY', 134217728, 1),
         maxUploadBytesPerIpPerMinute: integerSetting(env, 'MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE', 16777216, 1),
         maxRateLimitSources: integerSetting(env, 'MAX_RATE_LIMIT_SOURCES', 10000, 1),
         admissionDifficultyBits,

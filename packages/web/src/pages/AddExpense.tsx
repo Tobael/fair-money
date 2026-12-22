@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
-import { type GroupId, type GroupStateV2, type ExpenseDataV2 } from '@fair-money/core';
+import { MAX_AMOUNT_MINOR_UNITS_V2, type GroupId, type GroupStateV2, type ExpenseDataV2 } from '@fair-money/core';
 import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';
@@ -77,7 +77,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
     const validParts = parts.every(Number.isSafeInteger);
     const sum = validParts ? parts.reduce((acc, n) => acc + n, 0) : NaN;
     function preview() {
-        if (!(total > 0) || !eligible.length) return null;
+        if (!(total > 0) || total > MAX_AMOUNT_MINOR_UNITS_V2 || !eligible.length) return null;
         if (mode === 'equal') return equalParticipantSplits(ids, total, excluded);
         if (mode === 'custom') return sum === total ? Object.fromEntries(ids.map((id, i) => [id, parts[i]])) : null;
         return weightedSplits(ids, total, parts, percent);
@@ -146,6 +146,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                             </Select>
                         </div>
                     </div>
+                    {total > MAX_AMOUNT_MINOR_UNITS_V2 && <Alert>{locale === 'de' ? 'Der Betrag überschreitet das Limit.' : 'The amount exceeds the limit.'} {formatMoney(BigInt(MAX_AMOUNT_MINOR_UNITS_V2), currency, locale)}</Alert>}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <Label htmlFor="expense-date">{labels.date}</Label>

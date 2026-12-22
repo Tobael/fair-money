@@ -83,7 +83,9 @@ describe('protocol v2 encrypted invitations', () => {
         expect(() => parseInviteV2('not a link')).toThrow(InviteParseError);
         expect(() => parseInviteV2(`${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
         expect(() => parseInviteV2(`2.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
-        expect(() => parseInviteV2(`3.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
+        expect(() => parseInviteV2(`3.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Invalid');
+        expect(() => parseInviteV2(`4.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Invalid');
+        expect(() => parseInviteV2(`5.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
     });
 
     it('rejects insecure join and relay URLs', () => {

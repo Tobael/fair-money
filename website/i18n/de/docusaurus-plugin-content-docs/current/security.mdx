@@ -46,3 +46,5 @@ Das Relay erhält außerdem Gruppen-ID, Zugangstoken und Eintrags-ID (hier `3990
 - **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Der Widerruf einer Signaturberechtigung wechselt den Gruppenschlüssel nicht aus.
 
 Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Das [Bedrohungsmodell](design/07-threat-model.md) und die [Schlüsselformate](design/03-crypto-flows.md) beschreiben die Annahmen und unterstützten Versionen.
+
+Nach dem Ausschluss einer Identität entzieht Fair Money sofort die Schreibrechte. Das koordinierende Erstellergerät verteilt einen frischen Gruppenschlüssel und eine neue Relay-Berechtigung verschlüsselt an die verbleibenden Mitglieder, sobald deren Schlüsselaustausch-Schlüssel verfügbar sind. Der alte Schlüssel bleibt für die bereits mit ihm verschlüsselten Daten wirksam. Neue Links benötigen die Bestätigung des Erstellers über den Identitätsprüfcode.

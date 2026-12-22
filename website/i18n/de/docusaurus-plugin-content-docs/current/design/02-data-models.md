@@ -55,7 +55,7 @@ interface ClaimCapability {
 }
 ```
 
-Der verschlüsselte Link enthält das Geheimnis. Persönliche und ältere offene Einmal-Links binden ein zufälliges Geheimnis von 32 Byte über einen Prüfwert. Die Übernahme legt es im verschlüsselten Verlauf offen. Wiederverwendbare Links binden einen Signatur-Seed und enthalten den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede neue Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Der Link bleibt bis zum signierten Widerruf aktiv. `displayExpiresAt` ist ein Hinweis.
+Der verschlüsselte Link enthält das Geheimnis. Historische Einmal-Links binden ein zufälliges Geheimnis von 32 Byte über einen Prüfwert. Die Übernahme legt es im verschlüsselten Verlauf offen. Neue persönliche und wiederverwendbare Links binden einen Signatur-Seed und enthalten den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede neue Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Neue Anfragen benötigen die Bestätigung des Gruppenerstellers. Wiederverwendbare Links bleiben bis zum Widerruf oder einem signierten Schlüsselwechsel aktiv. `displayExpiresAt` ist ein Hinweis.
 
 ## Ausgaben
 
@@ -83,7 +83,8 @@ Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht ne
 | `ParticipantSlotRenamed` | Anzeigenamen ändern |
 | `ClaimCapabilityIssued` | Persönliche oder offene Einladung ausstellen |
 | `ClaimCapabilityRevoked` | Aktive Einladung widerrufen |
-| `ParticipantSlotClaimed` | Platz an Identität binden und Einmal-Link verbrauchen oder wiederverwendbaren Link aktiv lassen |
+| `ParticipantSlotClaimed` | Platz mit gebundenem Nachweis anfragen |
+| `ParticipantSlotClaimConfirmed` | Gruppenersteller bestätigt die konkrete Anfrage |
 | `ParticipantSlotRestored` | Gruppenleitung öffnet einen deaktivierten Platz ohne bisherige Identität |
 | `ParticipantSlotReset` | Platz nachvollziehbar zur Neuzuweisung freigeben |
 | `ParticipantSlotDisabled` | Künftige Teilnahme unter Erhalt des Verlaufs sperren |
@@ -94,6 +95,9 @@ Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht ne
 | `SettlementCreated` | Ausgleichszahlung erfassen |
 | `DeviceAuthorized` | Geräteschlüssel zulassen |
 | `DeviceRevoked` | Geräteschlüssel widerrufen |
+| `GroupKeyDistribution` | Neu verschlüsselte Zugangsdaten pro berechtigtem Gerät |
+| `GroupKeyRotated` | Signierter Wechsel der Schlüsselepoche |
+| `SettlementDisputed` | Empfänger widerspricht einer Zahlung |
 
 ## Abgeleiteter Zustand
 

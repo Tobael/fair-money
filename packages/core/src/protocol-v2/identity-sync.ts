@@ -1,21 +1,26 @@
 import { exchangeEncryptedSet } from '../sync/encrypted-set.js';
 import type { Transport } from '../sync/transport.js';
 import type { DeviceIdentity, SigningKeyPair } from '../types.js';
-import { createDeviceIdentity } from '../identity.js';
+import { createDeviceIdentity, deviceKeyAgreementPublicKey } from '../identity.js';
 import { signingSuiteForKey } from '../crypto.js';
-import { authorizeDeviceCommandV2, revokeDeviceCommandV2 } from './commands.js';
+import { authorizeDeviceCommandV2, revokeDeviceCommandV2, mergeFrontierV2 } from './commands.js';
 import { deriveGroupStateV2 } from './projector.js';
 import type { SignedOperationV2 } from './schemas.js';
+import { assertRotatedAccessV2, prepareGroupKeyRotationV2, receiveGroupKeyRotationV2 } from './key-rotation.js';
+import { rotationChainV2 } from './rotation-policy.js';
+import { validateAuthorizationV2 } from './authorization.js';
 import { GroupServiceV2 } from './group-service.js';
 import { synchronizeGroupV2 } from './group-sync.js';
 import { parseIdentityDirectoryRecord, projectIdentityDirectory, signIdentityDirectoryRecord, type IdentityDirectoryPayload, type IdentityDirectoryRecord } from './identity-directory.js';
 import type { GroupAccessStorageV2, GroupAccessV2, OperationStorageV2 } from './storage.js';
-import { groupAccessMatches } from './storage.js';
+import { groupAccessMatches, archiveGroupAccess } from './storage.js';
 
 export interface IdentitySyncStorage extends OperationStorageV2, GroupAccessStorageV2 {
     getDirectoryRecords(directoryId: string): Promise<IdentityDirectoryRecord[]>;
     putDirectoryRecords(records: IdentityDirectoryRecord[]): Promise<void>;
     isGroupHidden(groupId: string): Promise<boolean>;
+    commitKeyRotation(previous: GroupAccessV2, expectedIds: string[], operations: SignedOperationV2[], next: GroupAccessV2): Promise<void>;
+    advanceGroupAccess(previous: GroupAccessV2, next: GroupAccessV2): Promise<void>;
 }
 export interface SyncIdentity {
     rootKeyPair: SigningKeyPair;
@@ -62,13 +67,15 @@ export class IdentitySyncService {
             const history = await this.storage.getOperations(groupId);
             if (!history.length) continue;
             const state = deriveGroupStateV2(history);
-            if (state.devices[previousDevicePublicKey]?.status === 'revoked') throw new Error('Current device is revoked');
+            if (state.devices[previousDevicePublicKey]?.ownerRootPublicKey === rootKeyPair.publicKey && state.devices[previousDevicePublicKey]?.status === 'revoked') throw new Error('Current device is revoked');
             if (!Object.values(state.participants).some((participant) => participant.status === 'claimed'
                 && participant.claimedRootPublicKey === rootKeyPair.publicKey)) continue;
-            const authorize = authorizeDeviceCommandV2({ history, actor: rootKeyPair }, nextKey, upgraded.deviceName);
+            const merges = mergeFrontierV2({ history, actor: rootKeyPair });
+            operations.push(...merges);
+            const authorize = authorizeDeviceCommandV2({ history: [...history, ...merges], actor: rootKeyPair }, upgraded.deviceKeyPair, upgraded.deviceName, deviceKeyAgreementPublicKey(upgraded));
             operations.push(authorize);
             if (state.devices[previousDevicePublicKey]?.status === 'active') {
-                operations.push(revokeDeviceCommandV2({ history: [...history, authorize], actor: rootKeyPair },
+                operations.push(revokeDeviceCommandV2({ history: [...history, ...merges, authorize], actor: rootKeyPair },
                     rootKeyPair.publicKey, previousDevicePublicKey, 'Device signing key upgraded'));
             }
         }
@@ -96,7 +103,8 @@ export class IdentitySyncService {
         const access = await this.storage.getGroupAccess(groupId);
         if (!state || !access || !Object.values(state.participants).some(({ claimedRootPublicKey, status }) =>
             claimedRootPublicKey === this.identity.rootKeyPair.publicKey && status === 'claimed')) return;
-        await this.append({ type: 'GroupShared', access, groupName: state.groupName });
+        const { previousEpochs: _archive, ...current } = access;
+        await this.append({ type: 'GroupShared', access: current, groupName: state.groupName });
     }
     async revokeDevice(devicePublicKey: string) {
         if (await this.isRevoked()) throw new Error('Current device is revoked');
@@ -122,11 +130,74 @@ export class IdentitySyncService {
         }
         return changed;
     }
+    private async advanceRotation(groupId: string, access: GroupAccessV2): Promise<GroupAccessV2> {
+        const history = await this.storage.getOperations(groupId);
+        if (!history.length || await this.isRevoked()) return access;
+        const state = deriveGroupStateV2(history);
+        if (!Object.values(state.participants).some(person => person.status === 'claimed'
+            && person.claimedRootPublicKey === this.identity.rootKeyPair.publicKey)) return access;
+        const ownDevice = state.devices[this.identity.device.deviceKeyPair.publicKey];
+        if (ownDevice?.status === 'revoked' && ownDevice.ownerRootPublicKey === this.identity.rootKeyPair.publicKey) return access;
+        const ordered = validateAuthorizationV2(history);
+        const latest = rotationChainV2(ordered).at(-1);
+        let predecessor = access;
+        if (latest?.operationId !== access.rotationOperationId) {
+            const received = receiveGroupKeyRotationV2(history, access, this.identity.device);
+            if (received) {
+                await this.storage.advanceGroupAccess(access, received);
+                return received;
+            }
+            const knownPredecessor = access.previousEpochs?.find(prior => prior.rotationOperationId === latest?.operationId);
+            if (!knownPredecessor) return access;
+            predecessor = knownPredecessor;
+        }
+        if (!state.keyRotation?.pending || !state.keyRotation.ready
+            || state.keyRotation.coordinatorDevicePublicKey !== this.identity.device.deviceKeyPair.publicKey) return access;
+        const rotation = prepareGroupKeyRotationV2(history, predecessor, this.identity.device);
+        if (!rotation) return access;
+        const next = archiveGroupAccess(access, rotation.access);
+        await this.storage.commitKeyRotation(access, history.map(entry => entry.operationId), rotation.operations, next);
+        return next;
+    }
+
+    private async synchronizeEpochs(access: GroupAccessV2, transportFor?: (access: GroupAccessV2) => Transport) {
+        let current = access;
+        // An older namespace is needed for members who have not yet received the transition.
+        for (const archive of current.previousEpochs ?? []) {
+            try { await synchronizeGroupV2(this.groups, archive, transportFor?.(archive)); }
+            catch { /* The current epoch remains usable independently of an old cache. */ }
+        }
+        for (let attempt = 0; attempt < 64; attempt++) {
+            const result = await synchronizeGroupV2(this.groups, current, transportFor?.(current));
+            const next = await this.advanceRotation(current.groupId, current);
+            if (groupAccessMatches(current, next)) {
+                const belongs = Object.values(result.state?.participants ?? {}).some(person => person.status === 'claimed'
+                    && person.claimedRootPublicKey === this.identity.rootKeyPair.publicKey);
+                const keyMissing = belongs && (result.state?.keyRotation?.epoch ?? 0) > (current.keyEpoch ?? 0);
+                return { ...result, waitingForHistory: result.waitingForHistory || keyMissing };
+            }
+            // Publish the commit to its predecessor before publishing new history.
+            try { await synchronizeGroupV2(this.groups, current, transportFor?.(current)); }
+            catch { /* Retained archives are retried on the next sync. */ }
+            current = next;
+        }
+        throw new Error('Group key rotation synchronization limit exceeded');
+    }
+
     async synchronize(transportFor?: (access: GroupAccessV2) => Transport) {
         const errors = new Map<string, unknown>();
         const waitingForHistory = new Set<string>();
         await this.registerDevice();
-        for (const groupId of await this.storage.getGroupIds()) await this.shareGroup(groupId);
+        for (const groupId of await this.storage.getGroupIds()) {
+            try {
+                if (!(await this.isRevoked())) await this.groups.activateSecurityPolicy(groupId, this.identity.rootKeyPair);
+                const retained = await this.storage.getGroupAccess(groupId);
+                if (retained) await this.advanceRotation(groupId, retained);
+                await this.shareGroup(groupId);
+            } catch (error) {
+                errors.set(groupId, error);
+            }
+        }
         const access = this.identity.directoryAccess;
         try {
             await exchangeEncryptedSet({
@@ -154,7 +225,18 @@ export class IdentitySyncService {
                 const local = await this.storage.getGroupAccess(groupAccess.groupId);
                 if (!local) await this.storage.storeGroupAccess(groupAccess);
                 else if (!groupAccessMatches(local, groupAccess)) {
-                    errors.set(groupAccess.groupId, new Error('Discovered access conflicts with local group access'));
+                    if (groupAccess.relayCipherVersion !== 2 || (groupAccess.keyEpoch ?? 0) < (local.keyEpoch ?? 0)) {
+                        if (groupAccess.relayCipherVersion !== 2 && !local.keyEpoch) errors.set(groupAccess.groupId, new Error('Discovered access conflicts with local group access'));
+                        continue;
+                    }
+                    try {
+                        await synchronizeGroupV2(this.groups, groupAccess, transportFor?.(groupAccess));
+                        const history = validateAuthorizationV2(await this.storage.getOperations(groupAccess.groupId));
+                        assertRotatedAccessV2(groupAccess, history);
+                        if (rotationChainV2(history).at(-1)?.operationId === groupAccess.rotationOperationId) {
+                            await this.storage.advanceGroupAccess(local, archiveGroupAccess(local, groupAccess));
+                        }
+                    } catch (error) { errors.set(groupAccess.groupId, error); }
                 }
             }
         }
@@ -164,17 +246,25 @@ export class IdentitySyncService {
             const groupAccess = await this.storage.getGroupAccess(groupId);
             if (!groupAccess) return;
             try {
-                const result = await synchronizeGroupV2(this.groups, groupAccess, transportFor?.(groupAccess));
+                const result = await this.synchronizeEpochs(groupAccess, transportFor);
                 if (result.waitingForHistory) waitingForHistory.add(groupId);
                 let needsPublication = await this.applyRevocations(groupId);
                 const state = result.state;
                 const ownsParticipant = state && Object.values(state.participants).some(({ claimedRootPublicKey, status }) =>
                     claimedRootPublicKey === this.identity.rootKeyPair.publicKey && status === 'claimed');
-                if (ownsParticipant && !revoked && !state.devices[this.identity.device.deviceKeyPair.publicKey]) {
-                    await this.groups.authorizeDevice(groupId, this.identity.rootKeyPair, this.identity.device.deviceKeyPair.publicKey, this.identity.device.deviceName);
+                const device = state?.devices[this.identity.device.deviceKeyPair.publicKey];
+                const keyAgreement = deviceKeyAgreementPublicKey(this.identity.device);
+                if (ownsParticipant && !revoked && (!device || (!device.proofVerified && (device.status !== 'revoked' || device.ownerRootPublicKey !== this.identity.rootKeyPair.publicKey))
+                    || (keyAgreement && !device.keyAgreementPublicKey && device.status === 'active' && device.ownerRootPublicKey === this.identity.rootKeyPair.publicKey))) {
+                    await this.groups.authorizeDevice(groupId, this.identity.rootKeyPair, this.identity.device.deviceKeyPair, this.identity.device.deviceName, keyAgreement);
                     needsPublication = true;
                 }
-                if (needsPublication) await synchronizeGroupV2(this.groups, groupAccess, transportFor?.(groupAccess));
+                const retained = await this.storage.getGroupAccess(groupId);
+                if (retained) {
+                    const next = await this.advanceRotation(groupId, retained);
+                    if (needsPublication || !groupAccessMatches(retained, next)) await this.synchronizeEpochs(next, transportFor);
+                }
+                await this.shareGroup(groupId);
             } catch (error) { errors.set(groupId, error); }
         }));
         // A device authorization can arrive in the same round as an identity-wide revocation.

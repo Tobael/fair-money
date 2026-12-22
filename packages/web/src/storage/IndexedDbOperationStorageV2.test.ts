@@ -51,7 +51,7 @@ describe('IndexedDbOperationStorageV2', () => {
         const creator = generateKeyPair('ed25519');
         const actor = generateKeyPair('ed25519');
         const { groupId } = await service.createGroup({ creator, creatorDisplayName: 'Alex', groupName: 'Trip' });
-        await service.authorizeDevice(groupId, creator, actor.publicKey, 'Phone');
+        await service.authorizeDevice(groupId, creator, actor, 'Phone');
         const state = (await service.getGroupState(groupId))!;
         const participantId = crypto.randomUUID();
         const changes = [

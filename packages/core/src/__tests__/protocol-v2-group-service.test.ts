@@ -28,15 +28,15 @@ describe('GroupServiceV2', () => {
             groupName: 'Trip', creatorDisplayName: 'Alice', creator: aliceRoot,
             groupId, creatorParticipantId: aliceId, expenseEditPolicy: 'collaborative',
         });
-        await service.authorizeDevice(groupId, aliceRoot, aliceDevice.publicKey, 'Alice phone');
+        await service.authorizeDevice(groupId, aliceRoot, aliceDevice, 'Alice phone');
         await service.createParticipantSlot(groupId, aliceRoot, 'Bob', bobId);
-        const lostInvite = await service.issueInviteForGroup(groupId, {
+        const lostInvite = await service.issueInviteForGroup(groupId, { confirmationRequired: false,
             actor: aliceRoot, participantId: bobId, capabilityId: firstCapabilityId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
             relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
         });
         await service.revokeInvite(groupId, aliceRoot, firstCapabilityId);
-        const replacementInvite = await service.issueInviteForGroup(groupId, {
+        const replacementInvite = await service.issueInviteForGroup(groupId, { confirmationRequired: false,
             actor: aliceRoot, participantId: bobId, capabilityId: secondCapabilityId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
             relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
@@ -44,7 +44,7 @@ describe('GroupServiceV2', () => {
 
         await expect(service.claimInvite(bobRoot, lostInvite.invite.url)).rejects.toThrow();
         await service.claimInvite(bobRoot, replacementInvite.invite.url);
-        await service.authorizeDevice(groupId, bobRoot, bobDevice.publicKey, 'Bob phone');
+        await service.authorizeDevice(groupId, bobRoot, bobDevice, 'Bob phone');
         await service.createExpense(groupId, aliceDevice, {
             description: 'Dinner', amountMinorUnits: 1000, currency: 'EUR',
             paidBy: aliceId, splits: { [aliceId]: 400, [bobId]: 600 },
@@ -134,7 +134,7 @@ describe('GroupServiceV2', () => {
         const recipient = generateKeyPair('ed25519');
         await service.createGroup({ groupName: 'Trip', creatorDisplayName: 'Alice', creator, groupId, creatorParticipantId: aliceId });
         await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
-        const issue = () => service.issueInviteForGroup(groupId, {
+        const issue = () => service.issueInviteForGroup(groupId, { confirmationRequired: false,
             actor: creator, participantId: bobId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
             relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
@@ -161,7 +161,7 @@ describe('GroupServiceV2', () => {
         });
         await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
         await service.createParticipantSlot(groupId, creator, 'Charlie', charlieId);
-        const invite = await service.issueInviteForGroup(groupId, {
+        const invite = await service.issueInviteForGroup(groupId, { confirmationRequired: false,
             actor: creator,
             scope: 'any-unclaimed-slot',
             capabilityId: firstCapabilityId,

@@ -1,6 +1,8 @@
-import { hash } from '../crypto.js';
+import { hash, canonicalize, verify } from '../crypto.js';
 import { validateOperationGraphV2 } from './graph.js';
+import { rotationCoordinatorV2, rotationRecipientsV2, sameRotation, rotationChainV2, issueInvalidatedByRotationV2, rotationAncestorsV2 } from './rotation-policy.js';
 import { verifyReusableClaimProofV2 } from './reusable-claim.js';
+import type { PublicKey, Signature } from '../types.js';
 import type { SignedOperationV2 } from './schemas.js';
 
 export interface SlotStateV2 {
@@ -37,27 +39,88 @@ function causalOperations(
         for (const ancestorId of ancestorsById.get(parentId) ?? []) ids.add(ancestorId);
     }
     return [...ids].map((id) => byId.get(id)!).sort((a, b) =>
-        a.lamportClock - b.lamportClock || a.operationId.localeCompare(b.operationId));
+        a.lamportClock - b.lamportClock || (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0));
 }
 
 /** Return true when the issue belongs to an earlier participant-slot epoch. */
-export function claimPredatesResetV2(issue: SignedOperationV2, reset: SignedOperationV2): boolean {
+export function claimPredatesResetV2(issue: SignedOperationV2, reset: SignedOperationV2, history?: readonly SignedOperationV2[]): boolean {
+    if (history && issue.payload.type === 'ClaimCapabilityIssued' && issue.payload.confirmationRequired) {
+        const byId = new Map(history.map(operation => [operation.operationId, operation]));
+        const visited = new Set<string>();
+        const pending = [...issue.parents];
+        while (pending.length) {
+            const id = pending.pop()!;
+            if (id === reset.operationId) return false;
+            if (visited.has(id)) continue;
+            visited.add(id);
+            pending.push(...(byId.get(id)?.parents ?? []));
+        }
+        return true;
+    }
     return issue.lamportClock < reset.lamportClock
-        || (issue.lamportClock === reset.lamportClock && issue.operationId.localeCompare(reset.operationId) <= 0);
+        || (issue.lamportClock === reset.lamportClock && (issue.operationId < reset.operationId ? -1 : issue.operationId > reset.operationId ? 1 : 0) <= 0);
+}
+
+export function claimIssueV2(operations: readonly SignedOperationV2[], capabilityId: string): SignedOperationV2 | undefined {
+    return operations.find(operation => operation.payload.type === 'ClaimCapabilityIssued' && operation.payload.capabilityId === capabilityId);
+}
+
+export function effectiveClaimPayloadV2(operation: SignedOperationV2, operations: readonly SignedOperationV2[]) {
+    const payload = operation.payload;
+    if (payload.type === 'ParticipantSlotClaimConfirmed') {
+        const claim = operations.find(candidate => candidate.operationId === payload.claimOperationId);
+        if (claim?.payload.type !== 'ParticipantSlotClaimed') return undefined;
+        const issue = claimIssueV2(operations, claim.payload.capabilityId);
+        const rotation = rotationChainV2(operations).at(-1);
+        if (issue && rotation && issueInvalidatedByRotationV2(issue, operations)
+            && !rotationAncestorsV2(rotation, operations).has(operation.operationId)) return undefined;
+        return claim.payload;
+    }
+    if (payload.type !== 'ParticipantSlotClaimed') return undefined;
+    const issue = claimIssueV2(operations, payload.capabilityId);
+    if (issue?.payload.type === 'ClaimCapabilityIssued' && issue.payload.confirmationRequired) return undefined;
+    const rotation = rotationChainV2(operations).at(-1);
+    if (issue && rotation && issueInvalidatedByRotationV2(issue, operations)
+        && !rotationAncestorsV2(rotation, operations).has(operation.operationId)) return undefined;
+    // The creator's signed activation frontier anchors previously retained claims.
+    const checkpoint = operations.find(candidate => candidate.payload.type === 'SecurityPolicyActivated');
+    if (checkpoint) {
+        const byId = new Map(operations.map(candidate => [candidate.operationId, candidate]));
+        const anchors = new Set<string>();
+        const pending = [...checkpoint.parents];
+        while (pending.length) {
+            const id = pending.pop()!;
+            if (anchors.has(id)) continue;
+            anchors.add(id);
+            pending.push(...(byId.get(id)?.parents ?? []));
+        }
+        if (!anchors.has(operation.operationId)) {
+            const retained = projectSlotsV2(operations.filter(candidate => anchors.has(candidate.operationId))).get(payload.participantId)?.rootPublicKey;
+            if (retained) {
+                const reset = operations.find(candidate => !anchors.has(candidate.operationId)
+                    && (candidate.payload.type === 'ParticipantSlotReset' || candidate.payload.type === 'ParticipantSlotRestored')
+                    && candidate.payload.participantId === payload.participantId);
+                if (!reset || !issue || claimPredatesResetV2(issue, reset, operations)) return undefined;
+            }
+        }
+    }
+    return payload;
 }
 
 /** Existing single-use histories retain their authorization rules. A reusable
  * issue activates effective membership replay for its causal successors. */
 export function projectSlotsV2(operations: readonly SignedOperationV2[], issuingReusable = false): Map<string, SlotStateV2> {
     const effective = issuingReusable || operations.some(({ payload }) => payload.type === 'ClaimCapabilityIssued'
-        && payload.scope === 'any-unclaimed-slot-reusable');
+        && (payload.scope === 'any-unclaimed-slot-reusable' || payload.confirmationRequired));
     const slots = new Map<string, SlotStateV2>();
     const issues = new Map<string, SignedOperationV2>();
     const revoked = new Set<string>();
     const consumed = new Set<string>();
     const resets = new Map<string, SignedOperationV2>();
     for (const operation of operations) {
-        const payload = operation.payload;
+        const claim = effectiveClaimPayloadV2(operation, operations);
+        if (operation.payload.type === 'ParticipantSlotClaimed' && !claim) continue;
+        const payload = claim ?? operation.payload;
         if (payload.type === 'GroupCreated') {
             slots.set(payload.creatorParticipantId, {
                 participantId: payload.creatorParticipantId, disabled: false, rootPublicKey: operation.actorPublicKey,
@@ -85,14 +148,16 @@ export function projectSlotsV2(operations: readonly SignedOperationV2[], issuing
             if (!slot || slot.rootPublicKey) continue;
             const issue = issues.get(payload.capabilityId);
             const epoch = resets.get(payload.participantId);
-            if (epoch?.payload.type === 'ParticipantSlotRestored' && issue && claimPredatesResetV2(issue, epoch)) continue;
+            if (epoch && issue && (epoch.payload.type === 'ParticipantSlotRestored'
+                || (issue.payload.type === 'ClaimCapabilityIssued' && issue.payload.confirmationRequired))
+                && claimPredatesResetV2(issue, epoch, operations)) continue;
             if (issue?.payload.type === 'ClaimCapabilityIssued' && issue.payload.scope === 'any-unclaimed-slot-reusable') {
                 const reset = resets.get(payload.participantId);
                 if (payload.issueOperationId !== issue.operationId || revoked.has(payload.capabilityId) || slot.disabled
-                    || (reset && claimPredatesResetV2(issue, reset))
+                    || (reset && claimPredatesResetV2(issue, reset, operations))
                     || [...slots.values()].some((candidate) => !candidate.disabled && candidate.rootPublicKey === payload.claimantRootPublicKey)) continue;
             } else {
-                if (payload.claimProof !== undefined) continue;
+                if (payload.claimProof !== undefined && !(issue?.payload.type === 'ClaimCapabilityIssued' && issue.payload.proofPublicKey)) continue;
                 if (effective) {
                     if (!issue || slot.disabled || revoked.has(payload.capabilityId) || consumed.has(payload.capabilityId)) continue;
                     consumed.add(payload.capabilityId);
@@ -105,9 +170,14 @@ export function projectSlotsV2(operations: readonly SignedOperationV2[], issuing
 }
 
 export function claimCapabilityEndedV2(history: readonly SignedOperationV2[], capabilityId: string, reusable: boolean): boolean {
-    return history.some(({ payload }) =>
-        (payload.type === 'ClaimCapabilityRevoked' || (!reusable && payload.type === 'ParticipantSlotClaimed'))
-        && payload.capabilityId === capabilityId);
+    const issue = claimIssueV2(history, capabilityId);
+    if (issue && issueInvalidatedByRotationV2(issue, history)) return true;
+    return history.some(operation => {
+        const payload = operation.payload;
+        if (payload.type === 'ClaimCapabilityRevoked') return payload.capabilityId === capabilityId;
+        if (reusable) return false;
+        return effectiveClaimPayloadV2(operation, history)?.capabilityId === capabilityId;
+    });
 }
 
 function creatorKeyIsActive(actor: string, creatorRoot: string, causal: readonly SignedOperationV2[]): boolean {
@@ -128,6 +198,7 @@ function assertMembershipAuthorized(
     causal: readonly SignedOperationV2[],
     creatorRoot: string,
     creatorParticipantId: string,
+    deviceProofRequired: boolean,
 ): void {
     const payload = operation.payload;
     const slots = projectSlotsV2(causal, payload.type === 'ClaimCapabilityIssued' && payload.scope === 'any-unclaimed-slot-reusable');
@@ -136,7 +207,36 @@ function assertMembershipAuthorized(
         if (!creatorAuthorized) throw new Error(`Creator authorization required for ${payload.type}`);
     };
 
-    if (payload.type === 'ParticipantSlotCreated') {
+    if (payload.type === 'GroupKeyDistribution' || payload.type === 'GroupKeyRotated') {
+        if (operation.actorPublicKey !== rotationCoordinatorV2(causal, creatorRoot)) {
+            throw new Error('Group key rotation requires the current creator coordinator device');
+        }
+        const chain = rotationChainV2(causal);
+        if (payload.epoch !== chain.length + 1 || payload.previousRotationId !== chain.at(-1)?.operationId
+            || payload.relayNamespaceId === operation.groupId
+            || causal.some(entry => entry.payload.type === 'GroupKeyRotated' && entry.payload.relayNamespaceId === payload.relayNamespaceId)) {
+            throw new Error('Invalid group key rotation epoch');
+        }
+        if (payload.type === 'GroupKeyRotated') {
+            const activeRoots = new Set([...slots.values()].filter(slot => !slot.disabled && slot.rootPublicKey).map(slot => slot.rootPublicKey!));
+            const recipients = rotationRecipientsV2(causal, activeRoots);
+            const wraps = causal.flatMap(entry => entry.payload.type === 'GroupKeyDistribution'
+                && entry.actorPublicKey === operation.actorPublicKey && sameRotation(entry.payload, payload) ? entry.payload.wraps : []);
+            const ids = new Set(wraps.map(wrap => wrap.recipientId));
+            if (!recipients.ready || ids.size !== wraps.length || ids.size !== recipients.devices.size
+                || [...ids].some(id => !recipients.devices.has(id))) {
+                throw new Error('Key rotation requires all remaining members and exactly one wrap per eligible device');
+            }
+        }
+        return;
+    }
+    if (payload.type === 'SecurityPolicyActivated') {
+        requireCreator();
+        if (payload.rotationCoordinatorDevicePublicKey
+            && payload.rotationCoordinatorDevicePublicKey !== rotationCoordinatorV2(causal, creatorRoot)) {
+            throw new Error('Invalid creator rotation coordinator');
+        }
+    } else if (payload.type === 'ParticipantSlotCreated') {
         requireCreator();
         if (slots.has(payload.participantId)) throw new Error('Participant slot already exists');
     } else if (payload.type === 'ParticipantSlotRenamed') {
@@ -200,12 +300,15 @@ function assertMembershipAuthorized(
         }
         const latestReset = causal.filter((entry) => (entry.payload.type === 'ParticipantSlotReset' || entry.payload.type === 'ParticipantSlotRestored')
             && entry.payload.participantId === payload.participantId).at(-1);
-        if (latestReset && claimPredatesResetV2(issue, latestReset)) {
+        if (latestReset && claimPredatesResetV2(issue, latestReset, causal)) {
             throw new Error('Claim capability predates the latest participant slot reset');
         }
         const reusable = issue.payload.scope === 'any-unclaimed-slot-reusable';
         if (claimCapabilityEndedV2(causal, payload.capabilityId, reusable)) throw new Error('Claim capability is no longer active');
-        if (reusable) {
+        if (issue.payload.confirmationRequired && causal.some(entry => entry.payload.type === 'ParticipantSlotClaimed'
+            && entry.payload.issueOperationId === issue.operationId && entry.payload.participantId === payload.participantId
+            && entry.payload.claimantRootPublicKey === payload.claimantRootPublicKey)) throw new Error('Claim request already exists');
+        if (reusable || issue.payload.confirmationRequired) {
             if ([...slots.values()].some((candidate) => !candidate.disabled && candidate.rootPublicKey === payload.claimantRootPublicKey)) {
                 throw new Error('Identity already controls an active participant slot');
             }
@@ -220,6 +323,22 @@ function assertMembershipAuthorized(
         } else if (!payload.claimSecret || !constantTimeEqualHex(hash(base64UrlDecode(payload.claimSecret)), issue.payload.secretCommitment)) {
             throw new Error('Claim secret does not match capability commitment');
         }
+    } else if (payload.type === 'ParticipantSlotClaimConfirmed') {
+        requireCreator();
+        const claim = causal.find(entry => entry.operationId === payload.claimOperationId);
+        if (!claim || claim.payload.type !== 'ParticipantSlotClaimed') throw new Error('Pending claim required');
+        const requested = claim.payload;
+        const issue = claimIssueV2(causal, requested.capabilityId);
+        const slot = slots.get(requested.participantId);
+        if (!issue || issue.payload.type !== 'ClaimCapabilityIssued' || !issue.payload.confirmationRequired
+            || !slot || slot.disabled || slot.rootPublicKey
+            || claimCapabilityEndedV2(causal, requested.capabilityId, issue.payload.scope === 'any-unclaimed-slot-reusable')
+            || [...slots.values()].some(candidate => !candidate.disabled && candidate.rootPublicKey === requested.claimantRootPublicKey)) {
+            throw new Error('Pending claim is no longer available');
+        }
+        const reset = causal.filter(entry => (entry.payload.type === 'ParticipantSlotReset' || entry.payload.type === 'ParticipantSlotRestored')
+            && entry.payload.participantId === requested.participantId).at(-1);
+        if (reset && claimPredatesResetV2(issue, reset, causal)) throw new Error('Claim predates participant slot reset');
     } else if (payload.type === 'DeviceAuthorized') {
         if (operation.actorPublicKey !== payload.ownerRootPublicKey) {
             throw new Error('Device authorization must be signed by its owner root');
@@ -227,9 +346,24 @@ function assertMembershipAuthorized(
         const ownsSlot = [...slots.values()].some((slot) =>
             !slot.disabled && slot.rootPublicKey === payload.ownerRootPublicKey);
         if (!ownsSlot) throw new Error('Device owner must control an active participant slot');
+        const binding = {
+            groupId: operation.groupId, ownerRootPublicKey: payload.ownerRootPublicKey,
+            devicePublicKey: payload.devicePublicKey, deviceName: payload.deviceName,
+            ...(payload.keyAgreementPublicKey ? { keyAgreementPublicKey: payload.keyAgreementPublicKey } : {}),
+        };
+        if (((deviceProofRequired || payload.keyAgreementPublicKey) && !payload.deviceProof)
+            || (payload.deviceProof && !verify(canonicalize({ domain: 'fair-money:v2:device-authorization:1', ...binding }),
+                payload.deviceProof as Signature, payload.devicePublicKey as PublicKey))) {
+            throw new Error('Device proof of possession required');
+        }
         const keyWasUsed = causal.some((entry) =>
             (entry.payload.type === 'DeviceAuthorized' || entry.payload.type === 'DeviceRevoked')
-            && entry.payload.devicePublicKey === payload.devicePublicKey);
+            && entry.payload.devicePublicKey === payload.devicePublicKey
+            && (entry.payload.type === 'DeviceRevoked'
+                ? entry.payload.ownerRootPublicKey === payload.ownerRootPublicKey
+                : !payload.deviceProof || (Boolean(entry.payload.deviceProof)
+                    && !(payload.keyAgreementPublicKey && !entry.payload.keyAgreementPublicKey
+                        && entry.payload.ownerRootPublicKey === payload.ownerRootPublicKey))));
         if (keyWasUsed) throw new Error('A previously used device key cannot be re-authorized');
     } else if (payload.type === 'DeviceRevoked') {
         const actorIsOwner = operation.actorPublicKey === payload.ownerRootPublicKey;
@@ -261,12 +395,16 @@ export function validateMembershipAuthorizationV2(values: readonly unknown[]): S
             for (const id of ancestorsById.get(parentId) ?? []) ancestors.add(id);
         }
         ancestorsById.set(operation.operationId, ancestors);
+    }
+    for (const operation of ordered) {
         if (operation === root) continue;
         assertMembershipAuthorized(
             operation,
             causalOperations(operation, byId, ancestorsById),
             root.actorPublicKey,
             root.payload.creatorParticipantId,
+            root.payload.securityVersion === 1 || ordered.some(candidate => candidate.payload.type === 'SecurityPolicyActivated'
+                && ancestorsById.get(operation.operationId)?.has(candidate.operationId)),
         );
     }
     return ordered;

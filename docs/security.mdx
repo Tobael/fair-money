@@ -17,7 +17,7 @@ Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bil
 
 - The HTTPS path carries the encrypted invitation. The browser leaves the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) out of the web request. The app running in the browser can read it, as can anyone who receives the full message.
 - The app uses that one invitation key to open an AES-256-GCM encrypted package containing the group secret, relay access and proof material for the claim. The relay access token alone cannot decrypt expenses.
-- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. For an open link the app signs a proof for each claim and keeps the reusable signing seed out of the history. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
+- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. For new links the app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
 
 ## Inside the encrypted bill
 
@@ -43,6 +43,6 @@ The relay also receives the group ID, access token and record ID (here `3990e7ae
 
 - **Delivery.** A malicious relay can delay, omit, replay, reorder or delete ciphertext even though it cannot forge valid signatures. A repeated ID counts once. On reconnect, members [republish their retained history](design/05-sync-protocol.md) encrypted. If records are missing, another member with that history needs to come online.
 - **Devices and backups.** The app stores keys and readable history in the browser’s IndexedDB. A compromised device or malicious app code can access them. Protect your device and keep an [encrypted export](design/11-multi-device-sync.md) somewhere safe. Clearing site data or losing a phone can destroy its only copy.
-- **Shared secrets.** The long-lived group key provides no forward secrecy. Someone who obtains it can decrypt earlier recordings made with that key. Revoking a device’s signing authority does not rotate the group key.
+- **Shared secrets.** Each group epoch has a shared key. After a participant is removed, Fair Money rotates the key and relay capability once the remaining members have published key-agreement credentials. Copies encrypted under an older key remain readable to holders of that key. Offline devices must learn the transition before they can use the new key.
 
 Fair Money still needs an independent cryptographic and protocol review. The [threat model](design/07-threat-model.md) and [key formats](design/03-crypto-flows.md) describe the assumptions and supported versions.

@@ -9,7 +9,7 @@ export function hasOpenBalance(balances: Record<string, Record<string, number>>,
 }
 
 export function computeSettlements(balances: ReadonlyMap<string, number>): Settlement[] {
-    const entries = [...balances].sort(([a], [b]) => a.localeCompare(b));
+    const entries = [...balances].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     const debtors = entries.filter(([, amount]) => amount < 0);
     const creditors = entries.filter(([, amount]) => amount > 0);
     const byAmount = new Map<number, string[]>();

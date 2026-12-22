@@ -108,6 +108,18 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV2; isCreator: boo
                 onChange={event => void load(event.target.files?.[0])} />
             {review && <fieldset className="mt-3 space-y-3" disabled={busy}>
                 <legend>{text.mapping}</legend>
+                <label className="block space-y-1">
+                    <span>{locale === 'de' ? 'Zahlenformat der CSV-Datei' : 'CSV number format'}</span>
+                    <Select value={review.data.numberFormat ?? ''} onChange={event => {
+                        const numberFormat = event.target.value === 'de' ? 'de' : event.target.value === 'en' ? 'en' : undefined;
+                        setReview({ ...review, data: { ...review.data, numberFormat } });
+                        setChoices(new Map());
+                    }}>
+                        <option value="">{locale === 'de' ? 'Automatisch (mehrdeutige Beträge überspringen)' : 'Automatic (skip ambiguous amounts)'}</option>
+                        <option value="de">1.234,56</option>
+                        <option value="en">1,234.56</option>
+                    </Select>
+                </label>
                 {review.data.names.map((column, i) => (
                     <label className="grid grid-cols-2 items-center gap-2" key={i}>
                         <span className="break-all">{i + 1} · {column}</span>

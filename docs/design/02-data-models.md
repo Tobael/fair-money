@@ -51,11 +51,12 @@ interface ClaimCapability {
   displayExpiresAt?: number;
   secretCommitment: string;
   proofPublicKey?: string;
+  confirmationRequired?: true;
   status: 'active' | 'consumed' | 'revoked';
 }
 ```
 
-The encrypted link carries secret material. Targeted and historical generic capabilities commit to a 32-byte random secret that is disclosed in their single-use claim. Reusable open capabilities commit to a signing seed and include its corresponding ML-DSA-65 public key. Each new claimant signs a proof bound to the exact issue, group, slot and root identity. Reusable claims retain the active capability until explicit revocation. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
+The encrypted link carries secret material. Historical single-use capabilities commit to a 32-byte random secret disclosed in the claim. New targeted and reusable open capabilities commit to a signing seed and include its corresponding ML-DSA-65 public key. Each new claimant signs a proof bound to the exact issue, group, slot and root identity. New requests require creator confirmation. Reusable capabilities remain active until revocation or a signed key rotation. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
 
 ## Expenses
 
@@ -83,7 +84,8 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `ParticipantSlotRenamed` | Change participant display name |
 | `ClaimCapabilityIssued` | Issue a targeted or open invitation with its signed usage rules |
 | `ClaimCapabilityRevoked` | Revoke an active capability, including a reusable link after claims |
-| `ParticipantSlotClaimed` | Bind a root to a slot and consume a single-use capability, or retain an active reusable capability |
+| `ParticipantSlotClaimed` | Request a slot using a bound proof |
+| `ParticipantSlotClaimConfirmed` | Creator approves the precise request |
 | `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Auditable administrative reassignment |
 | `ParticipantSlotDisabled` | Remove future participation without rewriting history |
@@ -94,6 +96,11 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `SettlementCreated` | Record a settlement transfer |
 | `DeviceAuthorized` | Add a device key for an identity |
 | `DeviceRevoked` | Revoke a device key |
+| `HistoryMerged` | Meet the 32-parent bound without changing domain state |
+| `SecurityPolicyActivated` | Anchor a retained legacy authorization history |
+| `SettlementDisputed` | Recipient disputes a payment |
+| `GroupKeyDistribution` | Individually wrapped new group/relay key material |
+| `GroupKeyRotated` | Signed epoch and namespace transition |
 
 ## Derived state
 

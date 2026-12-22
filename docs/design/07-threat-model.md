@@ -17,7 +17,7 @@ The preceding architecture protects group data and authenticates operations loca
 | Malicious relay | Observe metadata; delay, omit, replay, reorder, or delete ciphertext |
 | Network attacker | Observe or alter traffic not protected by transport and message crypto |
 | Malicious participant | Create authorized operations, share secrets, and attempt conflicts |
-| Invite thief | Use a stolen invite to claim an eligible slot before single-use consumption or observed revocation |
+| Invite thief | Use a stolen invite to request an eligible slot before single-use consumption or observed revocation |
 | Compromised device | Read locally accessible secrets and act as that device |
 | Resource attacker | Flood connections, groups, or oversized envelopes |
 | Opaque-content abuser | Store unrelated encrypted or encoded material that the relay cannot classify |
@@ -35,9 +35,9 @@ The preceding architecture protects group data and authenticates operations loca
 - A relay can censor or delete its ciphertext copy. Availability returns only when a member retaining the missing operations republishes them through an honest reachable relay.
 - Traffic metadata can reveal timing, size, relay, and group activity patterns.
 - A stolen, unlocked device can act with its available keys until revocation is observed.
-- Forward secrecy is not guaranteed by a long-lived shared group key.
-- Existing Ed25519 credentials and historical operation hashes remain in use. New ML-DSA-65 credentials strengthen signature authentication for those identities; group-wide retirement of the old signing suite and group-key rotation need an authenticated migration.
-- Bearer invite secrets can be stolen before use.
+- Historical ciphertext remains readable to holders of its epoch key. After participant removal, the coordinator rotates group and relay credentials once the remaining members have key-agreement credentials. Offline devices must observe the transition before publishing under the new key.
+- Existing Ed25519 credentials and historical operation hashes remain in use. New ML-DSA-65 credentials strengthen signature authentication for those identities; group-wide retirement of the old signing suite and identity-wide directory-key rotation still need an authenticated migration.
+- Bearer invite secrets can be stolen before use. New requests require creator approval and verification of the claimant code. Historical unconfirmed invite formats retain their original semantics until protected by a creator checkpoint.
 - The browser cannot guarantee storage isolation equivalent to an OS secure store.
 - No production-security claim should be made before external review.
 - A syntactically valid new namespace and ciphertext envelope are not proof that the data was produced by Fair Money. A public relay cannot content-scan end-to-end encrypted payloads and must assume arbitrary opaque uploads.

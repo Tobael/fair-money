@@ -74,12 +74,15 @@ npx wscat -c wss://relay.example.org/ws
 | `MAX_NAMESPACES` | `10000` | Maximum registered ordinary and disposable namespaces |
 | `MAX_WS_MESSAGE_SIZE_BYTES` | `131072` | Maximum raw WebSocket message size before parsing |
 | `MAX_NAMESPACE_CREATIONS_PER_IP_PER_MINUTE` | `30` | New opaque namespaces allowed per resolved client IP each minute |
+| `MAX_NAMESPACE_CREATIONS_PER_IP_PER_DAY` | `300` | Daily new namespace limit |
+| `MAX_READS_PER_IP_PER_MINUTE` | `600` | Read request limit per source |
+| `MAX_UPLOAD_BYTES_PER_IP_PER_DAY` | `134217728` | Daily new ciphertext bytes per source |
 | `MAX_PUBLISHES_PER_IP_PER_MINUTE` | `3000` | Publish attempts allowed per resolved client IP each minute |
 | `MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE` | `16777216` | Decoded publish bytes allowed per resolved client IP each minute |
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Maximum client-IP buckets retained by each in-memory rate limiter |
-| `ADMISSION_DIFFICULTY_BITS` | `16` | Proof-of-work difficulty for establishing a previously unknown namespace; `0` disables admission work |
+| `ADMISSION_DIFFICULTY_BITS` | `16` | Proof-of-work difficulty (maximum 20 bits) for establishing a previously unknown namespace; `0` disables admission work |
 | `MAX_CONNECTIONS_PER_IP` | `50` | Concurrent WebSocket limit per resolved client address |
-| `TRUST_PROXY` | `true` in Compose | Trust the selected proxy visitor-IP header for connection and protocol limits |
+| `TRUST_PROXY` | `false` standalone; `true` homelab | Trust the selected proxy visitor-IP header for connection and protocol limits |
 | `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` standalone; `cf-connecting-ip` in homelab Compose | Select the verified visitor-IP source |
 | `WS_IDLE_TIMEOUT_MS` | `300000` | Close WebSockets that send no messages during this interval |
 | `PAGE_SIZE` | `500` | Maximum operations returned by one cursor page |
@@ -89,7 +92,7 @@ npx wscat -c wss://relay.example.org/ws
 
 Capabilities prevent unauthorized access to an existing namespace, but anyone can invent a new UUID and capability. The relay cannot distinguish Fair Money ciphertext from unrelated opaque data. Storage, namespace, and per-IP rate limits bound disk consumption and slow a single source; they do not provide content moderation or stop a distributed attacker. Do not expose a relay as an unrestricted public service until an abuse-resistant namespace-admission mechanism is deployed. Monitor the SQLite database and its filesystem and alert well before the configured total ceiling is reached.
 
-Rate limits are process-local and reset when the relay restarts. `TRUST_PROXY` determines whether the source is the direct socket address or the configured forwarding header. The homelab deployment uses `CF-Connecting-IP` after the Cloudflare peer check; standalone proxies must replace or sanitize their selected header. If the relay is scaled horizontally, enforce equivalent shared limits at the trusted edge.
+IPv6 visitors share a rate-limit bucket across their /64 prefix. Empty namespaces expire after one day. Rate limits are process-local and reset when the relay restarts. `TRUST_PROXY` determines whether the source is the direct socket address or the configured forwarding header. The homelab deployment uses `CF-Connecting-IP` after the Cloudflare peer check; standalone proxies must replace or sanitize their selected header. If the relay is scaled horizontally, enforce equivalent shared limits at the trusted edge.
 
 New namespaces also require proof of work bound to their UUID and capability. The relay announces its configured difficulty, and the client solves it before retrying registration. Existing namespaces require no repeated proof. This raises the cost of bulk anonymous allocation without introducing relay accounts or a project-operated issuer. It does not stop a well-funded or distributed attacker; keep the storage, rate, and edge limits enabled as independent controls.
 
@@ -97,7 +100,7 @@ New namespaces also require proof of work bound to their UUID and capability. Th
 
 Administration is absent from the HTTP surface unless `RELAY_ADMIN_TOKEN` contains at least 32 characters. Generate a random value, keep it outside version control, and expose the relay only through TLS. The API never returns ciphertext or capabilities.
 
-The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and every relay limit shown in `.env.example`. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
+The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and the required relay limits. New daily and read limits have defaults and can be overridden. The production environment also requires `SSH_KNOWN_HOSTS`, containing the independently verified Ed25519 SSH host key in OpenSSH known_hosts format with the alias `fair-money-production`. The workflow uses this alias even when the runner connects through a WireGuard address. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
 
 Inspect aggregate usage and the largest opaque namespaces:
 
@@ -164,3 +167,10 @@ Read release notes before upgrading. Protocol v2 does not migrate abandoned v1 d
 - Put additional request-rate and bandwidth limits at the reverse proxy. The relay also enforces process-local namespace, publish-count, and upload-byte limits per resolved client IP.
 - Do not log query strings, WebSocket payloads, invite URLs, capabilities, or decrypted client data.
 - Losing the relay database loses only the server's ciphertext copy. Any member retaining the required local history can republish it; clients missing history must explain that such a member needs to come online.
+
+
+### Upgrading hardened containers
+
+The relay runs as UID/GID 1000 and the web process runs as UID 101. Existing bind-mounted SQLite directories created by the previous root container must be made writable by UID/GID 1000, including the database and WAL files. The project deployment builds the new image first, stops the existing relay, preserves a pre-migration SQLite backup, changes ownership of the database directory and SQLite files, then starts the hardened services. Independent operators should follow the same procedure. Named volumes initialized from the new image inherit the required ownership.
+
+The web container sends CSP, HSTS, nosniff and no-referrer headers on all application paths. The external reverse proxy must preserve them or apply equivalent policies. The dedicated Fair Money Traefik middleware now delivers CSP, no-referrer, nosniff and a one-year origin HSTS policy. Cloudflare still overrides the public HSTS header with max-age=0; correcting this requires a host-specific edge configuration. Invitations require a direct HTTPS route without interactive challenges.

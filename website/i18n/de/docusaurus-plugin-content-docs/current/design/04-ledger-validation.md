@@ -30,20 +30,24 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 |---|---|
 | Platz anlegen, umbenennen oder sperren | Gruppenersteller |
 | Einladung ausstellen oder widerrufen | Gruppenersteller |
-| Platz übernehmen | Aktive passende Einladung und Signatur der beitretenden Stammidentität |
+| Platz anfragen | Aktive passende Einladung und Signatur der beitretenden Stammidentität |
+| Platz bestätigen | Gruppenersteller, mit Verweis auf die konkrete Anfrage |
 | Belegten Platz zurücksetzen | Ausdrücklicher Eingriff des Erstellers, endgültige Regel noch offen |
 | Ausgabe erstellen | Aktives Gerät eines aktiven Teilnehmers |
 | Korrigieren oder aufheben | Zusätzlich durch die signierte Bearbeitungsregel zugelassen |
 | Ausgleich erfassen | Autorisiertes Gerät der zahlenden Person |
 | Deaktivierten Platz öffnen | Gruppenleitung, neue Einladung für die Übernahme erforderlich |
 | Zahlungseintrag stornieren | Autorisiertes Gerät der ursprünglich zahlenden Identität am selben Platz |
-| Gerät zulassen | Zugehörige Stammidentität |
+| Zahlung widersprechen | Autorisiertes Gerät des Empfängers |
+| Gerät zulassen | Zugehörige Stammidentität und Besitznachweis des Geräteschlüssels |
 | Gerät widerrufen | Stammidentität oder ein anderes zugelassenes Gerät derselben Identität |
 
 ## Wirksame Ausgaben
 
-`ExpenseCorrected` verweist auf die ursprüngliche Ausgaben-ID. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
+`ExpenseCorrected` verweist bei neuen Korrekturen auf die signierte Erstellungs-ID. Frühere UUID-Verweise werden im kausalen Verlauf aufgelöst. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
 
 ## Gesamtprüfung
 
 Die Prüfung ordnet Vorgänge topologisch nach ihren Vorgängern. Bei parallelen Vorgängen entscheidet nur bei Bedarf die festgelegte Reihenfolge. Lamport-Zähler helfen beim Sortieren, beweisen aber keine Abstammung. Siehe [Berechtigungsregeln](../protocol/v2/README.md#berechtigungen) und [Synchronisation](05-sync-protocol.md).
+
+Neue Gruppen verwenden die Sicherheitsrichtlinie 1. Der Ersteller einer älteren Gruppe signiert einen Aktivierungsprüfpunkt mit seinem vorhandenen Verlauf. Widerrufe und das Entfernen eines Teilnehmers binden den bekannten kausalen Verlauf. Finanzvorgänge der betroffenen Identität außerhalb dieses Verlaufs wirken sich nicht auf die Salden aus.

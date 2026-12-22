@@ -3,24 +3,47 @@ import { z } from 'zod';
 
 const base64Secret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
-export const groupAccessV2Schema = z.object({
+const accessFields = z.object({
     groupId: z.string().uuid().regex(/^[0-9a-f-]+$/),
     relayUrl: z.string().url().refine((value) => {
         const url = new URL(value);
+        if (url.username || url.password || url.hash) return false;
         return ['https:', 'wss:'].includes(url.protocol)
             || (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.protocol === 'ws:');
-    }, {
-        message: 'Relay URL must use HTTPS or WSS',
-    }),
+    }, { message: 'Relay URL must use HTTPS or WSS' }),
     relayGroupCapability: base64Secret,
     groupSecret: base64Secret,
-    relayCipherVersion: z.literal(1).optional(),
-}).strict().superRefine((access, context) => {
-    if (access.relayCipherVersion !== 1) return;
+    relayCipherVersion: z.union([z.literal(1), z.literal(2)]).optional(),
+    keyEpoch: z.number().int().positive().safe().optional(),
+    relayNamespaceId: z.string().uuid().regex(/^[0-9a-f-]+$/).optional(),
+    rotationOperationId: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+}).strict();
+
+function checkAccess(access: z.infer<typeof accessFields>, context: z.RefinementCtx): void {
+    const rotated = access.relayCipherVersion === 2;
+    if (rotated !== Boolean(access.keyEpoch && access.relayNamespaceId && access.rotationOperationId)
+        || (!rotated && (access.keyEpoch || access.relayNamespaceId || access.rotationOperationId))) {
+        context.addIssue({ code: 'custom', message: 'Invalid relay key epoch' });
+    }
+    if (access.relayCipherVersion === undefined) return;
     for (const field of ['relayGroupCapability', 'groupSecret'] as const) {
         if (!/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(access[field])) {
-            context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: 'Non-canonical access secret' });
+            context.addIssue({ code: 'custom', path: [field], message: 'Non-canonical access secret' });
         }
+    }
+}
+
+export const groupAccessV2Schema = accessFields.extend({
+    previousEpochs: z.array(accessFields.superRefine(checkAccess)).optional(),
+}).strict().superRefine((access, context) => {
+    checkAccess(access, context);
+    const namespaces = new Set([access.relayNamespaceId ?? access.groupId]);
+    for (const prior of access.previousEpochs ?? []) {
+        const namespace = prior.relayNamespaceId ?? prior.groupId;
+        if (prior.groupId !== access.groupId || prior.relayUrl !== access.relayUrl || namespaces.has(namespace)) {
+            context.addIssue({ code: 'custom', path: ['previousEpochs'], message: 'Conflicting archived group access' });
+        }
+        namespaces.add(namespace);
     }
 });
 
@@ -29,7 +52,27 @@ export type GroupAccessV2 = z.infer<typeof groupAccessV2Schema>;
 export function groupAccessMatches(left: GroupAccessV2, right: GroupAccessV2): boolean {
     return left.groupId === right.groupId && left.relayUrl === right.relayUrl
         && left.relayGroupCapability === right.relayGroupCapability
-        && left.groupSecret === right.groupSecret && left.relayCipherVersion === right.relayCipherVersion;
+        && left.groupSecret === right.groupSecret && left.relayCipherVersion === right.relayCipherVersion
+        && left.keyEpoch === right.keyEpoch && left.relayNamespaceId === right.relayNamespaceId
+        && left.rotationOperationId === right.rotationOperationId;
+}
+
+export function relayNamespaceId(access: GroupAccessV2): string {
+    return access.relayNamespaceId ?? access.groupId;
+}
+
+export function archiveGroupAccess(previous: GroupAccessV2, next: GroupAccessV2): GroupAccessV2 {
+    const { previousEpochs, ...current } = previous;
+    const archives = [...(previousEpochs ?? []), current, ...(next.previousEpochs ?? [])];
+    const byNamespace = new Map<string, GroupAccessV2>();
+    for (const archive of archives) {
+        const id = relayNamespaceId(archive);
+        const existing = byNamespace.get(id);
+        if (existing && !groupAccessMatches(existing, archive)) throw new Error('Conflicting archived group access');
+        byNamespace.set(id, archive);
+    }
+    byNamespace.delete(relayNamespaceId(next));
+    return groupAccessV2Schema.parse({ ...next, previousEpochs: [...byNamespace.values()] });
 }
 
 /** Durable protocol-v2 operation-set storage. Projection state is always derived, never authoritative. */
@@ -98,7 +141,7 @@ export class InMemoryGroupAccessStorageV2 implements GroupAccessStorageV2 {
         const parsed = groupAccessV2Schema.parse(access);
         const existing = this.groups.get(parsed.groupId);
         if (existing && !groupAccessMatches(existing, parsed)) throw new Error('Group access conflicts with retained access');
-        this.groups.set(parsed.groupId, parsed);
+        this.groups.set(parsed.groupId, existing && (existing.previousEpochs || parsed.previousEpochs) ? archiveGroupAccess(existing, parsed) : parsed);
     }
 
     async getGroupAccess(groupId: string): Promise<GroupAccessV2 | null> {

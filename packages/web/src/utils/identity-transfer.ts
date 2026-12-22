@@ -1,5 +1,5 @@
 import {
-    authorizeDeviceCommandV2, createDeviceIdentity, createIdentityTransfer, deriveGroupStateV2, parseIdentityTransfer,
+    authorizeDeviceCommandV2, mergeFrontierV2, createDeviceIdentity, deviceKeyAgreementPublicKey, createIdentityTransfer, deriveGroupStateV2, parseIdentityTransfer,
     signIdentityDirectoryRecord, parseIdentityDirectoryRecord, projectIdentityDirectory,
     type GroupAccessV2, type DeviceIdentity, type SigningKeyPair, type IdentityTransfer,
 } from '@fair-money/core';
@@ -41,12 +41,13 @@ export async function importIdentitySnapshot(json: string, deviceName: string, s
     const rootKeyPair = transfer.identity.rootKeyPair as SigningKeyPair;
     const device = createDeviceIdentity(rootKeyPair, deviceName);
     // Enroll locally from the validated snapshot; no relay or source device is required.
-    const groups = transfer.groups.map(({ access, operations }) => ({
-        access,
-        operations: [...operations, authorizeDeviceCommandV2(
-            { history: operations, actor: rootKeyPair }, device.deviceKeyPair.publicKey, device.deviceName,
-        )],
-    }));
+    const groups = transfer.groups.map(({ access, operations }) => {
+        const merges = mergeFrontierV2({ history: operations, actor: rootKeyPair });
+        const history = [...operations, ...merges];
+        return { access, operations: [...history, authorizeDeviceCommandV2(
+            { history, actor: rootKeyPair }, device.deviceKeyPair, device.deviceName, deviceKeyAgreementPublicKey(device),
+        )] };
+    });
     const directoryRecords = transfer.directoryRecords.map((record) => parseIdentityDirectoryRecord(
         record, rootKeyPair.publicKey, transfer.identity.directoryAccess.groupId,
     ));

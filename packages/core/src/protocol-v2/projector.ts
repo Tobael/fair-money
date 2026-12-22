@@ -1,8 +1,11 @@
 import {
     ancestorsFor,
+    activeDeviceOwner,
+    resolveExpenseCreationV2,
     validateAuthorizationV2,
 } from './authorization.js';
-import { claimPredatesResetV2 } from './membership-authorization.js';
+import { rotationChainV2, rotationCoordinatorV2, rotationAncestorsV2, rotationRecipientsV2, issueInvalidatedByRotationV2 } from './rotation-policy.js';
+import { claimPredatesResetV2, projectSlotsV2, effectiveClaimPayloadV2, claimIssueV2 } from './membership-authorization.js';
 import type { ClaimCapabilityScopeV2, ExpenseDataV2, OperationPayloadV2, SignedOperationV2 } from './schemas.js';
 
 export interface ProjectionOperationV2 {
@@ -56,12 +59,15 @@ export interface DeviceStateV2 {
     ownerRootPublicKey: string;
     deviceName: string;
     status: 'active' | 'revoked';
+    proofVerified?: boolean;
+    keyAgreementPublicKey?: string;
 }
 
 export interface SettlementStateV2 {
     createdAt: number;
     concurrent: boolean;
     voidedAt?: number;
+    disputedAt?: number;
     settlementId: string;
     from: string;
     to: string;
@@ -84,6 +90,7 @@ export interface GroupStateV2 {
     creatorParticipantId: string;
     participants: Record<string, ParticipantStateV2>;
     capabilities: Record<string, CapabilityStateV2>;
+    pendingClaims?: Array<{ claimOperationId: string; participantId: string; claimantRootPublicKey: string; capabilityId: string }>;
     devices: Record<string, DeviceStateV2>;
     expenses: Record<string, ExpenseProjectionV2>;
     revisions: Record<string, ExpenseRevision[]>;
@@ -91,10 +98,12 @@ export interface GroupStateV2 {
     balances: Record<string, Record<string, number>>;
     frontier: string[];
     operationCount: number;
+    keyRotation?: { epoch: number; pending: boolean; ready: boolean; coordinatorDevicePublicKey?: string };
+
 }
 
 function compareTuple(a: ProjectionOperationV2, b: ProjectionOperationV2): number {
-    return a.lamportClock - b.lamportClock || a.operationId.localeCompare(b.operationId);
+    return a.lamportClock - b.lamportClock || (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0);
 }
 
 export function projectParticipantClaimsV2(
@@ -132,6 +141,7 @@ export function projectExpensesV2(
 
     const result = new Map<string, ExpenseProjectionV2>();
     for (const [expenseId, entries] of byExpense) {
+        if (!entries.some(entry => entry.payload.type === 'ExpenseCreated')) continue;
         const voidOperations = entries
             .filter(({ payload }) => payload.type === 'ExpenseVoided');
         voidOperations.sort(compareTuple);
@@ -164,19 +174,109 @@ export function projectExpensesV2(
 }
 
 function addBalance(
-    balances: Record<string, Record<string, number>>,
+    balances: Record<string, Record<string, bigint>>,
     currency: string,
     participantId: string,
     amount: number,
 ): void {
     const currencyBalances = balances[currency] ?? {};
-    currencyBalances[participantId] = (currencyBalances[participantId] ?? 0) + amount;
+    currencyBalances[participantId] = (currencyBalances[participantId] ?? 0n) + BigInt(amount);
     balances[currency] = currencyBalances;
+}
+
+/**
+ * A removal or revocation signs a causal frontier. Operations from the
+ * removed authority that are absent from this frontier have no financial effect.
+ */
+function effectiveFinancialHistory(ordered: readonly SignedOperationV2[]): SignedOperationV2[] {
+    const byId = new Map(ordered.map(op => [op.operationId, op]));
+    const cutoffs = ordered.flatMap(operation => {
+        const payload = operation.payload;
+        if (payload.type !== 'DeviceRevoked' && payload.type !== 'ParticipantSlotDisabled'
+            && payload.type !== 'ParticipantSlotReset' && payload.type !== 'ParticipantSlotRestored') return [];
+        const causal = ancestorsFor(operation, byId);
+        return [{ operation, ancestors: new Set(causal.map(op => op.operationId)), slots: projectSlotsV2(causal) }];
+    });
+    const checkpoint = ordered.find(operation => operation.payload.type === 'SecurityPolicyActivated');
+    const anchored = new Set(checkpoint ? ancestorsFor(checkpoint, byId).map(op => op.operationId) : []);
+    const claimedSlots = new Set<string>();
+    const conflictingClaims = ordered.some(operation => {
+        if (operation.payload.type !== 'ParticipantSlotClaimed') return false;
+        if (claimedSlots.has(operation.payload.participantId)) return true;
+        claimedSlots.add(operation.payload.participantId);
+        return false;
+    });
+    if (!cutoffs.length && !checkpoint && !conflictingClaims) return [...ordered];
+    const effectiveSlots = projectSlotsV2(ordered);
+    return ordered.filter(operation => {
+        const type = operation.payload.type;
+        if (type !== 'ExpenseCreated' && type !== 'ExpenseCorrected' && type !== 'ExpenseVoided'
+            && type !== 'SettlementCreated' && type !== 'SettlementVoided' && type !== 'SettlementDisputed') {
+            return !cutoffs.some(cutoff => cutoff.operation.payload.type === 'DeviceRevoked'
+                && cutoff.operation.payload.devicePublicKey === operation.actorPublicKey
+                && !cutoff.ancestors.has(operation.operationId));
+        }
+        const causal = ancestorsFor(operation, byId);
+        const ancestors = new Set(causal.map(op => op.operationId));
+        const owner = activeDeviceOwner(operation.actorPublicKey, causal);
+        if (checkpoint && !anchored.has(operation.operationId)) {
+            const authorization = causal.find(entry => entry.payload.type === 'DeviceAuthorized'
+                && entry.payload.devicePublicKey === operation.actorPublicKey && entry.payload.ownerRootPublicKey === owner
+                && (entry.payload.deviceProof || anchored.has(entry.operationId)));
+            if (!authorization) return false;
+            const claim = causal.find(entry => entry.payload.type === 'ParticipantSlotClaimed' && entry.actorPublicKey === owner);
+            if (claim && !anchored.has(claim.operationId) && !effectiveClaimPayloadV2(claim, ordered)
+                && !ordered.some(entry => entry.payload.type === 'ParticipantSlotClaimConfirmed' && entry.payload.claimOperationId === claim.operationId)) return false;
+        }
+        const slot = [...projectSlotsV2(causal).values()].find(candidate => candidate.rootPublicKey === owner);
+        if (!slot) return false;
+        if (effectiveSlots.get(slot.participantId)?.rootPublicKey !== owner
+            && !cutoffs.some(cutoff => cutoff.ancestors.has(operation.operationId)
+                && cutoff.slots.get(slot.participantId)?.rootPublicKey === owner)) return false;
+        return !cutoffs.some(cutoff => {
+            if (cutoff.ancestors.has(operation.operationId)) return false;
+            const payload = cutoff.operation.payload;
+            if (payload.type === 'DeviceRevoked') {
+                return payload.ownerRootPublicKey === owner && payload.devicePublicKey === operation.actorPublicKey;
+            }
+            if (payload.type !== 'ParticipantSlotDisabled' && payload.type !== 'ParticipantSlotReset'
+                && payload.type !== 'ParticipantSlotRestored') return false;
+            if (slot?.participantId !== payload.participantId || cutoff.slots.get(payload.participantId)?.rootPublicKey !== owner) return false;
+            // A new claim in the new slot epoch restores authority.
+            return !ancestors.has(cutoff.operation.operationId);
+        });
+    });
 }
 
 /** Project operations that have already passed full v2 authorization. */
 export function projectGroupStateV2(operations: readonly SignedOperationV2[]): GroupStateV2 {
-    const ordered = [...operations].sort(compareTuple);
+    const fullHistory = [...operations].sort(compareTuple);
+    const byId = new Map(fullHistory.map(operation => [operation.operationId, operation]));
+    const checkpoint = fullHistory.find(operation => operation.payload.type === 'SecurityPolicyActivated');
+    const checkpointAncestors = new Set(checkpoint ? ancestorsFor(checkpoint, byId).map(operation => operation.operationId) : []);
+    const effectiveHistory = effectiveFinancialHistory(fullHistory);
+    const expenseCreates = effectiveHistory.filter(operation => operation.payload.type === 'ExpenseCreated');
+    const expenseIds = new Map<string, number>();
+    for (const operation of expenseCreates) {
+        if (operation.payload.type !== 'ExpenseCreated') continue;
+        const id = operation.payload.expenseId;
+        expenseIds.set(id, (expenseIds.get(id) ?? 0) + 1);
+    }
+    const projectionId = (creation: SignedOperationV2) => {
+        if (creation.payload.type !== 'ExpenseCreated') throw new Error('Expected expense creation');
+        // Keep existing unique UUID routes readable. Concurrent duplicate UUIDs
+        // get distinct, authenticated operation IDs.
+        return (expenseIds.get(creation.payload.expenseId) ?? 0) > 1
+            ? creation.operationId : creation.payload.expenseId;
+    };
+    const ordered = effectiveHistory.flatMap(operation => {
+        const payload = operation.payload;
+        if (payload.type === 'ExpenseCreated') return [{ ...operation, payload: { ...payload, expenseId: projectionId(operation) } }];
+        if (payload.type !== 'ExpenseCorrected' && payload.type !== 'ExpenseVoided') return [operation];
+        const creation = resolveExpenseCreationV2(payload.expenseId, ancestorsFor(operation, byId));
+        if (!creation || !expenseCreates.some(candidate => candidate.operationId === creation.operationId)) return [];
+        return [{ ...operation, payload: { ...payload, expenseId: projectionId(creation) } }];
+    });
     const root = ordered[0];
     if (!root || root.payload.type !== 'GroupCreated') {
         throw new Error('Group state projection requires a GroupCreated root');
@@ -191,22 +291,31 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         },
     };
     const capabilities: Record<string, CapabilityStateV2> = {};
+    const pendingClaims: NonNullable<GroupStateV2['pendingClaims']> = [];
     const issues = new Map<string, SignedOperationV2>();
     const resets = new Map<string, SignedOperationV2>();
     const devices: Record<string, DeviceStateV2> = {};
     const settlements: Record<string, SettlementStateV2> = {};
     const revisions: GroupStateV2['revisions'] = {};
     const voidedPayments = new Map<string, number>();
+    const disputedPayments = new Map<string, number>();
     for (const { payload, createdAt } of ordered) {
+        if (payload.type === 'SettlementDisputed' && !disputedPayments.has(payload.paymentOperationId)) {
+            disputedPayments.set(payload.paymentOperationId, createdAt);
+        }
         if (payload.type === 'SettlementVoided' && !voidedPayments.has(payload.paymentOperationId)) {
             voidedPayments.set(payload.paymentOperationId, createdAt);
         }
     }
     const paymentsByPayer = new Map<string, SettlementStateV2[]>();
-    const byId = new Map(ordered.map(operation => [operation.operationId, operation]));
-
     for (const operation of ordered) {
-        const payload = operation.payload;
+        const effectiveClaim = effectiveClaimPayloadV2(operation, fullHistory);
+        if (operation.payload.type === 'ParticipantSlotClaimed' && !effectiveClaim) {
+            const { participantId, claimantRootPublicKey, capabilityId } = operation.payload;
+            pendingClaims.push({ claimOperationId: operation.operationId, participantId, claimantRootPublicKey, capabilityId });
+            continue;
+        }
+        const payload = effectiveClaim ?? operation.payload;
         if (payload.type === 'ExpenseCreated' || payload.type === 'ExpenseCorrected' || payload.type === 'ExpenseVoided') {
             const owner = devices[operation.actorPublicKey]?.ownerRootPublicKey;
             const author = owner && Object.values(participants).find(person => person.claimedRootPublicKey === owner)?.displayName;
@@ -250,32 +359,40 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
             if (participant?.status !== 'unclaimed' || capability?.status !== 'active') continue;
             const reusable = capability.scope === 'any-unclaimed-slot-reusable';
             const epoch = resets.get(payload.participantId);
-            if (epoch?.payload.type === 'ParticipantSlotRestored' && claimPredatesResetV2(issues.get(payload.capabilityId)!, epoch)) continue;
+            const claimIssue = issues.get(payload.capabilityId);
+            if (epoch && claimIssue && (epoch.payload.type === 'ParticipantSlotRestored'
+                || (claimIssue.payload.type === 'ClaimCapabilityIssued' && claimIssue.payload.confirmationRequired))
+                && claimPredatesResetV2(claimIssue, epoch, fullHistory)) continue;
             if (reusable) {
                 const issue = issues.get(payload.capabilityId)!;
                 const reset = resets.get(payload.participantId);
-                if (payload.issueOperationId !== issue.operationId || (reset && claimPredatesResetV2(issue, reset))
+                if (payload.issueOperationId !== issue.operationId || (reset && claimPredatesResetV2(issue, reset, fullHistory))
                     || Object.values(participants).some((candidate) => candidate.status === 'claimed'
                         && candidate.claimedRootPublicKey === payload.claimantRootPublicKey)) continue;
-            } else if (payload.claimProof !== undefined) continue;
+            } else if (payload.claimProof !== undefined && !capability.proofPublicKey) continue;
             participant.status = 'claimed';
             participant.claimedRootPublicKey = payload.claimantRootPublicKey;
             if (!reusable) capability.status = 'consumed';
-        } else if (payload.type === 'DeviceAuthorized' && !devices[payload.devicePublicKey]) {
+        } else if (payload.type === 'DeviceAuthorized' && (!checkpoint || payload.deviceProof || checkpointAncestors.has(operation.operationId)) && (!devices[payload.devicePublicKey]
+            || (payload.deviceProof && (!devices[payload.devicePublicKey]?.proofVerified
+                || (payload.keyAgreementPublicKey && !devices[payload.devicePublicKey]?.keyAgreementPublicKey
+                    && devices[payload.devicePublicKey]?.ownerRootPublicKey === payload.ownerRootPublicKey))))) {
             devices[payload.devicePublicKey] = {
                 devicePublicKey: payload.devicePublicKey,
                 ownerRootPublicKey: payload.ownerRootPublicKey,
                 deviceName: payload.deviceName,
                 status: 'active',
+                ...(payload.deviceProof ? { proofVerified: true } : {}),
+                ...(payload.keyAgreementPublicKey ? { keyAgreementPublicKey: payload.keyAgreementPublicKey } : {}),
             };
         } else if (payload.type === 'DeviceRevoked') {
             const device = devices[payload.devicePublicKey];
-            if (device) device.status = 'revoked';
-        } else if (payload.type === 'SettlementCreated' && !settlements[payload.settlementId]) {
+            if (device?.ownerRootPublicKey === payload.ownerRootPublicKey) device.status = 'revoked';
+        } else if (payload.type === 'SettlementCreated') {
             const payment: SettlementStateV2 = {
                 createdAt: operation.createdAt,
                 concurrent: false,
-                settlementId: payload.settlementId,
+                settlementId: operation.operationId,
                 from: payload.from,
                 to: payload.to,
                 amountMinorUnits: payload.amountMinorUnits,
@@ -283,11 +400,14 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
                 operationId: operation.operationId,
             };
             settlements[payment.settlementId] = payment;
+            const disputedAt = disputedPayments.get(operation.operationId);
+            if (disputedAt !== undefined) payment.disputedAt = disputedAt;
             const voidedAt = voidedPayments.get(operation.operationId);
             if (voidedAt !== undefined) {
                 payment.voidedAt = voidedAt;
                 continue;
             }
+            if (disputedAt !== undefined) continue;
             // A later Lamport clock alone does not establish that the payer saw the other entry.
             const key = payment.from + ':' + payment.currency;
             const previous = paymentsByPayer.get(key) ?? [];
@@ -304,24 +424,66 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         }
     }
 
+    // A concurrent credential upgrade must never resurrect a revoked device.
+    for (const { payload } of ordered) {
+        if (payload.type !== 'DeviceRevoked') continue;
+        const device = devices[payload.devicePublicKey];
+        if (device?.ownerRootPublicKey === payload.ownerRootPublicKey) device.status = 'revoked';
+    }
+
     const expenses = Object.fromEntries(projectExpensesV2(ordered));
-    const balances: Record<string, Record<string, number>> = {};
+    const exactBalances: Record<string, Record<string, bigint>> = {};
     for (const expenseState of Object.values(expenses)) {
         if (expenseState.status !== 'effective') continue;
         const expense = expenseState.expense;
-        addBalance(balances, expense.currency, expense.paidBy, expense.amountMinorUnits);
+        addBalance(exactBalances, expense.currency, expense.paidBy, expense.amountMinorUnits);
         for (const [participantId, share] of Object.entries(expense.splits)) {
-            addBalance(balances, expense.currency, participantId, -share);
+            addBalance(exactBalances, expense.currency, participantId, -share);
         }
     }
     for (const settlement of Object.values(settlements)) {
-        if (settlement.voidedAt !== undefined) continue;
-        addBalance(balances, settlement.currency, settlement.from, settlement.amountMinorUnits);
-        addBalance(balances, settlement.currency, settlement.to, -settlement.amountMinorUnits);
+        if (settlement.voidedAt !== undefined || settlement.disputedAt !== undefined) continue;
+        addBalance(exactBalances, settlement.currency, settlement.from, settlement.amountMinorUnits);
+        addBalance(exactBalances, settlement.currency, settlement.to, -settlement.amountMinorUnits);
     }
 
-    const parentIds = new Set(ordered.flatMap(({ parents }) => parents));
-    const frontier = ordered
+    const balances: Record<string, Record<string, number>> = Object.fromEntries(
+        Object.entries(exactBalances).map(([currency, entries]) => [currency, Object.fromEntries(
+            Object.entries(entries).map(([participantId, amount]) => {
+                const value = Number(amount);
+                if (!Number.isSafeInteger(value)) throw new Error('Balance exceeds safe integer range');
+                return [participantId, value];
+            }),
+        )]),
+    );
+
+    const rotations = rotationChainV2(fullHistory);
+    const latestRotation = rotations.at(-1);
+    if (latestRotation) {
+        for (const [capabilityId, issue] of issues) {
+            if (capabilities[capabilityId]?.status === 'active' && issueInvalidatedByRotationV2(issue, fullHistory)) {
+                capabilities[capabilityId]!.status = 'revoked';
+            }
+        }
+    }
+    const rotationCutoff = latestRotation ? rotationAncestorsV2(latestRotation, fullHistory) : new Set<string>();
+    const rotationPending = ordered.some(operation => {
+        const payload = operation.payload;
+        if (payload.type !== 'ParticipantSlotDisabled' && payload.type !== 'ParticipantSlotReset') return false;
+        if (rotationCutoff.has(operation.operationId)) return false;
+        const causalSlot = projectSlotsV2(ancestorsFor(operation, byId)).get(payload.participantId);
+        return Boolean(causalSlot?.rootPublicKey);
+    });
+    const rotationRoots = new Set(Object.values(participants).filter(person => person.status === 'claimed' && person.claimedRootPublicKey)
+        .map(person => person.claimedRootPublicKey!));
+    const keyRotation = {
+        epoch: rotations.length, pending: rotationPending,
+        ready: rotationRecipientsV2(fullHistory, rotationRoots).ready,
+        coordinatorDevicePublicKey: rotationCoordinatorV2(fullHistory, root.actorPublicKey),
+    };
+
+    const parentIds = new Set(fullHistory.flatMap(({ parents }) => parents));
+    const frontier = fullHistory
         .map(({ operationId }) => operationId)
         .filter((operationId) => !parentIds.has(operationId))
         .sort();
@@ -333,13 +495,23 @@ export function projectGroupStateV2(operations: readonly SignedOperationV2[]): G
         creatorParticipantId: root.payload.creatorParticipantId,
         participants,
         capabilities,
+        pendingClaims: pendingClaims.filter(claim => {
+            const issue = claimIssueV2(fullHistory, claim.capabilityId);
+            const reset = resets.get(claim.participantId);
+            return participants[claim.participantId]?.status === 'unclaimed'
+                && capabilities[claim.capabilityId]?.status === 'active'
+                && !(issue && reset && claimPredatesResetV2(issue, reset, fullHistory))
+                && !Object.values(participants).some(participant => participant.status === 'claimed'
+                    && participant.claimedRootPublicKey === claim.claimantRootPublicKey);
+        }),
         devices,
         expenses,
         revisions,
         settlements,
         balances,
         frontier,
-        operationCount: ordered.length,
+        operationCount: fullHistory.length,
+        keyRotation,
     };
 }
 

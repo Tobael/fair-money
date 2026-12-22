@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteParseError } from '@fair-money/core';
+import { InviteParseError, parseInviteV2, hash } from '@fair-money/core';
 import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
 import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';
@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 
 export function JoinGroup() {
     const { identity, prepareInviteV2, claimInviteV2 } = useApp();
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const navigate = useNavigate();
     const [inviteLink, setInviteLink] = useState('');
     const [preview, setPreview] = useState<InvitePreview | null>(null);
@@ -27,6 +27,12 @@ export function JoinGroup() {
     const [importing, setImporting] = useState(false);
     const requestId = useRef<symbol | null>(null);
     const joining = pending !== null;
+    let relayHost: string | undefined;
+    try {
+        relayHost = new URL(parseInviteV2(inviteReference(inviteLink.trim())).relayUrl).origin;
+    } catch { /* The submission handler diagnoses incomplete or invalid links. */ }
+    const [approvedRelay, setApprovedRelay] = useState('');
+
 
     const resetInvite = (link?: string) => {
         requestId.current = null;
@@ -55,6 +61,7 @@ export function JoinGroup() {
 
     const loadOrClaim = async () => {
         const link = inviteReference(inviteLink.trim());
+        if (relayHost && approvedRelay !== relayHost) return;
         if (!link || joining || (preview?.status === 'ready' && !selectedParticipantId)) return;
         const request = Symbol();
         requestId.current = request;
@@ -80,7 +87,9 @@ export function JoinGroup() {
                 setError(caught.reason === 'missing-key' ? t.joinGroup.missingInviteKey
                     : caught.reason === 'unsupported-version' ? t.joinGroup.unsupportedInviteVersion : t.joinGroup.invalidInvite);
             } else if (caught instanceof InviteJoinError) {
-                setError(t.joinGroup[caught.reason]);
+                setError(caught.reason === 'waitingForApproval'
+                    ? (locale === 'de' ? 'Beitrittsanfrage gesendet. Bitte den Gruppenersteller um Bestätigung und lade die Einladung erneut.' : 'Join request sent. Ask the group creator to approve it, then load the invitation again.')
+                    : t.joinGroup[caught.reason]);
             } else {
                 setError(t.joinGroup.joinFailed);
             }
@@ -98,7 +107,8 @@ export function JoinGroup() {
     </div>;
 
     let action = t.joinGroup.loadInvite;
-    if (preview) action = preview.status === 'already-member' ? t.joinGroup.openGroup : t.joinGroup.joinButton;
+    if (preview) action = preview.status === 'already-member' ? t.joinGroup.openGroup
+        : preview.status === 'pending' ? (locale === 'de' ? 'Bestätigung prüfen' : 'Check approval') : t.joinGroup.joinButton;
     if (pending) action = t.joinGroup[pending];
 
     return (
@@ -124,13 +134,20 @@ export function JoinGroup() {
                     />
                     <BrowserGuidance joinForm inviteLink={inviteLink} />
                 </div>
+                {relayHost && <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1" checked={approvedRelay === relayHost}
+                        onChange={event => setApprovedRelay(event.target.checked ? relayHost! : '')} />
+                    <span>{locale === 'de' ? 'Ich vertraue diesem Relay und möchte eine Verbindung herstellen.' : 'I trust this relay and want to connect.'}<br /><strong className="break-all">{relayHost}</strong></span>
+                </label>}
                 <div className="rounded-lg bg-sage p-3 text-sm">
                     <p>{t.joinGroup.currentIdentity} <strong>{identity?.displayName}</strong></p>
                     <p className="mt-1 text-xs text-muted">{t.joinGroup.identityHint}</p>
+                    {identity && <p className="text-xs">{locale === 'de' ? 'Identitätsprüfcode' : 'Identity verification code'} <strong className="font-mono">{hash(new TextEncoder().encode(identity.rootKeyPair.publicKey)).slice(0, 32)}</strong></p>}
                     <Button variant="ghost" size="sm" disabled={joining} onClick={() => setImporting(true)}>{t.settings.importButton}</Button>
                 </div>
 
                 {preview && <p className="text-sm font-semibold">{preview.groupName}</p>}
+                {preview?.status === 'pending' && <Alert>{locale === 'de' ? 'Warte auf Bestätigung des Gruppenerstellers.' : 'Waiting for group creator approval.'}</Alert>}
                 {preview?.status === 'already-member' && (
                     <Alert>{t.joinGroup.alreadyMember} <strong>{preview.participant.displayName}</strong></Alert>
                 )}
@@ -157,7 +174,7 @@ export function JoinGroup() {
                     <Button
                         className="flex-1"
                         onClick={() => void loadOrClaim()}
-                        disabled={!inviteLink.trim() || joining || Boolean(preview?.status === 'ready' && !selectedParticipantId)}
+                        disabled={!inviteLink.trim() || joining || Boolean(relayHost && approvedRelay !== relayHost) || Boolean(preview?.status === 'ready' && !selectedParticipantId)}
                     >
                         {action}
                     </Button>

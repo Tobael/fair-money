@@ -2,7 +2,7 @@ import { verifyOperationV2 } from './operation.js';
 import type { SignedOperationV2 } from './schemas.js';
 
 function compareOperations(a: SignedOperationV2, b: SignedOperationV2): number {
-    return a.lamportClock - b.lamportClock || a.operationId.localeCompare(b.operationId);
+    return a.lamportClock - b.lamportClock || (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0);
 }
 
 /**

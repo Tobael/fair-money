@@ -9,10 +9,12 @@ sequenceDiagram
     participant Client
     participant Relay
     Client->>Relay: Gruppenzugang nachweisen
-    Client->>Relay: Vorgänge seitenweise abrufen
+    Client->>Relay: Vorgangs-IDs seitenweise abrufen
+    Relay-->>Client: Verfügbare IDs
+    Client->>Relay: Fehlende Vorgänge anfordern
     Relay-->>Client: Verschlüsselte Vorgänge
     Client->>Client: Entschlüsseln und prüfen
-    Client->>Relay: Lokale Vorgänge erneut senden
+    Client->>Relay: Fehlende lokale Vorgänge senden
     Client->>Relay: Zur Kontrolle erneut abrufen
     Client->>Client: Mengen vereinigen und Zustand berechnen
 ```
@@ -23,7 +25,7 @@ sequenceDiagram
 - Gleichzeitige Zulassungsanfragen für Abonnement und Abruf teilen sich einen Nachweis. Die offene Anfrage wird einmal wiederholt. Doppelte Antworten dürfen die spätere Kontrollabfrage nicht abschließen.
 - Clients lesen alle verfügbaren Seiten. Unvollständige Mengen warten auf fehlende Vorgänger. Ungültige Daten werden lokal isoliert oder verworfen.
 - Lokale Befehle bleiben offline verfügbar. Die App startet den Abgleich beim Start, regelmäßig, bei Wiederverbindung und bei Rückkehr in den Vordergrund. Netzwerkanfragen haben Fristen.
-- Relay-Fehler löschen keine akzeptierten lokalen Vorgänge. Nach jeder Wiederverbindung ruft der Client den entfernten Verlauf ab und sendet alle lokal vorhandenen Vorgänge erneut.
+- Relay-Fehler löschen keine akzeptierten lokalen Vorgänge. Nach jeder Wiederverbindung vergleicht der Client die verfügbaren IDs mit dem lokalen Verlauf und sendet fehlende lokale Vorgänge. Ein leeres Relay erhält den vollständigen vorhandenen Verlauf.
 - Ein Mitglied mit ausreichend vollständiger Kopie kann ein neues oder ersetztes Relay befüllen. Fehlen Daten, bittet die App ein Mitglied mit dem fehlenden Verlauf, online zu kommen.
 
 ## Konvergenz
@@ -39,3 +41,5 @@ Ein Schlüssel zum Lesen berechtigt noch nicht zum Schreiben. Signaturen und die
 ## Versionen
 
 Vorgänge enthalten die Protokollversion und für ML-DSA ein authentifiziertes Feld für das Signaturverfahren. Neue Gruppenzugänge legen die authentifizierte Relay-Verschlüsselung fest. Aktualisierte Clients lesen bisherige Formate und lehnen unbekannte Versionen oder ungültige Vorgänge ab. Details stehen in der [Spezifikation](../protocol/v2/README.md).
+
+Nach einem Schlüsselwechsel werden die früheren Relay-Zugänge lokal gehalten, damit Mitglieder den signierten Wechsel noch erhalten können. Nur der alte kausale Verlauf bis zum Wechsel wird unter dem Vorgängerschlüssel erneut veröffentlicht. Aktuelle Vorgänge werden unter dem neuen Schlüssel und Namespace übertragen.

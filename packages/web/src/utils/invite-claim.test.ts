@@ -13,7 +13,7 @@ async function groupWithInvites() {
     await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
     await service.createParticipantSlot(groupId, creator, 'Charlie', charlieId);
     const issue = async (participantId?: string, reusable = false) => {
-        const issued = await service.issueInviteForGroup(groupId, {
+        const issued = await service.issueInviteForGroup(groupId, { confirmationRequired: false,
             actor: creator, scope: participantId ? 'targeted' : reusable ? 'any-unclaimed-slot-reusable' : 'any-unclaimed-slot', participantId,
             joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
             relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
@@ -39,11 +39,11 @@ describe('invitation claim preview and completion', () => {
         const { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId } = await groupWithInvites();
         const open = await issue(undefined, true);
         const bobDevice = generateKeyPair('ed25519');
-        await completeInviteClaim(service, open.payload, open.url, bob, bobDevice.publicKey, 'Bob phone', bobId);
+        await completeInviteClaim(service, open.payload, open.url, bob, bobDevice, 'Bob phone', bobId);
         expect(inspectInviteClaim(await history(), open.payload, bob.publicKey)).toMatchObject({ status: 'already-member' });
         expect(inspectInviteClaim(await history(), open.payload, charlie.publicKey)).toMatchObject({ status: 'ready', participants: [{ participantId: charlieId }] });
         const charlieDevice = generateKeyPair('ed25519');
-        await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice.publicKey, 'Charlie phone', charlieId);
+        await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice, 'Charlie phone', charlieId);
         const next = generateKeyPair('ed25519');
         const full = await history();
         expect(() => inspectInviteClaim(full, open.payload, next.publicKey)).toThrow('noOpenSlots');
@@ -91,13 +91,13 @@ describe('invitation claim preview and completion', () => {
         const device = generateKeyPair('ed25519');
         await service.claimInvite(bob, invite.url, bobId);
         expect(inspectInviteClaim(await history(), invite.payload, bob.publicKey)).toMatchObject({ status: 'already-member', participant: { participantId: bobId } });
-        await completeInviteClaim(service, invite.payload, invite.url, bob, device.publicKey, 'Phone');
+        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone');
         const count = (await history()).length;
-        await completeInviteClaim(service, invite.payload, invite.url, bob, device.publicKey, 'Phone');
+        await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone');
         expect(await history()).toHaveLength(count);
         expect((await service.getGroupState(groupId))?.devices[device.publicKey]?.status).toBe('active');
         await service.revokeDevice(groupId, bob, bob.publicKey, device.publicKey);
-        await expect(completeInviteClaim(service, invite.payload, invite.url, bob, device.publicKey, 'Phone')).rejects.toThrow('deviceRevoked');
+        await expect(completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone')).rejects.toThrow('deviceRevoked');
     });
 
     it('rejects a stale selected slot with a fresh open invitation', async () => {
@@ -107,7 +107,7 @@ describe('invitation claim preview and completion', () => {
         expect(inspectInviteClaim(await history(), second.payload, charlie.publicKey)).toMatchObject({ status: 'ready' });
         await service.claimInvite(bob, first.url);
         const device = generateKeyPair('ed25519');
-        await expect(completeInviteClaim(service, second.payload, second.url, charlie, device.publicKey, 'Phone', bobId))
+        await expect(completeInviteClaim(service, second.payload, second.url, charlie, device, 'Phone', bobId))
             .rejects.toThrow('participantUnavailable');
     });
 });

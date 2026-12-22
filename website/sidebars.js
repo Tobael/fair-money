@@ -55,6 +55,7 @@ const sidebars = {
             'manual-web-test-plan',
             'manual-web-test-results',
             'reviews/2026-11-25-multi-device-sync',
+            'reviews/2026-12-22-security-findings',
           ],
         },
       ],

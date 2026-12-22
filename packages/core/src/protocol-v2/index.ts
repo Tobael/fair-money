@@ -1,5 +1,6 @@
 export {
     expenseDataV2Schema,
+    MAX_AMOUNT_MINOR_UNITS_V2,
     operationPayloadV2Schema,
     signedOperationV2Schema,
     unsignedOperationV2Schema,
@@ -40,6 +41,8 @@ export {
 export {
     groupAccessV2Schema,
     groupAccessMatches,
+    relayNamespaceId,
+    archiveGroupAccess,
     InMemoryGroupAccessStorageV2,
     InMemoryOperationStorageV2,
 } from './storage.js';
@@ -55,6 +58,7 @@ export { createGroupAccessV2, groupAccessFromInviteV2 } from './group-access.js'
 
 export {
     appendBatchV2,
+    mergeFrontierV2,
     appendCommandV2,
     authorizeDeviceCommandV2,
     claimParticipantSlotCommandV2,
@@ -115,3 +119,5 @@ export {
 export { reusableClaimSeedMatchesKeyV2 } from './reusable-claim.js';
 export { synchronizeGroupV2 } from './group-sync.js';
 export { IdentitySyncService, type IdentitySyncStorage, type SyncIdentity, type DeviceSigningUpgrade } from './identity-sync.js';
+
+export { assertRotatedAccessV2 } from './key-rotation.js';

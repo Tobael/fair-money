@@ -16,7 +16,7 @@ async function openGroup() {
     const charlieId = crypto.randomUUID();
     await service.createParticipantSlot(groupId, creator, 'Bob', bobId);
     await service.createParticipantSlot(groupId, creator, 'Charlie', charlieId);
-    const issue = () => service.issueInviteForGroup(groupId, {
+    const issue = () => service.issueInviteForGroup(groupId, { confirmationRequired: false,
         actor: creator, scope: 'any-unclaimed-slot-reusable',
         joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
         relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A',
@@ -141,7 +141,7 @@ describe('reusable open group invitations', () => {
         await service.createParticipantSlot(groupId, creator, 'Charlie', charlieId);
         const options = { actor: creator, joinBaseUrl: 'https://join.example', relayUrl: 'wss://relay.example/ws',
             relayGroupCapability: 'A'.repeat(43), groupSecret: 'B'.repeat(42) + 'A' };
-        const old = await service.issueInviteForGroup(groupId, { ...options, scope: 'any-unclaimed-slot' });
+        const old = await service.issueInviteForGroup(groupId, { confirmationRequired: false, ...options, scope: 'any-unclaimed-slot' });
         const before = await service.getOperations(groupId);
         const peer = await fork(before, groupId);
         const first = await service.claimInvite(bob, old.invite.url, bobId);
@@ -151,10 +151,10 @@ describe('reusable open group invitations', () => {
         const loser = bobWon ? charlie : bob;
         const free = bobWon ? charlieId : bobId;
         expect(merged.participants[free]?.status).toBe('unclaimed');
-        const fresh = await service.issueInviteForGroup(groupId, { ...options, scope: 'any-unclaimed-slot-reusable' });
+        const fresh = await service.issueInviteForGroup(groupId, { confirmationRequired: false, ...options, scope: 'any-unclaimed-slot-reusable' });
         await service.claimInvite(loser, fresh.invite.url, free);
         const device = generateKeyPair('ed25519');
-        await service.authorizeDevice(groupId, loser, device.publicKey, 'Phone');
+        await service.authorizeDevice(groupId, loser, device, 'Phone');
         expect((await service.getGroupState(groupId))?.participants[free]?.claimedRootPublicKey).toBe(loser.publicKey);
         expect((await service.getOperations(groupId)).some(({ operationId }) => operationId === second.operationId)).toBe(true);
     });

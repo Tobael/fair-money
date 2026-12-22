@@ -1,6 +1,8 @@
 import type { SigningKeyPair } from '../types.js';
 import {
     authorizeDeviceCommandV2,
+    mergeFrontierV2,
+    appendCommandV2,
     claimParticipantSlotCommandV2,
     claimReusableParticipantSlotCommandV2,
     correctExpenseCommandV2,
@@ -19,6 +21,9 @@ import {
     type IssueEncryptedInviteCommandV2,
     type IssuedEncryptedInviteV2,
 } from './commands.js';
+import { claimIssueV2 } from './membership-authorization.js';
+import { assertRotatedAccessV2 } from './key-rotation.js';
+import { rotationChainV2, rotationCoordinatorV2 } from './rotation-policy.js';
 import { parseInviteV2 } from './invite.js';
 import { hasOpenBalance } from '../balance.js';
 import { deriveGroupStateV2, type GroupStateV2 } from './projector.js';
@@ -67,14 +72,28 @@ export class GroupServiceV2 {
         return state;
     }
 
+    async activateSecurityPolicy(groupId: string, creator: SigningKeyPair): Promise<void> {
+        const history = await this.storage.getOperations(groupId);
+        const root = history.find(operation => operation.payload.type === 'GroupCreated');
+        if (!root || root.payload.type !== 'GroupCreated' || root.actorPublicKey !== creator.publicKey
+            || root.payload.securityVersion === 1 || history.some(op => op.payload.type === 'SecurityPolicyActivated')) return;
+        await this.commit(groupId, creator, merged => appendCommandV2({
+            history: merged, actor: creator, payload: {
+                type: 'SecurityPolicyActivated', version: 1,
+                rotationCoordinatorDevicePublicKey: rotationCoordinatorV2(merged, creator.publicKey),
+            },
+        }));
+    }
+
     async authorizeDevice(
         groupId: string,
         actor: SigningKeyPair,
-        devicePublicKey: string,
+        device: SigningKeyPair,
         deviceName: string,
+        keyAgreementPublicKey?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => authorizeDeviceCommandV2(
-            { history, actor }, devicePublicKey, deviceName,
+        return this.commit(groupId, actor, (history) => authorizeDeviceCommandV2(
+            { history, actor }, device, deviceName, keyAgreementPublicKey,
         ));
     }
 
@@ -84,7 +103,7 @@ export class GroupServiceV2 {
         displayName: string,
         participantId?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => createParticipantSlotCommandV2(
+        return this.commit(groupId, actor, (history) => createParticipantSlotCommandV2(
             { history, actor }, displayName, participantId,
         ));
     }
@@ -95,7 +114,7 @@ export class GroupServiceV2 {
         participantId: string,
         displayName: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => renameParticipantSlotCommandV2(
+        return this.commit(groupId, actor, (history) => renameParticipantSlotCommandV2(
             { history, actor }, participantId, displayName,
         ));
     }
@@ -106,7 +125,7 @@ export class GroupServiceV2 {
         participantId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => {
+        return this.commit(groupId, actor, (history) => {
             if (hasOpenBalance(deriveGroupStateV2(history).balances, participantId)) {
                 throw new Error('Participant has an open balance');
             }
@@ -120,7 +139,7 @@ export class GroupServiceV2 {
         participantId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => resetParticipantSlotCommandV2(
+        return this.commit(groupId, actor, (history) => resetParticipantSlotCommandV2(
             { history, actor }, participantId, reason,
         ));
     }
@@ -129,14 +148,21 @@ export class GroupServiceV2 {
         groupId: string,
         command: IssueStoredInviteV2,
     ): Promise<IssuedEncryptedInviteV2> {
-        const history = await this.requireHistory(groupId);
+        const history = await this.mergeHistory(groupId, command.actor);
+        const rotation = rotationChainV2(history).at(-1);
+        if (rotation?.operationId !== command.rotationOperationId) throw new Error('Synchronize the current group key before creating an invitation');
+        assertRotatedAccessV2({
+            groupId, relayUrl: command.relayUrl, relayGroupCapability: command.relayGroupCapability,
+            groupSecret: command.groupSecret, relayCipherVersion: command.relayCipherVersion,
+            relayNamespaceId: command.relayNamespaceId, keyEpoch: command.keyEpoch, rotationOperationId: command.rotationOperationId,
+        }, history);
         const issued = issueEncryptedInviteCommandV2({ ...command, history });
         await this.storage.putOperation(issued.operation);
         return issued;
     }
 
     async revokeInvite(groupId: string, actor: SigningKeyPair, capabilityId: string): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => revokeClaimCapabilityCommandV2(
+        return this.commit(groupId, actor, (history) => revokeClaimCapabilityCommandV2(
             { history, actor }, capabilityId,
         ));
     }
@@ -149,9 +175,12 @@ export class GroupServiceV2 {
         const invite = parseInviteV2(inviteUrl);
         const participantId = invite.scope === 'targeted' ? invite.participantId : selectedParticipantId;
         if (!participantId) throw new Error('A participant slot must be selected for a generic invite');
-        return this.commit(invite.groupId, (history) => invite.scope === 'any-unclaimed-slot-reusable'
-            ? claimReusableParticipantSlotCommandV2({ history, actor }, invite, participantId)
-            : claimParticipantSlotCommandV2({ history, actor }, invite.capabilityId, participantId, invite.claimSecret));
+        return this.commit(invite.groupId, actor, history => {
+            const issue = claimIssueV2(history, invite.capabilityId);
+            return issue?.payload.type === 'ClaimCapabilityIssued' && issue.payload.proofPublicKey
+                ? claimReusableParticipantSlotCommandV2({ history, actor }, invite, participantId)
+                : claimParticipantSlotCommandV2({ history, actor }, invite.capabilityId, participantId, invite.claimSecret);
+        });
     }
 
     async createExpense(
@@ -160,7 +189,7 @@ export class GroupServiceV2 {
         expense: ExpenseDataV2,
         expenseId?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => createExpenseCommandV2(
+        return this.commit(groupId, actor, (history) => createExpenseCommandV2(
             { history, actor }, expense, expenseId,
         ));
     }
@@ -172,7 +201,7 @@ export class GroupServiceV2 {
         expense: ExpenseDataV2,
         reason: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => correctExpenseCommandV2(
+        return this.commit(groupId, actor, (history) => correctExpenseCommandV2(
             { history, actor }, expenseId, expense, reason,
         ));
     }
@@ -183,7 +212,7 @@ export class GroupServiceV2 {
         expenseId: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => voidExpenseCommandV2(
+        return this.commit(groupId, actor, (history) => voidExpenseCommandV2(
             { history, actor }, expenseId, reason,
         ));
     }
@@ -197,7 +226,7 @@ export class GroupServiceV2 {
         currency: string,
         settlementId?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => {
+        return this.commit(groupId, actor, (history) => {
             const balances = deriveGroupStateV2(history).balances[currency];
             if (amountMinorUnits > -(balances?.[from] ?? 0) || amountMinorUnits > (balances?.[to] ?? 0)) {
                 throw new Error('Payment exceeds the open balance');
@@ -213,7 +242,7 @@ export class GroupServiceV2 {
         devicePublicKey: string,
         reason?: string,
     ): Promise<SignedOperationV2> {
-        return this.commit(groupId, (history) => revokeDeviceCommandV2(
+        return this.commit(groupId, actor, (history) => revokeDeviceCommandV2(
             { history, actor }, ownerRootPublicKey, devicePublicKey, reason,
         ));
     }
@@ -228,11 +257,19 @@ export class GroupServiceV2 {
         return history;
     }
 
+    private async mergeHistory(groupId: string, actor: SigningKeyPair): Promise<SignedOperationV2[]> {
+        const history = await this.requireHistory(groupId);
+        const merges = mergeFrontierV2({ history, actor });
+        for (const merge of merges) await this.storage.putOperation(merge);
+        return [...history, ...merges];
+    }
+
     private async commit(
         groupId: string,
+        actor: SigningKeyPair,
         build: (history: readonly SignedOperationV2[]) => SignedOperationV2,
     ): Promise<SignedOperationV2> {
-        const history = await this.requireHistory(groupId);
+        const history = await this.mergeHistory(groupId, actor);
         const operation = build(history);
         await this.storage.putOperation(operation);
         return operation;

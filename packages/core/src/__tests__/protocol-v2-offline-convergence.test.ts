@@ -31,6 +31,7 @@ describe('protocol v2 offline-client convergence', () => {
             'Bob', bobId,
         );
         const issued = issueClaimCapabilityCommandV2({
+            confirmationRequired: false,
             history: [root, bobSlot], actor: aliceRoot, participantId: bobId,
             capabilityId: '018cc251-f400-7000-8000-000000000004', createdAt: 1767225600002,
         });
@@ -40,11 +41,11 @@ describe('protocol v2 offline-client convergence', () => {
         );
         const aliceAuthorization = authorizeDeviceCommandV2(
             { history: [root, bobSlot, issued.operation, claim], actor: aliceRoot, createdAt: 1767225600004 },
-            aliceDevice.publicKey, 'Alice phone',
+            aliceDevice, 'Alice phone',
         );
         const bobAuthorization = authorizeDeviceCommandV2(
             { history: [root, bobSlot, issued.operation, claim, aliceAuthorization], actor: bobRoot, createdAt: 1767225600005 },
-            bobDevice.publicKey, 'Bob phone',
+            bobDevice, 'Bob phone',
         );
         const sharedHistory = [root, bobSlot, issued.operation, claim, aliceAuthorization, bobAuthorization];
 

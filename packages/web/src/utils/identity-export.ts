@@ -2,16 +2,16 @@
  * Identity Export/Import — Password-encrypted identity transfer
  *
  * Uses Web Crypto API:
- *   PBKDF2 (100k iterations, SHA-256) for AES-256-GCM
+ *   PBKDF2 (600k iterations, SHA-256) for AES-256-GCM
  */
 
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
-const ENVELOPE_VERSION = 2;
+const ENVELOPE_VERSION = 3;
 
 interface EncryptedEnvelope {
-    v: typeof ENVELOPE_VERSION;
+    v: 2 | typeof ENVELOPE_VERSION;
     s: string;       // salt (base64)
     iv: string;      // iv (base64)
     ct: string;      // ciphertext (base64)
@@ -35,13 +35,13 @@ function fromBase64(b64: string): ArrayBuffer {
     return bytes.buffer;
 }
 
-async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(password: string, salt: Uint8Array, iterations = PBKDF2_ITERATIONS): Promise<CryptoKey> {
     const enc = new TextEncoder();
     const keyMaterial = await crypto.subtle.importKey(
         'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey'],
     );
     return crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt: salt as BufferSource, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+        { name: 'PBKDF2', salt: salt as BufferSource, iterations, hash: 'SHA-256' },
         keyMaterial,
         { name: 'AES-GCM', length: 256 },
         false,
@@ -52,13 +52,14 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
 // ─── Export ───
 
 export async function encryptIdentity(identityJson: string, password: string): Promise<string> {
+    if (password.length < 12) throw new Error('PASSWORD_TOO_SHORT');
     const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
     const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
     const key = await deriveKey(password, salt);
 
     const enc = new TextEncoder();
     const ciphertext = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
+        { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('fair-money:identity-backup:3') },
         key,
         enc.encode(identityJson),
     );
@@ -83,7 +84,7 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
         throw new Error('INVALID_FILE');
     }
 
-    if (envelope?.v !== ENVELOPE_VERSION || typeof envelope.s !== 'string'
+    if ((envelope?.v !== ENVELOPE_VERSION && envelope?.v !== 2) || typeof envelope.s !== 'string'
         || typeof envelope.iv !== 'string' || typeof envelope.ct !== 'string') {
         throw new Error('INVALID_FILE');
     }
@@ -100,11 +101,11 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
         throw new Error('INVALID_FILE');
     }
 
-    const key = await deriveKey(password, salt);
+    const key = await deriveKey(password, salt, envelope.v === 2 ? 100_000 : PBKDF2_ITERATIONS);
 
     try {
         const plaintext = await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv },
+            { name: 'AES-GCM', iv, ...(envelope.v === 3 ? { additionalData: new TextEncoder().encode('fair-money:identity-backup:3') } : {}) },
             key,
             ciphertext,
         );

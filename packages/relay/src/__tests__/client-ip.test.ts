@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IncomingMessage } from 'node:http';
-import { clientIp } from '../client-ip.js';
+import { clientIp, rateLimitSource } from '../client-ip.js';
 
 const cloudflare = { trustProxy: true, trustProxyClientIpHeader: 'cf-connecting-ip' } as const;
 const request = (headers: IncomingMessage['headers']) => ({ headers, socket: { remoteAddress: '127.0.0.1' } } as IncomingMessage);
@@ -20,4 +20,10 @@ describe('proxy visitor identity', () => {
     it('supports a proxy that replaces the forwarded chain', () => {
         expect(clientIp(request({ 'x-forwarded-for': '203.0.113.1, 127.0.0.1' }), { trustProxy: true, trustProxyClientIpHeader: 'x-forwarded-for' })).toBe('203.0.113.1');
     });
+});
+
+it('groups temporary IPv6 addresses by /64 and normalizes mapped IPv4', () => {
+    expect(rateLimitSource('2001:db8:0:1::1234')).toBe(rateLimitSource('2001:db8:0:1:abcd::1'));
+    expect(rateLimitSource('2001:db8:0:1::1234')).not.toBe(rateLimitSource('2001:db8:0:2::1'));
+    expect(rateLimitSource('::ffff:192.0.2.1')).toBe('192.0.2.1');
 });

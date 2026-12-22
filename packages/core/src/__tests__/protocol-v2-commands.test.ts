@@ -70,6 +70,7 @@ describe('protocol v2 command builders', () => {
             firstGuestId,
         );
         const issued = issueClaimCapabilityCommandV2({
+            confirmationRequired: false,
             history: [root, slot], actor: creator,
             capabilityId: '018cc251-f400-7000-8000-000000000005',
             participantId: firstGuestId, createdAt: 1767225600002,
@@ -113,7 +114,7 @@ describe('protocol v2 command builders', () => {
         });
         const authorization = authorizeDeviceCommandV2(
             { history: [root], actor: creator, createdAt: 1767225600001 },
-            device.publicKey,
+            device,
             'Phone',
         );
         const expense = createExpenseCommandV2(
@@ -151,7 +152,7 @@ describe('protocol v2 command builders', () => {
         const slot = createParticipantSlotCommandV2(
             { history: [root], actor: creator }, 'Bob', firstGuestId,
         );
-        const issued = issueEncryptedInviteCommandV2({
+        const issued = issueEncryptedInviteCommandV2({ confirmationRequired: false,
             history: [root, slot],
             actor: creator,
             participantId: firstGuestId,

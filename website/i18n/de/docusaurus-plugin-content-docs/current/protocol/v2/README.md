@@ -196,3 +196,12 @@ Persönliche Pakete enthalten die Teilnehmer-ID, offene lassen sie weg. Nach dem
 - [Testvektoren für Kanonisierung und Signaturen](../../../../../../../docs/protocol/v2/test-vectors.json)
 - [Testvektoren für kompakte Einladungen, Relay und ML-DSA](../../../../../../../docs/protocol/v2/crypto-agility-vectors.json)
 - [Testvektoren für Projektion und Konflikte](../../../../../../../docs/protocol/v2/projection-vectors.json)
+
+
+## Schlüsselepochen und Bestätigungen
+
+Neue Links im Format 3 enthalten einen gebundenen Signaturnachweis. Der Gruppenersteller bestätigt die konkrete Platzanfrage über `ParticipantSlotClaimConfirmed`, bevor die neue Identität Schreibrechte erhält. Die Geräteautorisierung enthält einen Besitznachweis und den öffentlichen ML-KEM-768-Schlüssel des Geräts.
+
+Nach einem Ausschluss gelten die entzogenen Schreibrechte sofort. Sobald jede verbleibende Identität mindestens einen aktiven ML-KEM-768-Schlüssel hat, erstellt das koordinierende Erstellergerät neue Gruppenschlüssel und eine neue Relay-Berechtigung. `GroupKeyDistribution` enthält einzeln verschlüsselte Schlüsselumschläge für die berechtigten Geräte. `GroupKeyRotated` bindet die neue Epoche, den Namespace und den Vorgänger an den signierten kausalen Verlauf. Beim Widerruf des bisherigen Koordinators übernimmt ein weiteres autorisiertes Erstellergerät. Neue Einladungen im Format 4 authentifizieren diese Epoche und den Relay-Namespace. Der Wechsel widerruft frühere aktive Einladungen.
+
+Die exakten Byteformate, KDF-Kontexte und Regeln für den Wechsel beschreibt die englische [Protokollspezifikation](https://tobael.github.io/fair-money/protocol/v2/).

@@ -8,7 +8,7 @@ export function PrivacyPolicy() {
                 <p>Mit der folgenden Datenschutzerklärung möchten wir Sie darüber aufklären, welche Arten Ihrer personenbezogenen Daten (nachfolgend auch kurz als "Daten" bezeichnet) wir zu welchen Zwecken und in welchem Umfang verarbeiten. Die Datenschutzerklärung gilt für alle von uns durchgeführten Verarbeitungen personenbezogener Daten, sowohl im Rahmen der Erbringung unserer Leistungen als auch insbesondere auf unseren Webseiten, in mobilen Applikationen sowie innerhalb externer Onlinepräsenzen, wie z. B. unserer Social-Media-Profile (nachfolgend zusammenfassend bezeichnet als "Onlineangebot").</p>
                 <p>Die verwendeten Begriffe sind nicht geschlechtsspezifisch.</p>
 
-                <p>Stand: 14. Februar 2026</p>
+                <p>Stand: 22. Dezember 2026</p>
 
                 <h2>Inhaltsübersicht</h2>
                 <ul className="index">
@@ -21,6 +21,7 @@ export function PrivacyPolicy() {
                     <li><a className="index-link" href="#m12">Allgemeine Informationen zur Datenspeicherung und Löschung</a></li>
                     <li><a className="index-link" href="#m10">Rechte der betroffenen Personen</a></li>
                     <li><a className="index-link" href="#m225">Bereitstellung des Onlineangebots und Webhosting</a></li>
+                    <li><a className="index-link" href="#fair-money-data">Lokale Daten, Relay und Cloudflare</a></li>
                     <li><a className="index-link" href="#m328">Schriftarten</a></li>
                     <li><a className="index-link" href="#m15">Änderung und Aktualisierung</a></li>
                     <li><a className="index-link" href="#m42">Begriffsdefinitionen</a></li>
@@ -98,6 +99,11 @@ export function PrivacyPolicy() {
                     <li><strong>Bereitstellung Onlineangebot auf eigener/ dedizierter Serverhardware: </strong>Für die Bereitstellung unseres Onlineangebotes nutzen wir von uns betriebene Serverhardware sowie den damit verbundenen Speicherplatz, die Rechenkapazität und die Software; <span className=""><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f) DSGVO).</span></li>
                     <li><strong>Erhebung von Zugriffsdaten und Logfiles: </strong>Der Zugriff auf unser Onlineangebot wird in Form von sogenannten "Server-Logfiles" protokolliert. Zu den Serverlogfiles können die Adresse und der Name der abgerufenen Webseiten und Dateien, Datum und Uhrzeit des Abrufs, übertragene Datenmengen, Meldung über erfolgreichen Abruf, Browsertyp nebst Version, das Betriebssystem des Nutzers, Referrer URL (die zuvor besuchte Seite) und im Regelfall IP-Adressen und der anfragende Provider gehören. Die Serverlogfiles können zum einen zu Sicherheitszwecken eingesetzt werden, z. B. um eine Überlastung der Server zu vermeiden (insbesondere im Fall von missbräuchlichen Angriffen, sogenannten DDoS-Attacken), und zum anderen, um die Auslastung der Server und ihre Stabilität sicherzustellen; <span className=""><strong>Rechtsgrundlagen:</strong> Berechtigte Interessen (Art. 6 Abs. 1 S. 1 lit. f) DSGVO). </span><strong>Löschung von Daten:</strong> Logfile-Informationen werden für die Dauer von maximal 30 Tagen gespeichert und danach gelöscht oder anonymisiert. Daten, deren weitere Aufbewahrung zu Beweiszwecken erforderlich ist, sind bis zur endgültigen Klärung des jeweiligen Vorfalls von der Löschung ausgenommen.</li>
                 </ul>
+                <h2 id="fair-money-data">Lokale Daten, Relay und Cloudflare</h2>
+                <p>Fair Money speichert deine Identität, Schlüssel, Gruppendaten, Ausgaben und Einstellungen im lokalen Browser-Speicher (IndexedDB). Die installierte Web-App kann einen eigenen Speicher besitzen. Ein Identitätsexport enthält diese Informationen in einer passwortverschlüsselten Datei, die du selbst verwahrst.</p>
+                <p>Der Relay ermöglicht die Synchronisation zwischen Gruppenteilnehmern. Er verarbeitet verschlüsselte Datensätze, zufällige Gruppenkennungen, Operationskennungen, die IP-Adresse und technische Zeit- und Größeninformationen. Die privaten Schlüssel und die entschlüsselten Ausgaben verbleiben auf den Endgeräten. Der Standard-Relay speichert verschlüsselte Gruppendatensätze standardmäßig bis zu ihrer Löschung durch den Betreiber. Bei selbst betriebenen Relays gelten die jeweiligen Speicherregeln des Betreibers.</p>
+                <p>Die öffentlich erreichbare Standardinstallation verwendet Cloudflare zur Weiterleitung und zum Schutz der Web- und Relay-Verbindungen. Dabei kann Cloudflare technische Verbindungsdaten wie IP-Adresse, Zeitpunkt, angeforderte URL und Browserinformationen verarbeiten. Die Datenschutzhinweise des Anbieters sind unter <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a> abrufbar. Wenn du einen anderen Relay auswählst oder eine Einladung mit einem anderen Relay bestätigst, stellt dein Gerät eine Verbindung zu dessen Betreiber her.</p>
+                <p>Lokale Daten können durch Löschen der Gruppe oder der Website-Daten in den Browser- beziehungsweise Geräteeinstellungen entfernt werden. Andere Gruppenmitglieder behalten ihre eigenen Kopien und können verschlüsselte Gruppendaten erneut an den Relay senden. Für Auskunft oder Löschung der von uns betriebenen Relay-Kopie wende dich über die oben genannte Kontaktadresse an uns. Zum Zuordnen der Anfrage genügt die Gruppenkennung, private Schlüssel oder vollständige Einladungslinks sind dafür nicht erforderlich.</p>
                 <h2 id="m328">Schriftarten</h2>
                 <p>Fair Money verwendet die auf deinem Gerät verfügbaren Systemschriften. Die App lädt dafür keine Schriftarten von externen Anbietern.</p>
 

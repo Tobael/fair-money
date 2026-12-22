@@ -55,18 +55,19 @@ sequenceDiagram
     CreatorClient-->>RecipientClient: Share HTTPS invite with secret
     RecipientClient->>RecipientClient: Generate or load identity
     RecipientClient->>RecipientClient: Verify scope and select allowed slot
-    RecipientClient->>RecipientClient: Sign claim and reusable proof if required
-    RecipientClient->>Relay: Publish encrypted signed claim
+    RecipientClient->>RecipientClient: Sign request with bound capability proof
+    RecipientClient->>Relay: Publish encrypted signed request
+    CreatorClient->>Relay: Confirm verified request
 ```
 
-Single-use claims reveal their secret only inside encrypted group history. Reusable claims use a dedicated ML-DSA-65 public verification key and a bound signature proof, with the signing seed retained in the encrypted invitation. The creator can revoke reusable links without disturbing accepted participant bindings. Replacing a targeted invitation revokes its outstanding predecessor.
+Historical single-use claims reveal their secret inside encrypted group history. New targeted and reusable claims use a dedicated ML-DSA-65 public verification key and a bound signature proof, with the signing seed retained in the encrypted invitation. A creator-authorized device confirms the exact request after the identity code is checked. The creator can revoke reusable links without disturbing accepted participant bindings. Replacing a targeted invitation revokes its outstanding predecessor.
 
 ## Relay encryption
 
 Each operation is encrypted with a group key and a fresh random nonce. New relay namespaces bind the envelope version, group UUID and record ID as authenticated context. Existing access records retain the original cipher format so earlier relay ciphertext and local state remain usable.
 
-Each group receives independent random `groupSecret` and `relayGroupCapability` values. Platform storage persists them separately from the signed operation set. They must never be derived from the public group ID. Persistent storage reduces automatic eviction when granted, while the browser context remains the security boundary.
+Each group receives independent random `groupSecret` and `relayGroupCapability` values. Following removal, the coordinator generates fresh values and a fresh namespace, wraps them per remaining ML-KEM-768 device credential, and signs the epoch transition. The predecessor namespace receives the signed transition and its prior causal frontier. New operations use the current epoch. Platform storage persists them separately from the signed operation set. They must never be derived from the public group ID. Persistent storage reduces automatic eviction when granted, while the browser context remains the security boundary.
 
 ## No social recovery
 
-Protocol v2 has no threshold recovery. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning. Intentional signing-key and group-key rotation remain target work described in [cryptographic agility](15-cryptographic-agility.md).
+Protocol v2 has no threshold recovery. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning. Intentional signing-key upgrades and group-key epochs are implemented. Identity-wide root credential and directory-key rotation remain target work described in [cryptographic agility](15-cryptographic-agility.md).

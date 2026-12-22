@@ -31,6 +31,12 @@ describe('Splitwise review', () => {
         expect(transfer.expense).toMatchObject({ importedPayment: true, amountMinorUnits: 100, paidBy: a, splits: { [a]: 0, [b]: 100 } });
     });
 
+    it('requires an explicit number format for ambiguous thousands separators', () => {
+        const file = parseSplitwise(header + '2026-03-05,Taxi,Travel,"1,200",EUR,600,-600');
+        expect(previewSplitwise(file, [a, b], empty)[0].issue).toBe('invalid');
+        expect(previewSplitwise({ ...file, numberFormat: 'en' }, [a, b], empty)[0].expense?.amountMinorUnits).toBe(120000);
+    });
+
     it('rejects invalid headers and holds back malformed, ambiguous or unbalanced rows', () => {
         expect(() => parseSplitwise('A,B,C\n1,2,3')).toThrow();
         const file = parseSplitwise(header + ['2026-02-30,Cafe,Food,10,EUR,5,-5', '2026-01-01,Cafe,Food,10,EUR,0,0',

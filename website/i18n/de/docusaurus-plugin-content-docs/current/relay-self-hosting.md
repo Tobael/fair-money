@@ -77,7 +77,7 @@ npx wscat -c wss://relay.example.org/ws
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Gespeicherte IP-Zähler je Ratenbegrenzung |
 | `ADMISSION_DIFFICULTY_BITS` | `16` | Schwierigkeit des Arbeitsnachweises für neue Bereiche, `0` schaltet ihn ab |
 | `MAX_CONNECTIONS_PER_IP` | `50` | Gleichzeitige WebSockets je Client-IP |
-| `TRUST_PROXY` | `true` in Compose | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
+| `TRUST_PROXY` | `false` einzeln, `true` im Homelab | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
 | `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` einzeln, `cf-connecting-ip` im Homelab | Geprüfte Quelle der Besucher-IP |
 | `WS_IDLE_TIMEOUT_MS` | `300000` | WebSockets ohne Nachricht nach dieser Frist schließen |
 | `PAGE_SIZE` | `500` | Vorgänge pro Seite |
@@ -162,3 +162,5 @@ Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegeb
 - Begrenze Anfragen und Bandbreite zusätzlich am Reverse Proxy.
 - Protokolliere weder Abfrageparameter, WebSocket-Inhalte, Einladungslinks, Berechtigungen noch entschlüsselte Clientdaten.
 - Bei Datenbankverlust geht die Serverkopie verloren. Mitglieder mit den benötigten lokalen Vorgängen können sie wieder bereitstellen.
+
+Die Relay- und Web-Container laufen ohne Root-Rechte. Bestehende eingebundene SQLite-Verzeichnisse müssen bei gestopptem Relay für UID/GID 1000 beschreibbar sein. Das Projekt-Deployment sichert die vorhandene SQLite-Datenbank und ändert die Besitzrechte beim gestoppten Relay automatisch. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.

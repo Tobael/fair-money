@@ -20,7 +20,7 @@ export {
     verify,
 } from "./crypto.js";
 
-export { createDeviceIdentity, createRootIdentity, identityKeyPairSchema, rootIdentitySchema, deviceIdentitySchema } from './identity.js';
+export { createDeviceIdentity, createRootIdentity, ensureDeviceKeyAgreement, deviceKeyAgreementPublicKey, identityKeyPairSchema, rootIdentitySchema, deviceIdentitySchema } from './identity.js';
 export { computeSettlements, hasOpenBalance, type Settlement } from "./balance.js";
 export {
     deriveGroupKey,

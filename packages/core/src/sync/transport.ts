@@ -44,6 +44,10 @@ export interface Transport {
     /** Fetch every currently available operation through cursor pagination. */
     getOperations(groupId: GroupId): Promise<TransportEntry[]>;
 
+    /** Optional lightweight inventory and authenticated-envelope selection. */
+    getOperationIds?(groupId: GroupId): Promise<string[]>;
+    getOperationsByIds?(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]>;
+
     /** Atomically fetch and delete a disposable opaque namespace. */
     consumeEntries(groupId: GroupId): Promise<TransportEntry[]>;
 

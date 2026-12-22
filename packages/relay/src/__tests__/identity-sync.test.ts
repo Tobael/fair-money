@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import {
-    createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
-    groupAccessFromInviteV2, parseInviteV2, synchronizeGroupV2,
-    InMemoryOperationStorageV2, type GroupAccessV2, type IdentityDirectoryRecord, type IdentitySyncStorage,
+    createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
+    groupAccessFromInviteV2, parseInviteV2, synchronizeGroupV2, appendCommandV2, createRelayForAccess, relayNamespaceId, type GroupId,
+    InMemoryOperationStorageV2, type GroupAccessV2, type IdentityDirectoryRecord, type IdentitySyncStorage, type SignedOperationV2,
 } from '@fair-money/core';
 import { startRelay } from '../server.js';
 
@@ -14,6 +14,12 @@ class DeviceStore extends InMemoryOperationStorageV2 implements IdentitySyncStor
     private readonly records = new Map<string, IdentityDirectoryRecord>();
     async getGroupIds() { return [...new Set([...await super.getGroupIds(), ...this.access.keys()])]; }
     async storeGroupAccess(value: GroupAccessV2) { this.access.set(value.groupId, structuredClone(value)); }
+    async commitKeyRotation(previous: GroupAccessV2, expectedIds: string[], operations: SignedOperationV2[], next: GroupAccessV2) {
+        if (operations.length && (await this.getOperations(previous.groupId)).length !== expectedIds.length) throw new Error('History changed');
+        for (const operation of operations) await this.putOperation(operation);
+        await this.storeGroupAccess(next);
+    }
+    async advanceGroupAccess(_previous: GroupAccessV2, next: GroupAccessV2) { await this.storeGroupAccess(next); }
     async getGroupAccess(id: string) { return this.access.get(id) ?? null; }
     async deleteGroupAccess(id: string) { this.access.delete(id); }
     async getDirectoryRecords(id: string) { return [...this.records.values()].filter((record) => record.directoryId === id); }
@@ -22,6 +28,64 @@ class DeviceStore extends InMemoryOperationStorageV2 implements IdentitySyncStor
 }
 
 describe('identity discovery through the real relay', () => {
+    it('synchronizes rotated group epochs through the opaque relay without revealing new records to the old capability', async () => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `rotation-${crypto.randomUUID()}.db`), admissionDifficultyBits: 0 });
+        try {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const address = relay.address();
+            const url = `ws://${address.host === '0.0.0.0' ? '127.0.0.1' : address.host}:${address.port}`;
+            const creatorRoot = createRootIdentity('Alice');
+            const creator = { ...creatorRoot, device: createDeviceIdentity(creatorRoot.rootKeyPair, 'Phone'), directoryAccess: createGroupAccessV2(crypto.randomUUID(), url) };
+            const removedRoot = createRootIdentity('Bob');
+            const removed = { ...removedRoot, device: createDeviceIdentity(removedRoot.rootKeyPair, 'Phone'), directoryAccess: createGroupAccessV2(crypto.randomUUID(), url) };
+            const creatorStore = new DeviceStore();
+            const removedStore = new DeviceStore();
+            const groups = new GroupServiceV2(creatorStore);
+            const state = await groups.createGroup({ creator: creator.rootKeyPair, creatorDisplayName: 'Alice', groupName: 'Trip',
+                rotationCoordinatorDevicePublicKey: creator.device.deviceKeyPair.publicKey });
+            const id = state.groupId;
+            const access = createGroupAccessV2(id, url);
+            await creatorStore.storeGroupAccess(access);
+            await groups.authorizeDevice(id, creator.rootKeyPair, creator.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(creator.device));
+            const slot = crypto.randomUUID();
+            await groups.createParticipantSlot(id, creator.rootKeyPair, 'Bob', slot);
+            const { invite } = await groups.issueInviteForGroup(id, { ...access, actor: creator.rootKeyPair, participantId: slot, joinBaseUrl: 'https://join.example' });
+            const claim = await groups.claimInvite(removed.rootKeyPair, invite.url);
+            const confirmation = appendCommandV2({ history: await groups.getOperations(id), actor: creator.rootKeyPair,
+                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
+            await groups.acceptOperations(id, [confirmation]);
+            await groups.authorizeDevice(id, removed.rootKeyPair, removed.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(removed.device));
+            const remote = new GroupServiceV2(removedStore);
+            await remote.acceptOperations(id, await groups.getOperations(id));
+            await removedStore.storeGroupAccess(access);
+            const sync = new IdentitySyncService(creatorStore, creator);
+            expect((await sync.synchronize()).errors.size).toBe(0);
+            await groups.disableParticipantSlot(id, creator.rootKeyPair, slot);
+            expect((await sync.synchronize()).errors.size).toBe(0);
+            const rotated = (await creatorStore.getGroupAccess(id))!;
+            expect(rotated.keyEpoch).toBe(1);
+            const expense = await groups.createExpense(id, creator.device.deviceKeyPair, {
+                description: 'After rotation', currency: 'EUR', amountMinorUnits: 100,
+                paidBy: state.creatorParticipantId, splits: { [state.creatorParticipantId]: 100 },
+            });
+            expect((await sync.synchronize()).errors.size).toBe(0);
+            const oldRelay = createRelayForAccess(access);
+            const newRelay = createRelayForAccess(rotated);
+            try {
+                await oldRelay.connect(id as GroupId);
+                await newRelay.connect(relayNamespaceId(rotated) as GroupId);
+                const historical = await oldRelay.getOperations(id as GroupId);
+                expect(historical.some(entry => entry.operationId === rotated.rotationOperationId)).toBe(true);
+                expect(historical.some(entry => entry.operationId === expense.operationId)).toBe(false);
+                expect((await newRelay.getOperations(relayNamespaceId(rotated) as GroupId)).some(entry => entry.operationId === expense.operationId)).toBe(true);
+            } finally { await oldRelay.disconnectAll(); await newRelay.disconnectAll(); }
+            await new IdentitySyncService(removedStore, removed).synchronize();
+            expect((await removedStore.getGroupAccess(id))?.groupSecret).toBe(access.groupSecret);
+            expect(await remote.getOperations(id)).not.toContainEqual(expense);
+        } finally { vi.unstubAllGlobals(); await relay.close(); }
+    });
+
     it.each(['targeted', 'any-unclaimed-slot'] as const)('joins a separate identity through a compact %s invitation', async (scope) => {
         vi.stubGlobal('WebSocket', WebSocket);
         const relay = startRelay({ port: 0, dbPath: join(tmpdir(), `compact-invite-${crypto.randomUUID()}.db`), admissionDifficultyBits: 8, pageSize: 2 });
@@ -37,7 +101,7 @@ describe('identity discovery through the real relay', () => {
             const participantId = crypto.randomUUID();
             await creatorGroups.createParticipantSlot(state.groupId, creator.rootKeyPair, 'Bob', participantId);
             const access = createGroupAccessV2(state.groupId, url);
-            const issued = await creatorGroups.issueInviteForGroup(state.groupId, {
+            const issued = await creatorGroups.issueInviteForGroup(state.groupId, { confirmationRequired: false,
                 ...access, actor: creator.rootKeyPair, scope, participantId: scope === 'targeted' ? participantId : undefined,
                 joinBaseUrl: 'https://join.example',
             });
@@ -76,7 +140,7 @@ describe('identity discovery through the real relay', () => {
             await creatorGroups.createParticipantSlot(groupId, creator.rootKeyPair, 'Bob', bobId);
             await creatorGroups.createParticipantSlot(groupId, creator.rootKeyPair, 'Charlie', charlieId);
             const access = createGroupAccessV2(groupId, url);
-            const issued = await creatorGroups.issueInviteForGroup(groupId, {
+            const issued = await creatorGroups.issueInviteForGroup(groupId, { confirmationRequired: false,
                 ...access, actor: creator.rootKeyPair, scope: 'any-unclaimed-slot-reusable', joinBaseUrl: 'https://join.example',
             });
             const invite = parseInviteV2(issued.invite.url);
@@ -121,7 +185,7 @@ describe('identity discovery through the real relay', () => {
             expect((await browserSync.synchronize()).errors.size).toBe(0);
             const phoneGroups = new GroupServiceV2(phoneStore);
             const group = await phoneGroups.createGroup({ creator: root.rootKeyPair, groupName: 'Created after enrollment', creatorDisplayName: 'Alice' });
-            await phoneGroups.authorizeDevice(group.groupId, root.rootKeyPair, phone.device.deviceKeyPair.publicKey, 'Phone');
+            await phoneGroups.authorizeDevice(group.groupId, root.rootKeyPair, phone.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(phone.device));
             await phoneStore.storeGroupAccess(createGroupAccessV2(group.groupId, url));
             expect((await phoneSync.synchronize()).errors.size).toBe(0);
             expect((await browserSync.synchronize()).errors.size).toBe(0);

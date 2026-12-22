@@ -652,7 +652,7 @@ const en: Translations = {
         exportButton: 'Export identity and groups',
         importButton: 'Import identity and groups',
         passwordPrompt: 'Backup password',
-        passwordMinLength: 'Password must be at least 6 characters',
+        passwordMinLength: 'Password must be at least 12 characters',
         exporting: 'Encrypting…',
         importing: 'Decrypting…',
         exportSuccess: 'Identity exported successfully!',

@@ -95,12 +95,12 @@ export async function recover(json: string, relay: (access: GroupAccessV2) => Tr
     });
 }
 
-async function readPassword(): Promise<string> {
+async function readPassword(label = 'Export password: '): Promise<string> {
     const silentOutput = new Writable({ write(_chunk, _encoding, done) { done(); } });
     const prompt = createInterface({ input: process.stdin, output: silentOutput, terminal: true });
     const abort = new AbortController();
     prompt.once('SIGINT', () => abort.abort());
-    process.stderr.write('Export password: ');
+    process.stderr.write(label);
     try {
         return await prompt.question('', { signal: abort.signal });
     } finally {
@@ -134,7 +134,17 @@ async function main() {
         process.exitCode = 2;
         return;
     }
-    const encrypted = await encryptIdentity(JSON.stringify(snapshot), password);
+    let exportPassword = password;
+    while (exportPassword.length < 12) {
+        exportPassword = await readPassword('New backup password (at least 12 characters): ');
+        if (exportPassword.length < 12) continue;
+        const confirmation = await readPassword('Confirm new backup password: ');
+        if (confirmation !== exportPassword) {
+            console.error('Passwords do not match.');
+            exportPassword = '';
+        }
+    }
+    const encrypted = await encryptIdentity(JSON.stringify(snapshot), exportPassword);
     const folder = await mkdtemp(join(tmpdir(), 'fair-money-restored-'));
     const path = join(folder, 'fair-money-restored.json');
     await writeFile(path, encrypted, { flag: 'wx', mode: 0o600 });

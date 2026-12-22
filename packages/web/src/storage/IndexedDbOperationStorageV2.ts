@@ -6,6 +6,7 @@ import {
     signedOperationV2Schema,
     storedRootIdentitySchema,
     deviceIdentitySchema,
+    ensureDeviceKeyAgreement,
     parseIdentityDirectoryRecord,
     verifyOperationV2,
     signingSuiteForKey,
@@ -14,6 +15,8 @@ import {
     deriveGroupStateV2,
     groupAccessV2Schema,
     groupAccessMatches,
+    archiveGroupAccess,
+    assertRotatedAccessV2,
     type GroupAccessStorageV2,
     type GroupAccessV2,
     type OperationStorageV2,
@@ -154,7 +157,7 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         );
         return records
             .map(({ operation }) => signedOperationV2Schema.parse(operation))
-            .sort((a, b) => a.lamportClock - b.lamportClock || a.operationId.localeCompare(b.operationId));
+            .sort((a, b) => a.lamportClock - b.lamportClock || (a.operationId < b.operationId ? -1 : a.operationId > b.operationId ? 1 : 0));
     }
 
     async getGroupIds(): Promise<string[]> {
@@ -233,8 +236,42 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         if (existing && !groupAccessMatches(existing, parsed)) {
             throw new Error('Group access conflicts with retained access');
         }
-        store.put(parsed);
+        store.put(existing && (existing.previousEpochs || parsed.previousEpochs) ? archiveGroupAccess(existing, parsed) : parsed);
         await transactionDone(transaction);
+    }
+
+    async advanceGroupAccess(previous: GroupAccessV2, next: GroupAccessV2): Promise<void> {
+        await this.commitKeyRotation(previous, [], [], next);
+    }
+
+    async commitKeyRotation(previous: GroupAccessV2, expectedIds: string[], additions: SignedOperationV2[], next: GroupAccessV2): Promise<void> {
+        const parsed = groupAccessV2Schema.parse(next);
+        if (parsed.groupId !== previous.groupId) throw new Error('Rotation group mismatch');
+        const transaction = (await this.database).transaction([GROUP_ACCESS, OPERATIONS, HIDDEN_GROUPS], 'readwrite');
+        const done = transactionDone(transaction);
+        const accesses = transaction.objectStore(GROUP_ACCESS);
+        const operations = transaction.objectStore(OPERATIONS);
+        try {
+            const retained = await requestResult(accesses.get(previous.groupId)) as GroupAccessV2 | undefined;
+            if (!retained || !groupAccessMatches(retained, previous) || await requestResult(transaction.objectStore(HIDDEN_GROUPS).get(previous.groupId))) {
+                throw new Error('Group access changed during rotation');
+            }
+            const current = await requestResult(operations.index('groupId').getAll(previous.groupId)) as StoredOperationV2[];
+            const expected = new Set(expectedIds);
+            if (additions.length && (current.length !== expected.size || current.some(record => !expected.has(record.operationId)))) {
+                throw new Error('History changed during key rotation');
+            }
+            const history = [...current.map(record => record.operation), ...additions];
+            deriveGroupStateV2(history);
+            assertRotatedAccessV2(parsed, history, true);
+            for (const operation of additions) operations.put({ operationId: operation.operationId, groupId: operation.groupId, operation } satisfies StoredOperationV2);
+            accesses.put(parsed);
+        } catch (error) {
+            try { transaction.abort(); } catch { /* Already aborted or completed. */ }
+            await done.catch(() => undefined);
+            throw error;
+        }
+        await done;
     }
 
     async getGroupAccess(groupId: string): Promise<GroupAccessV2 | null> {
@@ -262,6 +299,22 @@ export class IndexedDbOperationStorageV2 implements OperationStorageV2, GroupAcc
         const transaction = (await this.database).transaction(IDENTITY, 'readonly');
         const stored = await requestResult(transaction.objectStore(IDENTITY).get('current')) as StoredIdentity | undefined;
         return stored ? this.validateIdentity(stored) : null;
+    }
+
+    async loadIdentityWithKeyAgreement(): Promise<StoredIdentity | null> {
+        const transaction = (await this.database).transaction(IDENTITY, 'readwrite');
+        const done = transactionDone(transaction);
+        const store = transaction.objectStore(IDENTITY);
+        const value = await requestResult(store.get('current')) as StoredIdentity | undefined;
+        if (!value) {
+            await done;
+            return null;
+        }
+        const identity = this.validateIdentity(value);
+        const device = ensureDeviceKeyAgreement(identity.device);
+        if (device !== identity.device) store.put({ root: identity.root, device }, 'current');
+        await done;
+        return { root: identity.root, device };
     }
 
     /** Check writes before onboarding. The probe exists only inside this transaction. */

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { GroupId, GroupStateV2 } from '@fair-money/core';
+import { MAX_AMOUNT_MINOR_UNITS_V2, type GroupId, type GroupStateV2 } from '@fair-money/core';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { paymentPlans } from '../utils/statement';
@@ -22,9 +22,9 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
 }) {
     const { t: { groupDetail: text }, locale } = useI18n();
     const id = useId();
-    const [value, setValue] = useState(() => decimal(maximum, precision(currency)).replace('.', locale === 'de' ? ',' : '.'));
+    const [value, setValue] = useState(() => decimal(Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V2), precision(currency)).replace('.', locale === 'de' ? ',' : '.'));
     const amount = amountToMinorUnits(value, precision(currency));
-    const valid = amount > 0 && amount <= maximum;
+    const valid = amount > 0 && amount <= Math.min(maximum, MAX_AMOUNT_MINOR_UNITS_V2);
     const formatted = valid ? formatMoney(BigInt(amount), currency, locale) : '';
     return (
         <div className="mt-2 space-y-2">
@@ -117,7 +117,13 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV2; myId?: s
                                     {payment.concurrent && <strong className="ml-2 text-amber-900">{text.parallelPayment}</strong>}
                                 </p>
                                 {payment.voidedAt ? <p className="text-xs">{text.cancelled} · {new Date(payment.voidedAt).toLocaleString(locale)}</p>
-                                    : payment.from === myId && (
+                                    : payment.disputedAt ? <p className="text-xs text-red-700">{locale === 'de' ? 'Zahlung widersprochen' : 'Payment disputed'}</p>
+                                    : payment.to === myId ? (
+                                        <ConfirmationAction destructive description={locale === 'de' ? 'Dieser Zahlung widersprechen und den offenen Saldo wiederherstellen?' : 'Dispute this payment and restore the outstanding balance?'}
+                                            onConfirm={() => run(() => applyChanges(state, [{ type: 'SettlementDisputed', paymentOperationId: payment.operationId }]))}>
+                                            <Button variant="ghost" size="sm" disabled={busy}>{locale === 'de' ? 'Widersprechen' : 'Dispute'}</Button>
+                                        </ConfirmationAction>
+                                    ) : payment.from === myId && (
                                         <ConfirmationAction destructive description={text.cancelPaymentHint}
                                             onConfirm={() => run(() => applyChanges(state, [{ type: 'SettlementVoided', paymentOperationId: payment.operationId }]))}>
                                             <Button variant="ghost" size="sm" disabled={busy}>{text.cancelPayment}</Button>

@@ -70,6 +70,20 @@ describe('protocol v2 relay', () => {
     it('answers PING without group authorization', async () => {
         const ws = new WebSocket(wsUrl); await waitForOpen(ws); const response = waitForMessage<{ type: string }>(ws); send(ws, { type: 'PING' }); expect((await response).type).toBe('PONG'); ws.close();
     });
+    it('rejects malformed messages and HTTP bodies without crashing the relay', async () => {
+        const ws = new WebSocket(wsUrl);
+        await waitForOpen(ws);
+        for (const invalid of [null, [], { type: 'GET_OPERATIONS', groupId: groupId(), capability, cursor: 0, limit: 1.5 }]) {
+            const response = waitForMessage<{ type: string }>(ws);
+            send(ws, invalid);
+            expect((await response).type).toBe('ERROR');
+        }
+        expect((await fetch(baseUrl + '/api/v2/health', { method: 'POST', body: 'x'.repeat(8192) })).status).toBe(413);
+        const pong = waitForMessage<{ type: string }>(ws);
+        send(ws, { type: 'PING' });
+        expect((await pong).type).toBe('PONG');
+        ws.close();
+    });
     it('registers an empty group on first capability use and rejects a different capability', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws);
         const registered = waitForMessage<{ type: string; operations: unknown[] }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0 });
@@ -96,6 +110,21 @@ describe('protocol v2 relay', () => {
         const secondResponse = waitForMessage<{ operations: unknown[]; hasMore: boolean }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: first.nextCursor });
         const second = await secondResponse; expect(second.operations).toHaveLength(1); expect(second.hasMore).toBe(false); ws.close();
     });
+    it('lists IDs without ciphertext and fetches only requested operations', async () => {
+        const ws = new WebSocket(wsUrl); await waitForOpen(ws);
+        const id = groupId(); const first = operationId(); const second = operationId();
+        for (const op of [first, second]) send(ws, { type: 'PUBLISH_OPERATION', groupId: id, capability, operationId: op, encryptedOperation: encrypted(op) });
+        const inventory = waitForMessage<{ operations: Array<{ operationId: string; encryptedOperation: string }> }>(ws);
+        send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0, inventory: true });
+        expect((await inventory).operations).toEqual([
+            expect.objectContaining({ operationId: first, encryptedOperation: '' }),
+            expect.objectContaining({ operationId: second, encryptedOperation: '' }),
+        ]);
+        const selected = waitForMessage<{ operations: Array<{ operationId: string; encryptedOperation: string }> }>(ws);
+        send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0, ids: [second] });
+        expect((await selected).operations).toEqual([expect.objectContaining({ operationId: second, encryptedOperation: encrypted(second) })]);
+        ws.close();
+    });
     it('rejects reads using the wrong capability', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws); send(ws, { type: 'PUBLISH_OPERATION', groupId: id, capability, operationId: operationId(), encryptedOperation: encrypted('root') });
         await new Promise((resolve) => setTimeout(resolve, 30)); const response = waitForMessage<{ code: string }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability: wrongCapability, cursor: 0 }); expect((await response).code).toBe('UNAUTHORIZED'); ws.close();
@@ -115,6 +144,9 @@ describe('protocol v2 relay', () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws);
         send(ws, { type: 'PUBLISH_OPERATION', groupId: id, capability, operationId: operationId(), encryptedOperation: encrypted('group') });
         await new Promise((resolve) => setTimeout(resolve, 30));
+        const converted = waitForMessage<{ code: string }>(ws);
+        send(ws, { type: 'PUBLISH_DISPOSABLE', groupId: id, capability, operationId: operationId(), encryptedOperation: encrypted('malicious') });
+        expect((await converted).code).toBe('UNAUTHORIZED');
         const response = waitForMessage<{ code: string }>(ws); send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability });
         expect((await response).code).toBe('UNAUTHORIZED'); ws.close();
     });

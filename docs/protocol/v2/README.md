@@ -49,9 +49,9 @@ flowchart LR
     B --> Merge
 ```
 
-Clients validate parents before children. A deterministic topological order uses `(lamportClock ascending, operationId ascending)` for simultaneously eligible operations. The graph, rather than this presentation order, determines causality.
+Clients validate parents before children. A deterministic topological order uses `(lamportClock ascending, operationId ascending)` with ASCII code-unit comparison for simultaneously eligible operations. The graph, rather than this presentation order, determines causality.
 
-Two operations are concurrent when neither is an ancestor of the other. Clients MUST retain valid concurrent operations.
+When more than 32 heads exist, signed `HistoryMerged` operations join batches of at most 32 parents without changing domain state. Two operations are concurrent when neither is an ancestor of the other. Clients MUST retain valid concurrent operations.
 
 Projection inputs are operations that have already passed schema, hash, signature, causal, and authorization validation. Projection conflict rules MUST NOT turn an invalid operation into an accepted one.
 
@@ -81,11 +81,11 @@ stateDiagram-v2
     Consumed --> [*]
 ```
 
-For a single-use invitation, the 32-byte random capability secret is encoded as unpadded base64url. The signed issue stores `SHA-256(secretBytes)` and the signed claim discloses the secret inside encrypted group history. Authorization compares the hashes in constant time. Historical single-use claims and issue operations retain their original format and meaning.
+For a historical single-use invitation, the 32-byte random capability secret is encoded as unpadded base64url. The signed issue stores `SHA-256(secretBytes)` and the signed claim discloses the secret inside encrypted group history. Authorization compares the hashes in constant time. Historical single-use claims and issue operations retain their original format and meaning.
 
-For a reusable invitation, generate a dedicated ML-DSA-65 key pair from a random 32-byte seed. The encrypted invitation carries the seed in `claimSecret`. The signed issue has scope `any-unclaimed-slot-reusable`, `secretCommitment` equal to `SHA-256(seedBytes)`, and `proofPublicKey` equal to the explicitly tagged ML-DSA-65 public key. The seed remains outside the operation history.
+For a proof-backed targeted or reusable invitation, generate a dedicated ML-DSA-65 key pair from a random 32-byte seed. The encrypted invitation carries the seed in `claimSecret`. The signed issue has the intended scope, `secretCommitment` equal to `SHA-256(seedBytes)`, and `proofPublicKey` equal to the explicitly tagged ML-DSA-65 public key. The seed remains outside the operation history.
 
-A reusable `ParticipantSlotClaimed` operation contains `issueOperationId` and `claimProof`, with no `claimSecret` field. `claimProof` is an ML-DSA-65 signature, encoded using the existing tagged signature format, on the RFC 8785 canonical JSON object with exactly these fields:
+A proof-backed `ParticipantSlotClaimed` operation contains `issueOperationId` and `claimProof`, with no `claimSecret` field. `claimProof` is an ML-DSA-65 signature, encoded using the existing tagged signature format, on the RFC 8785 canonical JSON object with exactly these fields:
 
 | Field | Value |
 |---|---|
@@ -96,7 +96,7 @@ A reusable `ParticipantSlotClaimed` operation contains `issueOperationId` and `c
 | `participantId` | Chosen slot UUID |
 | `claimantRootPublicKey` | Claimant's root public key |
 
-The claimant root also signs the complete claim operation as usual. Validators select the causal issue and verify the proof against its signed public key. Clients verify the invite seed commitment and its derived public key before offering a claim. The proof cannot be reused for a different group, issue, slot or claimant. ML-DSA-65 uses the existing signing implementation ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
+Format 3 issues carry signed `confirmationRequired: true`. The claimant root signs the request and a creator-authorized key signs `ParticipantSlotClaimConfirmed` with the exact request operation ID. A pending request does not assign a slot or authorize a device. The creator checks an identity verification code before approval. A single-use capability is consumed on confirmation. The claimant root also signs the complete claim operation as usual. Validators select the causal issue and verify the proof against its signed public key. Clients verify the invite seed commitment and its derived public key before offering a claim. The proof cannot be reused for a different group, issue, slot or claimant. ML-DSA-65 uses the existing signing implementation ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
 
 A reusable capability remains active even when every slot is claimed. It cannot authorize a claim without an eligible unclaimed slot. Later-created slots are eligible, and the same link becomes usable again. Slots explicitly reset after the issue require a new capability, including when the old capability is reusable. The creator may revoke the link at any time, including when the group is full. A root already controlling an active slot cannot claim an additional slot using a reusable capability. A causally repeated reusable capability ID is invalid.
 
@@ -114,23 +114,27 @@ An optional `displayExpiresAt` is advisory metadata. Authorization uses the sign
 | `ParticipantSlotDisabled` | Creator-authorized key; creator slot cannot be disabled |
 | `ClaimCapabilityIssued` | Creator-authorized key; targeted slot or at least one generic candidate is unclaimed |
 | `ClaimCapabilityRevoked` | Creator-authorized key; capability is active in causal state (reusable links can be revoked after claims) |
-| `ParticipantSlotClaimed` | Claimant root key plus a valid single-use secret or reusable signature proof |
+| `ParticipantSlotClaimed` | Claimant root key plus an applicable capability proof |
+| `ParticipantSlotClaimConfirmed` | Creator-authorized key; eligible causal pending claim |
+| `HistoryMerged` | Signed graph merge, no domain effect |
+| `SecurityPolicyActivated` | Creator-authorized key; signed causal frontier for legacy policy activation |
 | `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Creator-authorized key; target is claimed and not creator |
 | `ExpenseCreated` | Authorized device of an active claimed participant |
 | `ExpenseCorrected` | Active claimed participant device allowed by the group's signed edit policy |
 | `ExpenseVoided` | Active claimed participant device allowed by the group's signed edit policy |
 | `SettlementVoided` | Active device of the original payer voids its own payment record |
-| `SettlementCreated` | Authorized device of the paying participant |
-| `DeviceAuthorized` | Owning root key |
+| `SettlementCreated` | Authorized device of the paying participant; amount bounded by causal open balance under security policy 1 |
+| `SettlementDisputed` | Authorized recipient device, referencing the original payment operation |
+| `DeviceAuthorized` | Owning root key plus device possession signature under security policy 1 |
 | `DeviceRevoked` | Owning root key or another already authorized owner device |
 
 The product default remains provisional, but each group's selected policy is signed into `GroupCreated` so clients cannot diverge through local configuration.
 
 ## Expense projection
 
-- Expense IDs are stable UUIDs supplied by `ExpenseCreated` and unique within a group.
-- Corrections and voids reference the original expense ID directly.
+- Expense IDs are application UUIDs. Concurrent creations sharing one UUID remain distinct by authenticated creation operation ID.
+- New corrections and voids reference the original creation operation ID. Legacy UUID references resolve in the operation’s causal history.
 - Among concurrent or sequential corrections, the greatest `(lamportClock, operationId)` is effective.
 - Any accepted void makes the expense void. Protocol v2 has no unvoid operation.
 - If projection metadata exposes one representative among multiple accepted voids, it uses the lowest `(lamportClock, operationId)`; this does not change the permanent void status.
@@ -147,7 +151,7 @@ The product default remains provisional, but each group's selected policy is sig
 
 ## Device rules
 
-Root keys identify people; device keys sign routine operations. Device authorization is scoped to one root identity. Revocation applies prospectively in causal state and cannot invalidate historically valid operations. A revoked device public key MUST NOT be authorized again; enrollment uses a new device key.
+Root keys identify people; device keys sign routine operations. Device authorization is scoped to one root identity. A revocation signs a causal cutoff. Financial operations by the revoked device outside that cutoff have no balance effect. The same cutoff applies to members removed from slots. Operations included in the signed cutoff retain their effects. New groups set `GroupCreated.securityVersion: 1`. A creator can activate this policy for a legacy group by signing `SecurityPolicyActivated` with `version: 1` and its retained frontier. The device possession signature signs canonical JSON with domain `fair-money:v2:device-authorization:1` and fields `groupId`, `ownerRootPublicKey`, `devicePublicKey`, and `deviceName`. When present, a tagged `keyAgreementPublicKey` (ML-KEM-768 public key, base64url) is included in the signed proof binding. A device may add its first key-agreement credential under the same owner without changing its signing key. Legacy registrations in prior history remain readable. Group-key rotation excludes removed identities from later distributed keys as described below. A revoked device public key MUST NOT be authorized again; enrollment uses a new device key.
 
 ## Relay namespace admission
 
@@ -161,19 +165,33 @@ New namespaces set `relayCipherVersion: 1` in group access. For this version, HK
 
 The retained group access selects the cipher version. Clients MUST reject unknown or conflicting versions and MUST NOT try another cipher on authentication failure. Existing namespaces retain their format, allowing immutable relay records and local history to be read. The relay continues to treat the frame as opaque bytes.
 
+## Group key epochs and rotation
+
+A creator device is designated by `GroupCreated.rotationCoordinatorDevicePublicKey` or, for older groups, by `SecurityPolicyActivated.rotationCoordinatorDevicePublicKey`. If absent, the earliest proved creator device in causal replay is used. Revoking the coordinator transfers the role to the earliest privately authorized creator device in the revocation's causal state, or an eligible subsequent registration. Each member removal or reset of an occupied slot immediately changes financial authorization. The current coordinator creates a rotation when each remaining claimed root has at least one published, active ML-KEM-768 device credential.
+
+The coordinator chooses a new random UUID namespace, a random rotation UUID, and independent 32-byte group-secret and relay-capability values. Concatenate group secret then relay capability and compute SHA-256 of those 64 bytes as `materialCommitment`. A `GroupKeyDistribution` operation contains `rotationId`, positive `epoch`, `relayNamespaceId`, `materialCommitment`, the prior `GroupKeyRotated` ID as `previousRotationId` for later epochs, and up to 16 recipient wraps. The `GroupKeyRotated` operation commits the same descriptor and references all distributions through its causal parents. The receiver verifies exactly one wrap for each eligible active device, with at least one device for every claimed root. The commit actor is the coordinator signing device.
+
+Each wrap contains `recipientId` equal to SHA-256 of the UTF-8 device signing public key, the 1,088-byte ML-KEM-768 `kemCiphertext`, and the 92-byte AES-GCM `encryptedMaterial` frame (12-byte random nonce, encrypted 64-byte material, 16-byte tag), using canonical unpadded base64url for ciphertext fields. The public KEM key is 1,184 bytes and the device stores an independent 64-byte seed ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)).
+
+The wrap AAD is RFC 8785 canonical JSON of these fields: `domain: fair-money:v2:group-key-wrap:ml-kem-768:1`, `groupId`, `recipientId`, `rotationId`, `epoch`, `previousRotationId` (null in epoch 1), `relayNamespaceId`, and `materialCommitment`. Use the 32-byte ML-KEM shared secret as HKDF-SHA-256 input, the canonical AAD bytes as salt, and UTF-8 info `fair-money:v2:group-key-wrap:1`, obtaining a 32-byte AES key. After unwrapping, compare the SHA-256 material commitment with the signed descriptor. [RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)
+
+Access under a new epoch pins relay cipher version 2. Derive the AES key with HKDF-SHA-256 using the new group secret, UTF-8 salt `<groupId>:<epoch>:<relayNamespaceId>:<rotationOperationId>`, and UTF-8 info `fair-money:relay-cipher:2:aes-256-gcm`. The envelope prefix is byte 2. AAD is `fair-money:relay-cipher:2:<groupId>:<epoch>:<relayNamespaceId>:<rotationOperationId>:<operationId>`. The new relay namespace uses the independently generated new relay capability. The logical group UUID and signed operation IDs do not change.
+
+The signed rotation revokes active capabilities issued before the transition. Prior access remains in local archives, restricted to republication of the transition and its prior causal frontier. Successor records are published under the new access. Concurrent unauthorized coordinator rotations outside a signed revocation cutoff are ineffective, and their descendant ciphertext is never republished under the predecessor key. The store commits locally prepared operations and access together while checking the retained frontier. A rotation that would require conflicting offline membership or device credentials waits for a consistent authenticated recipient set.
+
 ## Encrypted invitation package
 
-The canonical invitation URL is `https://<join-domain>/invite/1.<ciphertext>#key=<decryption-key>` for single-use invitations and `https://<join-domain>/invite/2.<ciphertext>#key=<decryption-key>` for reusable open invitations.
+The canonical new invitation URL is `https://<join-domain>/invite/3.<ciphertext>#key=<decryption-key>` before a key rotation and `https://<join-domain>/invite/4.<ciphertext>#key=<decryption-key>` after one. Formats 1 and 2 remain readable for historical single-use and reusable invitations.
 
 - `<ciphertext>` is unpadded base64url of a 12-byte nonce followed by AES-256-GCM ciphertext and its authentication tag.
 - `<decryption-key>` is an independent random 32-byte AES key encoded as 43-character unpadded base64url.
-- The prefix `1.` selects invitation format 1. Its AAD is the UTF-8 string `fair-money:invite:1:aes-256-gcm:cbor`. The prefix `2.` selects reusable invitation format 2, using AAD `fair-money:invite:2:aes-256-gcm:cbor`. The scopes and formats are bound and validated together.
+- The prefix `1.` selects invitation format 1. Its AAD is the UTF-8 string `fair-money:invite:1:aes-256-gcm:cbor`. The prefix `2.` selects reusable invitation format 2, using AAD `fair-money:invite:2:aes-256-gcm:cbor`. Format 3 uses AAD `fair-money:invite:3:aes-256-gcm:cbor` and the same tuple. Its authenticated prefix sets the logical payload field `confirmationRequired: true`. Format 4 uses AAD `fair-money:invite:4:aes-256-gcm:cbor`, sets the logical confirmation requirement, and appends the relay namespace UUID, positive key epoch, and rotation operation hash to the tuple. Its cipher version is 2. The scopes and formats are bound and validated together.
 - The decrypted bytes are a definite-length, deterministically encoded CBOR array (RFC 8949). UUIDs, hashes, and secrets are encoded as byte strings. The decoded logical payload MUST conform to `invite.schema.json`.
 - The join host receives the ciphertext path but browsers do not send the fragment key in HTTP requests.
 - Clients MUST preserve the fragment across cold start, warm start, copy/paste, and platform-link delivery.
 - A missing fragment, authentication failure, unknown field, insecure join URL, or non-HTTPS/WSS relay URL MUST fail closed.
 
-Invitation formats 1 and 2 have exactly these array positions:
+Invitation formats 1, 2 and 3 have exactly these array positions:
 
 | Index | Field | CBOR type |
 |---:|---|---|
@@ -192,7 +210,7 @@ Invitation formats 1 and 2 have exactly these array positions:
 
 Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Unversioned invitation URLs remain readable with the original `fair-money:v2:invite` AAD and canonical JSON payload. An unversioned invitation has no relay cipher version and supports only the original single-use scopes. Unknown numeric prefixes produce an upgrade-required error and never attempt legacy decryption. Clients bound the encoded token to 16,384 characters.
 
-The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. For format 2, it also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
+The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. For formats 2, 3 and 4, it also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
 
 Fragment removal by a messenger or copy operation makes the link unusable but does not reveal its contents. The landing page therefore also needs an explicit full-link/code copy fallback.
 
@@ -211,3 +229,5 @@ Fragment removal by a messenger or copy operation makes the link unusable but do
 - [Canonicalization and signature vectors](test-vectors.json)
 - [Compact invitation, relay cipher and ML-DSA interoperability vectors](crypto-agility-vectors.json)
 - [Projection and conflict vectors](projection-vectors.json)
+
+Under security policy 1, new expense and payment amounts are limited to 1,000,000,000 minor units per operation. Split totals use integer arithmetic. A payment dispute removes the disputed payment’s effect from balances while preserving the original signed record.

@@ -1,9 +1,9 @@
 import { parse } from 'csv-parse/browser/esm/sync';
-import { expenseDataV2Schema, type ExpenseDataV2, type GroupStateV2 } from '@fair-money/core';
+import { expenseDataV2Schema, MAX_AMOUNT_MINOR_UNITS_V2, type ExpenseDataV2, type GroupStateV2 } from '@fair-money/core';
 import { amountToMinorUnits } from './expense-splits';
 import { currencies, precision } from './money';
 
-export type SplitwiseData = { names: string[]; rows: string[][]; german: boolean };
+export type SplitwiseData = { names: string[]; rows: string[][]; german: boolean; numberFormat?: 'de' | 'en' };
 export type RowIssue = 'ambiguous' | 'invalid' | 'duplicate' | 'unbalanced';
 export type ImportRow = { index: number; description: string; expense?: ExpenseDataV2; issue?: RowIssue };
 
@@ -41,10 +41,25 @@ function signature(expense: ExpenseDataV2) {
         expense.amountMinorUnits, expense.paidBy, Object.entries(expense.splits).filter(([, value]) => value).sort()]);
 }
 
-function signedAmount(text: string, digits: number) {
+function signedAmount(text: string, digits: number, format: SplitwiseData['numberFormat']) {
     const negative = text.startsWith('-');
     const raw = negative ? text.slice(1) : text;
-    const normalized = raw.replace(',', '.').replace(/(\.\d*?)0+$/, '$1');
+    let normalized = raw;
+    if (format) {
+        const grouping = format === 'de' ? '.' : ',';
+        const separator = format === 'de' ? ',' : '.';
+        const [whole, fraction, ...extra] = raw.split(separator);
+        if (extra.length || fraction?.includes(grouping)) return NaN;
+        if (whole.includes(grouping)) {
+            const groups = whole.split(grouping);
+            if (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(group => !/^\d{3}$/.test(group))) return NaN;
+        }
+        normalized = whole.split(grouping).join('') + (fraction === undefined ? '' : '.' + fraction);
+    } else {
+        if (/^[0-9]+[.,][0-9]{3}$/.test(raw) || (raw.includes(',') && raw.includes('.'))) return NaN;
+        normalized = raw.replace(',', '.');
+    }
+    normalized = normalized.replace(/(\.\d*?)0+$/, '$1');
     return (negative ? -1 : 1) * amountToMinorUnits(normalized, digits);
 }
 
@@ -60,9 +75,9 @@ export function previewSplitwise(data: SplitwiseData, ids: string[], group: Pick
         const currency = code?.toUpperCase();
         if (!currencies.includes(currency) || shares.length !== ids.length) return { ...item, issue: 'invalid' };
         const digits = precision(currency);
-        const amount = signedAmount(cost, digits);
-        const net = shares.map(value => signedAmount(value || '0', digits));
-        if (!(amount > 0) || !net.every(Number.isSafeInteger)) return { ...item, issue: 'invalid' };
+        const amount = signedAmount(cost, digits, data.numberFormat);
+        const net = shares.map(value => signedAmount(value || '0', digits, data.numberFormat));
+        if (!(amount > 0) || amount > MAX_AMOUNT_MINOR_UNITS_V2 || !net.every(Number.isSafeInteger)) return { ...item, issue: 'invalid' };
         if (net.reduce((sum, n) => sum + BigInt(n), 0n) !== 0n) return { ...item, issue: 'unbalanced' };
         const payer = net.findIndex(n => n > 0);
         if (payer < 0 || net.filter(n => n > 0).length !== 1 || net[payer] > amount) return { ...item, issue: 'ambiguous' };

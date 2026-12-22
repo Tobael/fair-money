@@ -50,7 +50,7 @@ export function statementCsv(group: GroupStateV2) {
         }
     }
     for (const payment of Object.values(group.settlements)) {
-        rows.push([payment.voidedAt ? 'Voided payment' : 'Payment', localDate(payment.createdAt), '', '', payment.currency,
+        rows.push([payment.voidedAt ? 'Voided payment' : payment.disputedAt ? 'Disputed payment' : 'Payment', localDate(payment.createdAt), '', '', payment.currency,
             name(payment.from), name(payment.to), decimal(payment.amountMinorUnits, precision(payment.currency))]);
     }
     for (const { currency, entries, payments } of paymentPlans(group)) {

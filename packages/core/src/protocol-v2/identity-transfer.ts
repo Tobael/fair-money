@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { rootIdentitySchema } from '../identity.js';
 import type { SigningKeyPair } from '../types.js';
+import { assertRotatedAccessV2 } from './key-rotation.js';
 import { deriveGroupStateV2 } from './projector.js';
 import { signedOperationV2Schema } from './schemas.js';
 import { groupAccessMatches, groupAccessV2Schema } from './storage.js';
@@ -59,10 +60,12 @@ export function parseIdentityTransfer(value: unknown): IdentityTransfer {
             throw new Error('Transferred history belongs to another group');
         }
         const shared = directory.groups.get(access.groupId)?.access;
-        if (shared && !groupAccessMatches(shared, access)) {
+        if (shared && !groupAccessMatches(shared, access) && !access.keyEpoch && !shared.keyEpoch) {
             throw new Error('Transferred group access conflicts with identity directory');
         }
         const state = deriveGroupStateV2(operations);
+        assertRotatedAccessV2(access, operations, true);
+        for (const archive of access.previousEpochs ?? []) assertRotatedAccessV2(archive, operations);
         if (!Object.values(state.participants).some(({ claimedRootPublicKey, status }) =>
             status === 'claimed' && claimedRootPublicKey === root.publicKey)) {
             throw new Error('Transferred identity does not own a participant in this group');

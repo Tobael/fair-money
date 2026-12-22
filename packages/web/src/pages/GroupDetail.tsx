@@ -6,6 +6,7 @@ import {
     type GroupId,
     type GroupStateV2,
     hasOpenBalance,
+    hash,
 } from '@fair-money/core';
 import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -98,9 +99,9 @@ export function GroupDetail() {
 }
 
 function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDelete: () => Promise<void> }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const {
-        identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
+        applyChanges, identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
         renameParticipantV2, disableParticipantV2, resetParticipantV2,
     } = useApp();
     const groupId = state.groupId as GroupId;
@@ -224,6 +225,16 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                         </div>
                                     )}
                                 </div>
+                                {isCreator && state.pendingClaims?.filter(claim => claim.participantId === participant.participantId).map(claim => (
+                                    <div key={claim.claimOperationId} className="mt-2 space-y-2 rounded-lg bg-sage p-3 text-sm">
+                                        <p>{locale === 'de' ? 'Beitrittsanfrage. Prüfe den Code mit der eingeladenen Person.' : 'Join request. Verify the code with the invited person.'}</p>
+                                        <strong className="font-mono">{hash(new TextEncoder().encode(claim.claimantRootPublicKey)).slice(0, 32)}</strong>
+                                        <Button size="sm" disabled={participantBusy} onClick={() => void runParticipantAction(t.groupDetail.inviteFailed,
+                                            () => applyChanges(state, [{ type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.claimOperationId }]))}>
+                                            {locale === 'de' ? 'Beitritt bestätigen' : 'Approve join'}
+                                        </Button>
+                                    </div>
+                                ))}
                                 {isCreator && participant.status === 'unclaimed' && (
                                     <div className="mt-2 flex flex-col gap-2">
                                         {invitedParticipants.has(participant.participantId) || link ? (
@@ -239,6 +250,12 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                             </div>
                         );
                     })}
+                    {state.keyRotation?.pending && <Alert role="status">
+                        {locale === 'de' ? 'Schreibrechte wurden entzogen. Der Gruppenschlüssel und der Relay-Zugang werden gewechselt, sobald alle verbleibenden Mitglieder öffentliche Schlüssel für den Schlüsselaustausch veröffentlicht haben.' : 'Write access has been revoked. The group key and relay access will rotate when all remaining members have published key-agreement credentials.'}
+                        {isCreator && state.keyRotation.ready && state.keyRotation.coordinatorDevicePublicKey && <p className="mt-1">
+                            {locale === 'de' ? 'Koordinierendes Gerät' : 'Coordinating device'} · {state.devices[state.keyRotation.coordinatorDevicePublicKey]?.deviceName}
+                        </p>}
+                    </Alert>}
                     {participantError && <p role="alert" className="text-sm text-red-700">{participantError}</p>}
                     {isCreator && (
                         <div className="border-t border-rule pt-3">

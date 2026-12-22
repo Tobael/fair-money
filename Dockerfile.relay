@@ -52,7 +52,8 @@ COPY --from=builder /build/packages/core/dist/ packages/core/dist/
 COPY --from=builder /build/packages/relay/dist/ packages/relay/dist/
 
 # Data volume for SQLite
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data && chown node:node /app/data
+USER node
 VOLUME ["/app/data"]
 
 ENV PORT=8443

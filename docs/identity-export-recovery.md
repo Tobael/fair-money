@@ -14,7 +14,7 @@
    ```
 
 2. Enter the original password at the hidden prompt. The tool recognizes a current backup and tells you to import it directly. For an older file, it asks each group’s relay for encrypted history and reports the result per group.
-3. If at least one group was recovered, copy the new encrypted backup from the printed temporary path to a safe place. Import it in a separate browser profile using the same password. Check every group and its latest expenses before switching profiles.
+3. If at least one group was recovered, copy the new encrypted backup from the printed temporary path to a safe place. Import it in a separate browser profile using the same password if it has at least 12 characters, or the new password requested by the tool. Check every group and its latest expenses before switching profiles.
 
 If history is missing, ask someone who still has it to come online and synchronize. Run the tool again with the original file. A malicious relay can delay, omit, replay or reorder ciphertext even though it cannot forge valid operations. A verified history can still be incomplete.
 
@@ -26,7 +26,8 @@ The tool decrypts locally, verifies signatures, the operation graph and permissi
 
 | Field | Meaning |
 |---|---|
-| Outer `v: 2` | Password encryption format, common to both kinds of backup |
+| Outer `v: 2` | Historical password encryption format (PBKDF2-SHA-256, 100,000 iterations) |
+| Outer `v: 3` | Current password encryption format (PBKDF2-SHA-256, 600,000 iterations and authenticated version context) |
 | Encrypted content with `version: 3` | Current snapshot with identity, directory and group histories. The app reads and writes this format. |
 | Encrypted content with `version: 2` | Older identity and group access without history. Only the recovery tool reads this format. |
 

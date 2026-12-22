@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDeviceIdentity, createRootIdentity } from "../identity.js";
+import { createDeviceIdentity, createRootIdentity, deviceKeyAgreementPublicKey, ensureDeviceKeyAgreement } from "../identity.js";
 import { generateKeyPair, sign, verify } from "../crypto.js";
 
  describe("identity", () => {
@@ -27,4 +27,13 @@ import { generateKeyPair, sign, verify } from "../crypto.js";
         expect(device.deviceKeyPair.publicKey.startsWith('ml-dsa-65:')).toBe(true);
         expect(verify(message, sign(message, device.deviceKeyPair.secretKey), device.deviceKeyPair.publicKey)).toBe(true);
     });
+});
+
+it('creates independent device key-establishment credentials and preserves them on reload', () => {
+    const root = createRootIdentity('Alice');
+    const first = createDeviceIdentity(root.rootKeyPair, 'Phone');
+    const second = createDeviceIdentity(root.rootKeyPair, 'Browser');
+    expect(deviceKeyAgreementPublicKey(first)).toMatch(/^ml-kem-768:/);
+    expect(deviceKeyAgreementPublicKey(first)).not.toBe(deviceKeyAgreementPublicKey(second));
+    expect(deviceKeyAgreementPublicKey(ensureDeviceKeyAgreement(first))).toBe(deviceKeyAgreementPublicKey(first));
 });

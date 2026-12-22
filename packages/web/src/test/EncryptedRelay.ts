@@ -1,4 +1,4 @@
-import type { GroupAccessV2, GroupId, Transport, TransportEntry } from '@fair-money/core';
+import { relayNamespaceId, type GroupAccessV2, type GroupId, type Transport, type TransportEntry } from '@fair-money/core';
 
 /** Test transport stores exactly the opaque envelopes used by the production relay. */
 export class EncryptedRelay {
@@ -8,29 +8,30 @@ export class EncryptedRelay {
     readonly discardWrites = new Set<string>();
     transport = (access: GroupAccessV2): Transport => {
         let connected = false;
+        const namespaceId = relayNamespaceId(access);
         const assertAccess = () => {
-            if (!connected || this.unavailable.has(access.groupId)) throw new Error('Relay unavailable');
-            const previous = this.capabilities.get(access.groupId);
+            if (!connected || this.unavailable.has(namespaceId)) throw new Error('Relay unavailable');
+            const previous = this.capabilities.get(namespaceId);
             if (previous && previous !== access.relayGroupCapability) throw new Error('Invalid capability');
-            this.capabilities.set(access.groupId, access.relayGroupCapability);
+            this.capabilities.set(namespaceId, access.relayGroupCapability);
         };
         const publish = async (_groupId: GroupId, record: TransportEntry) => {
             assertAccess();
-            if (this.discardWrites.has(access.groupId)) return;
-            const namespace = this.namespaces.get(access.groupId) ?? new Map<string, TransportEntry>();
+            if (this.discardWrites.has(namespaceId)) return;
+            const namespace = this.namespaces.get(namespaceId) ?? new Map<string, TransportEntry>();
             if (!namespace.has(record.operationId)) namespace.set(record.operationId, structuredClone(record));
-            this.namespaces.set(access.groupId, namespace);
+            this.namespaces.set(namespaceId, namespace);
         };
         return {
             async connect() { connected = true; assertAccess(); },
             async disconnect() { connected = false; },
             async disconnectAll() { connected = false; },
             publishEntry: publish, publishDisposableEntry: publish,
-            getOperations: async () => { assertAccess(); return structuredClone([...this.namespaces.get(access.groupId)?.values() ?? []]); },
+            getOperations: async () => { assertAccess(); return structuredClone([...this.namespaces.get(namespaceId)?.values() ?? []]); },
             consumeEntries: async () => { throw new Error('Not a disposable namespace'); },
             onEntry() {}, onConnectionState() {},
             get connected() { return connected; },
-            getConnectedGroups: () => connected ? [access.groupId as GroupId] : [],
+            getConnectedGroups: () => connected ? [namespaceId as GroupId] : [],
         };
     };
 }

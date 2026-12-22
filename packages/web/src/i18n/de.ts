@@ -299,7 +299,7 @@ const de: Translations = {
         exportButton: 'Alle Daten exportieren (JSON)',
         importButton: 'Identität und Gruppen importieren',
         passwordPrompt: 'Passwort der Sicherung',
-        passwordMinLength: 'Das Passwort muss mindestens 6 Zeichen lang sein',
+        passwordMinLength: 'Das Passwort muss mindestens 12 Zeichen lang sein',
         exporting: 'Wird verschlüsselt…',
         importing: 'Wird entschlüsselt…',
         exportSuccess: 'Identität erfolgreich exportiert!',

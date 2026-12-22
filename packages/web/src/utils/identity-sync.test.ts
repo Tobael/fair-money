@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-    createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
+    createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, IdentitySyncService,
     parseIdentityDirectoryRecord, signIdentityDirectoryRecord, projectIdentityDirectory, exchangeEncryptedSet,
-    generateKeyPair,
+    generateKeyPair, appendCommandV2, relayNamespaceId, createRecordCipher, parseInviteV2,
     type GroupAccessV2, type SyncIdentity,
 } from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
@@ -42,7 +42,7 @@ async function devices(legacy = false) {
 async function group(store: IndexedDbOperationStorageV2, identity: SyncIdentity, name: string, legacy = false) {
     const service = new GroupServiceV2(store);
     const state = await service.createGroup({ groupName: name, creatorDisplayName: 'Alice', creator: identity.rootKeyPair });
-    await service.authorizeDevice(state.groupId, identity.rootKeyPair, identity.device.deviceKeyPair.publicKey, identity.device.deviceName);
+    await service.authorizeDevice(state.groupId, identity.rootKeyPair, identity.device.deviceKeyPair, identity.device.deviceName, deviceKeyAgreementPublicKey(identity.device));
     const access = createGroupAccessV2(state.groupId, 'wss://groups.example/ws');
     if (legacy) delete access.relayCipherVersion;
     await store.storeGroupAccess(access);
@@ -195,6 +195,127 @@ describe('automatic identity group discovery', () => {
         expect((await d.sourceSync.synchronize(d.relay.transport)).errors.has(first.state.groupId)).toBe(true);
     });
 
+    it('rotates group ciphertext and relay capability after removal and recovers old and new namespaces', async () => {
+        const d = await devices();
+        const first = await group(d.source, d.identity, 'Key rotation');
+        const { service, state, access } = first;
+        const id = state.groupId;
+        const createMember = async (name: string, publishCredential = true) => {
+            const memberStore = storage();
+            const root = createRootIdentity(name);
+            const identity = { ...root, device: createDeviceIdentity(root.rootKeyPair, 'Phone'), directoryAccess: createGroupAccessV2(crypto.randomUUID(), access.relayUrl) };
+            const participantId = crypto.randomUUID();
+            await service.createParticipantSlot(id, d.identity.rootKeyPair, name, participantId);
+            const invite = await service.issueInviteForGroup(id, {
+                ...access, actor: d.identity.rootKeyPair, participantId, joinBaseUrl: 'https://join.example',
+            });
+            const claim = await service.claimInvite(root.rootKeyPair, invite.invite.url);
+            const confirm = appendCommandV2({ history: await service.getOperations(id), actor: d.identity.rootKeyPair,
+                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
+            await service.acceptOperations(id, [confirm]);
+            await service.authorizeDevice(id, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', publishCredential ? deviceKeyAgreementPublicKey(identity.device) : undefined);
+            return { identity, memberStore, participantId, sync: new IdentitySyncService(memberStore, identity) };
+        };
+        const bob = await createMember('Bob');
+        const charlie = await createMember('Charlie', false);
+        const initial = await service.getOperations(id);
+        for (const member of [bob, charlie]) {
+            await new GroupServiceV2(member.memberStore).acceptOperations(id, initial);
+            await member.memberStore.storeGroupAccess(access);
+        }
+        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        await service.disableParticipantSlot(id, d.identity.rootKeyPair, bob.participantId);
+        expect((await service.getGroupState(id))?.keyRotation?.pending).toBe(true);
+        expect((await service.getGroupState(id))?.keyRotation?.ready).toBe(false);
+        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        expect((await d.source.getGroupAccess(id))?.keyEpoch).toBeUndefined();
+        expect((await charlie.sync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        const firstSync = await d.sourceSync.synchronize(d.relay.transport);
+        expect([...firstSync.errors.values()]).toEqual([]);
+        const rotated = (await d.source.getGroupAccess(id))!;
+        expect(rotated.keyEpoch).toBe(1);
+        expect(rotated.groupSecret).not.toBe(access.groupSecret);
+        expect(rotated.relayGroupCapability).not.toBe(access.relayGroupCapability);
+        expect(relayNamespaceId(rotated)).not.toBe(id);
+        expect((await charlie.sync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        expect((await charlie.memberStore.getGroupAccess(id))?.groupSecret).toBe(rotated.groupSecret);
+        await bob.sync.synchronize(d.relay.transport);
+        expect((await bob.memberStore.getGroupAccess(id))?.groupSecret).toBe(access.groupSecret);
+        const expense = await service.createExpense(id, d.identity.device.deviceKeyPair, {
+            description: 'After rotation', amountMinorUnits: 100, currency: 'EUR',
+            paidBy: state.creatorParticipantId, splits: { [charlie.participantId]: 100 },
+        });
+        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        expect(d.relay.namespaces.get(id)?.has(expense.operationId)).toBe(false);
+        const envelope = d.relay.namespaces.get(relayNamespaceId(rotated))?.get(expense.operationId);
+        expect(envelope).toBeDefined();
+        const encryptedBytes = Uint8Array.from(atob(envelope!.encryptedOperation), char => char.charCodeAt(0));
+        expect(() => createRecordCipher(access).decrypt(encryptedBytes, expense.operationId)).toThrow();
+        expect(() => createRecordCipher({ ...rotated, groupSecret: access.groupSecret }).decrypt(encryptedBytes, expense.operationId)).toThrow();
+        await charlie.sync.synchronize(d.relay.transport);
+        await bob.sync.synchronize(d.relay.transport);
+        expect(await charlie.memberStore.getOperation(expense.operationId)).not.toBeNull();
+        expect(await bob.memberStore.getOperation(expense.operationId)).toBeNull();
+
+        d.relay.namespaces.clear();
+        d.relay.capabilities.clear();
+        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        expect(d.relay.namespaces.get(id)?.has(rotated.rotationOperationId!)).toBe(true);
+        expect(d.relay.namespaces.get(id)?.has(expense.operationId)).toBe(false);
+        expect(d.relay.namespaces.get(relayNamespaceId(rotated))?.has(expense.operationId)).toBe(true);
+
+        const newSlot = crypto.randomUUID();
+        await service.createParticipantSlot(id, d.identity.rootKeyPair, 'Dana', newSlot);
+        const invite = await service.issueInviteForGroup(id, {
+            ...rotated, actor: d.identity.rootKeyPair, participantId: newSlot, joinBaseUrl: 'https://join.example',
+        });
+        expect(invite.invite.token.startsWith('4.')).toBe(true);
+        expect(parseInviteV2(invite.invite.url)).toMatchObject({ relayNamespaceId: rotated.relayNamespaceId, keyEpoch: 1 });
+        expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        const browserGroups = new GroupServiceV2(d.target);
+        expect((await browserGroups.getGroupState(id))?.keyRotation?.coordinatorDevicePublicKey).toBe(d.identity.device.deviceKeyPair.publicKey);
+        await d.targetSync.revokeDevice(d.identity.device.deviceKeyPair.publicKey);
+        expect((await browserGroups.getGroupState(id))?.keyRotation?.coordinatorDevicePublicKey).toBe(d.browser.device.deviceKeyPair.publicKey);
+        await browserGroups.resetParticipantSlot(id, d.browser.rootKeyPair, charlie.participantId);
+        expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        const secondRotation = (await d.target.getGroupAccess(id))!;
+        expect(secondRotation.keyEpoch).toBe(2);
+        expect(secondRotation.groupSecret).not.toBe(rotated.groupSecret);
+        expect((await browserGroups.getGroupState(id))?.capabilities[parseInviteV2(invite.invite.url).capabilityId]?.status).toBe('revoked');
+        const newExpense = await browserGroups.createExpense(id, d.browser.device.deviceKeyPair, {
+            description: 'Second rotation', amountMinorUnits: 100, currency: 'EUR',
+            paidBy: state.creatorParticipantId, splits: { [state.creatorParticipantId]: 100 },
+        });
+        expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);
+        await charlie.sync.synchronize(d.relay.transport);
+        expect((await charlie.memberStore.getGroupAccess(id))?.keyEpoch).toBe(1);
+        expect(await charlie.memberStore.getOperation(newExpense.operationId)).toBeNull();
+
+    });
+
+    it('keeps synchronizing valid group records in the presence of malformed relay ciphertext', async () => {
+        const d = await devices();
+        const first = await group(d.source, d.identity, 'Poisoned relay group');
+        await d.sourceSync.synchronize(d.relay.transport);
+        await d.targetSync.synchronize(d.relay.transport);
+        const invalidId = 'f'.repeat(64);
+        d.relay.namespaces.get(first.state.groupId)!.set(invalidId, {
+            operationId: invalidId, encryptedOperation: 'AA==',
+        });
+        const participant = first.state.creatorParticipantId;
+        await first.service.createExpense(first.state.groupId, d.identity.device.deviceKeyPair, {
+            description: 'Valid after malformed record', amountMinorUnits: 100, currency: 'EUR',
+            paidBy: participant, splits: { [participant]: 100 },
+        });
+        await d.sourceSync.synchronize(d.relay.transport);
+        const result = await d.targetSync.synchronize(d.relay.transport);
+        expect(result.errors.has(first.state.groupId)).toBe(false);
+        const target = new GroupServiceV2(d.target);
+        expect(Object.values((await target.getGroupState(first.state.groupId))!.expenses)).toHaveLength(1);
+        expect(await d.target.getOperation(invalidId)).toBeNull();
+    });
+
     it('rejects forged and cross-identity directory records without replacing local access', async () => {
         const d = await devices();
         const root = createRootIdentity('Mallory');
@@ -204,7 +325,7 @@ describe('automatic identity group discovery', () => {
         expect(() => parseIdentityDirectoryRecord(own, d.identity.rootKeyPair.publicKey, d.identity.directoryAccess.groupId)).toThrow();
         await exchangeEncryptedSet({ access: d.identity.directoryAccess, transport: d.relay.transport(d.identity.directoryAccess), local: async () => [forged], id: (record) => record.recordId, parse: (value) => value as typeof forged, accept: async () => {} });
         const result = await d.sourceSync.synchronize(d.relay.transport);
-        expect(result.errors.has(d.identity.directoryAccess.groupId)).toBe(true);
+        expect(result.errors.has(d.identity.directoryAccess.groupId)).toBe(false);
         expect(await d.sourceSync.isRevoked()).toBe(false);
         const directory = projectIdentityDirectory(await d.sourceSync.records());
         expect(directory.devices.get(d.identity.device.deviceKeyPair.publicKey)).toBe('Phone');

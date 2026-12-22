@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { canonicalize, hash, sign, signingPublicKeySchema, signingSignatureSchema, signingSuiteForKey, verify } from '../crypto.js';
 import type { SigningKeyPair, PublicKey, Signature } from '../types.js';
-import { groupAccessV2Schema } from './storage.js';
+import { groupAccessV2Schema, groupAccessMatches } from './storage.js';
 
 const key = z.string().regex(/^[0-9a-f]{64}$/);
 const bodySchema = z.object({
@@ -43,11 +43,12 @@ export function projectIdentityDirectory(records: readonly IdentityDirectoryReco
     const groups = new Map<string, { access: z.infer<typeof groupAccessV2Schema>; groupName: string }>();
     const devices = new Map<string, string>();
     const revokedDevices = new Set<string>();
-    for (const { payload } of [...records].sort((a, b) => a.recordId.localeCompare(b.recordId))) {
+    for (const { payload } of [...records].sort((a, b) => (a.recordId < b.recordId ? -1 : a.recordId > b.recordId ? 1 : 0))) {
         if (payload.type === 'GroupShared') {
             const existing = groups.get(payload.access.groupId);
-            if (existing && canonicalize(existing.access).toString() !== canonicalize(payload.access).toString()) {
-                throw new Error('Conflicting identity directory group access');
+            if (existing && !groupAccessMatches(existing.access, payload.access)) {
+                if (!existing.access.keyEpoch && !payload.access.keyEpoch) throw new Error('Conflicting identity directory group access');
+                if ((existing.access.keyEpoch ?? 0) > (payload.access.keyEpoch ?? 0)) continue;
             }
             groups.set(payload.access.groupId, { access: payload.access, groupName: payload.groupName });
         } else if (payload.type === 'DeviceRegistered') devices.set(payload.devicePublicKey, payload.deviceName);

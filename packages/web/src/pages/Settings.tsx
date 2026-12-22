@@ -98,7 +98,7 @@ export function Settings() {
     const identityAlgorithm = signingSuiteForKey(identity.rootKeyPair.publicKey) === 'ml-dsa-65' ? 'ML-DSA-65' : 'Ed25519';
 
     const handleExport = async () => {
-        if (exportPassword.length < 6) {
+        if (exportPassword.length < 12) {
             setStatus({ type: 'error', msg: t.settings.passwordMinLength });
             return;
         }
@@ -120,8 +120,8 @@ export function Settings() {
 
     const handleImport = async () => {
         if (!importFile) return;
-        if (importPassword.length < 6) {
-            setStatus({ type: 'error', msg: t.settings.passwordMinLength });
+        if (!importPassword) {
+            setStatus({ type: 'error', msg: t.settings.wrongPassword });
             return;
         }
         setBusy(true);

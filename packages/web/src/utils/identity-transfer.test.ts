@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createDeviceIdentity, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
+import { createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV2, createRootIdentity, GroupServiceV2, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
 import { IndexedDbOperationStorageV2 } from '../storage/IndexedDbOperationStorageV2';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
 import { decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';
@@ -31,17 +31,21 @@ async function phone() {
     for (const groupName of ['Holiday', 'Household']) {
         const group = await source.service.createGroup({ groupName, creatorDisplayName: 'Alice', creator: root.rootKeyPair });
         groupIds.push(group.groupId);
-        await source.service.authorizeDevice(group.groupId, root.rootKeyPair, identity.device.deviceKeyPair.publicKey, 'Phone');
+        await source.service.authorizeDevice(group.groupId, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(identity.device));
         await source.storage.storeGroupAccess(createGroupAccessV2(group.groupId, 'wss://relay.example/ws'));
     }
     return { ...source, identity, groupIds };
 }
 
 describe('identity snapshot transfer across sessions', () => {
+    it('requires strong passwords for new exports', async () => {
+        await expect(encryptIdentity('{}', '123456')).rejects.toThrow('PASSWORD_TOO_SHORT');
+    });
+
     it('distinguishes malformed envelopes from failed decryption', async () => {
         const file = await encryptIdentity('{}', 'test-password');
         const envelope = JSON.parse(file);
-        for (const invalid of [null, { ...envelope, v: 3 }, { ...envelope, iv: '!' }, { ...envelope, s: 'AA==' }]) {
+        for (const invalid of [null, { ...envelope, v: 4 }, { ...envelope, iv: '!' }, { ...envelope, s: 'AA==' }]) {
             await expect(decryptIdentity(JSON.stringify(invalid), 'test-password')).rejects.toThrow('INVALID_FILE');
         }
         await expect(decryptIdentity(file, 'other-password')).rejects.toThrow('WRONG_PASSWORD');
@@ -69,7 +73,7 @@ describe('identity snapshot transfer across sessions', () => {
         const target = session();
         const snapshot = await exportIdentitySnapshot(source.identity, source.storage);
         const encrypted = await encryptIdentity(snapshot, 'test-password');
-        expect(JSON.parse(encrypted).v).toBe(2);
+        expect(JSON.parse(encrypted).v).toBe(3);
         const decrypted = await decryptIdentity(encrypted, 'test-password');
         expect(JSON.parse(decrypted).version).toBe(3);
         const browser = await importIdentitySnapshot(decrypted, 'Browser', target.storage);

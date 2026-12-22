@@ -5,11 +5,11 @@ When group members reconnect at different times, the relay stores encrypted oper
 ## Responsibilities
 
 - Store encrypted operation envelopes.
-- Return paginated operations for an opaque group namespace.
+- Return paginated operation inventories and selected ciphertext for an opaque group namespace.
 - Notify subscribed clients about new envelopes.
 - Atomically fetch and delete explicitly disposable namespaces used for encrypted, single-use device handoffs.
 - Enforce envelope-size, per-group storage, per-IP connection, idle-connection, pagination, and optional retention limits.
-- Expose a health endpoint.
+- Expose a status-only health endpoint.
 - Expose optional token-authenticated aggregate storage inspection and opaque namespace blocking for operators.
 - Support documented backup and upgrade procedures.
 
@@ -41,11 +41,11 @@ Reads, writes, and subscriptions require an unguessable group capability. This r
 
 The first valid read, subscription, or publish using a previously unknown group ID and capability establishes that opaque namespace. Registration cannot require a publish because clients fetch before republishing local history, and an empty replacement relay must also accept a valid member that currently lacks the missing operations.
 
-This bootstrap rule does not prove that a new namespace belongs to Fair Money. An arbitrary client can create a fresh UUID and capability and upload unrelated opaque bytes. Because encryption prevents content inspection by design, abuse controls must bound resources rather than attempt content moderation. The implementation therefore caps WebSocket frames, individual operations, bytes per group, total stored bytes, namespace count, operation count, connections, idle time, and per-IP namespace/upload rates. It also requires proof of work bound to the group UUID and capability before registering an unknown namespace. This raises anonymous allocation cost without accounts, but does not establish content provenance or defeat distributed attackers.
+This bootstrap rule does not prove that a new namespace belongs to Fair Money. An arbitrary client can create a fresh UUID and capability and upload unrelated opaque bytes. Because encryption prevents content inspection by design, abuse controls must bound resources rather than attempt content moderation. The implementation therefore caps WebSocket frames, individual operations, bytes per group, total stored bytes, namespace count, operation count, connections, idle time, and per-IP namespace/upload rates. IPv6 sources are grouped by /64. Daily allocation, empty namespace expiry, read limits, bounded response buffers, and restricted HTTP request bodies provide additional resource limits. It also requires proof of work bound to the group UUID and capability before registering an unknown namespace. This raises anonymous allocation cost without accounts, but does not establish content provenance or defeat distributed attackers.
 
 The implemented v2 WebSocket boundary requires a 32-byte base64url group capability on every publish, read, and subscription message. The first valid authenticated use binds the group UUID to `SHA-256(capability)`; this permits read-before-republication bootstrap while later requests with another capability fail closed. Relay persistence deduplicates by `(group_id, operation_id)` and returns bounded pages ordered by an opaque integer cursor. It stores neither Lamport clocks nor sender public keys. A capability protects an existing namespace from unauthorized access; it does not authorize consumption of an operator's storage by a newly invented namespace.
 
-Disposable handoff namespaces must be explicitly created with a disposable publish. Their capability can atomically fetch and delete the encrypted blob once. Ordinary group namespaces cannot use this destructive operation, and a consumed namespace rejects replay.
+Disposable handoff namespaces must be explicitly created with a disposable publish. Their capability can atomically fetch and delete the encrypted blob once. Namespace type is set on creation, so a group capability cannot mark an ordinary namespace disposable. A consumed namespace rejects another consumption unless explicitly recreated.
 
 The pre-release v1 database is unsupported. Operators delete it before starting v2; no schema migration is provided.
 

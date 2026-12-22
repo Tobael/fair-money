@@ -55,6 +55,11 @@ export class RelayDatabase {
         capability_hash TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS namespace_activity (
+        group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE,
+        last_seen TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT OR IGNORE INTO namespace_activity (group_id) SELECT group_id FROM relay_groups;
       CREATE TABLE IF NOT EXISTS disposable_namespaces (
         group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE
       );
@@ -103,6 +108,21 @@ export class RelayDatabase {
         return stmt.all(groupId, cursor, limit) as StoredOperation[];
     }
 
+    getOperationIdsAfter(groupId: string, cursor: number, limit: number): Array<{ cursor: number; operationId: string }> {
+        return this.db.prepare(`SELECT cursor, operation_id AS operationId FROM operations
+            WHERE group_id = ? AND cursor > ? ORDER BY cursor ASC LIMIT ?`)
+            .all(groupId, cursor, limit) as Array<{ cursor: number; operationId: string }>;
+    }
+
+    getOperationsByIds(groupId: string, ids: string[], cursor: number, limit: number): StoredOperation[] {
+        if (!ids.length) return [];
+        const placeholders = ids.map(() => '?').join(', ');
+        return this.db.prepare(`SELECT cursor, group_id AS groupId, operation_id AS operationId,
+            encrypted_data AS encryptedData, received_at AS receivedAt
+            FROM operations WHERE group_id = ? AND operation_id IN (${placeholders}) AND cursor > ?
+            ORDER BY cursor ASC LIMIT ?`).all(groupId, ...ids, cursor, limit) as StoredOperation[];
+    }
+
     consumeGroup(groupId: string): StoredOperation[] {
         return this.db.transaction(() => {
             const operations = this.getOperationsAfter(groupId, 0, Number.MAX_SAFE_INTEGER);
@@ -116,12 +136,14 @@ export class RelayDatabase {
     }
 
     registerGroup(groupId: string, capabilityHash: string, disposable = false): boolean {
-        this.db.prepare('INSERT OR IGNORE INTO relay_groups (group_id, capability_hash) VALUES (?, ?)')
-            .run(groupId, capabilityHash);
-        if (disposable && this.authorizeGroup(groupId, capabilityHash)) {
+        const inserted = this.db.prepare('INSERT OR IGNORE INTO relay_groups (group_id, capability_hash) VALUES (?, ?)')
+            .run(groupId, capabilityHash).changes > 0;
+        if (disposable && inserted) {
             this.db.prepare('INSERT OR IGNORE INTO disposable_namespaces (group_id) VALUES (?)').run(groupId);
         }
-        return this.authorizeGroup(groupId, capabilityHash);
+        const authorized = disposable ? this.authorizeDisposableGroup(groupId, capabilityHash) : this.authorizeGroup(groupId, capabilityHash);
+        if (authorized) this.db.prepare("INSERT OR IGNORE INTO namespace_activity (group_id) VALUES (?)").run(groupId);
+        return authorized;
     }
 
     authorizeDisposableGroup(groupId: string, capabilityHash: string): boolean {
@@ -138,12 +160,6 @@ export class RelayDatabase {
     getOperationCount(groupId: string): number {
         const stmt = this.db.prepare('SELECT COUNT(*) AS count FROM operations WHERE group_id = ?');
         const row = stmt.get(groupId) as { count: number } | undefined;
-        return row?.count ?? 0;
-    }
-
-    getGroupCount(): number {
-        const stmt = this.db.prepare('SELECT COUNT(DISTINCT group_id) AS count FROM operations');
-        const row = stmt.get() as { count: number } | undefined;
         return row?.count ?? 0;
     }
 
@@ -205,6 +221,12 @@ export class RelayDatabase {
     }
 
     // ─── Maintenance ───
+
+    pruneEmptyNamespaces(): void {
+        this.db.prepare(`DELETE FROM relay_groups WHERE group_id IN (
+            SELECT group_id FROM namespace_activity WHERE last_seen < datetime('now', '-1 day')
+        ) AND NOT EXISTS (SELECT 1 FROM operations WHERE operations.group_id = relay_groups.group_id)`).run();
+    }
 
     pruneOldOperations(retentionDays: number): number {
         const stmt = this.db.prepare(

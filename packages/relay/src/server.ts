@@ -5,7 +5,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { loadConfig, type RelayConfig } from './config.js';
-import { clientIp } from './client-ip.js';
+import { SourceRateLimiter } from './rate-limiter.js';
+import { clientIp, rateLimitSource } from './client-ip.js';
 import { RelayDatabase } from './db.js';
 import { createRestApi } from './rest-api.js';
 import { createWsHandler, RoomManager } from './ws-handler.js';
@@ -26,24 +27,27 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     const rooms = new RoomManager();
 
     // Hono app for REST
-    const app = createRestApi(db, rooms, config);
+    const app = createRestApi(db, config);
 
     // Node HTTP server — dispatches REST to Hono, WS via upgrade
+    const httpLimiter = new SourceRateLimiter(config.maxReadsPerIpPerMinute, 60_000, config.maxRateLimitSources);
     const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
         try {
+            if (!httpLimiter.consume(rateLimitSource(clientIp(req, config)))) {
+                res.writeHead(429);
+                res.end();
+                return;
+            }
             // Convert Node req to a Web Request for Hono
             const protocol = 'http';
             const host = req.headers.host ?? `localhost:${config.port}`;
             const url = `${protocol}://${host}${req.url ?? '/'}`;
 
-            // Read the body (only for methods that have one)
-            let body: Buffer | undefined;
-            if (req.method !== 'GET' && req.method !== 'HEAD') {
-                const chunks: Buffer[] = [];
-                for await (const chunk of req) {
-                    chunks.push(chunk as Buffer);
-                }
-                body = chunks.length > 0 ? Buffer.concat(chunks) : undefined;
+            // The REST API has no request bodies.
+            if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] ?? 0) > 0) {
+                res.writeHead(413, { Connection: 'close' });
+                res.end();
+                return;
             }
 
             const headers = new Headers();
@@ -60,7 +64,6 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
             const webRequest = new Request(url, {
                 method: req.method,
                 headers,
-                body: body && req.method !== 'GET' && req.method !== 'HEAD' ? body : undefined,
             });
 
             const webResponse = await app.fetch(webRequest);
@@ -80,9 +83,10 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     const wsHandler = createWsHandler(db, config, rooms);
     const connectionsByIp = new Map<string, number>();
     wss.on('connection', (ws, req) => {
-        const ip = clientIp(req, config);
+        ws.on('error', () => ws.terminate());
+        const ip = rateLimitSource(clientIp(req, config));
         const count = connectionsByIp.get(ip) ?? 0;
-        if (count >= config.maxConnectionsPerIp) {
+        if (count >= config.maxConnectionsPerIp || wss.clients.size > 128) {
             ws.close(1013, 'Connection limit exceeded');
             return;
         }
@@ -96,14 +100,17 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     });
 
     // Start listening
+    httpServer.maxConnections = 256;
+    httpServer.maxHeadersCount = 100;
+    httpServer.requestTimeout = 15_000;
+    httpServer.headersTimeout = 10_000;
     httpServer.listen(config.port, config.host);
 
     // Periodic maintenance
-    const pruneInterval = config.operationRetentionDays > 0
-        ? setInterval(() => {
-            db.pruneOldOperations(config.operationRetentionDays);
-        }, 60 * 60 * 1000)
-        : null;
+    const pruneInterval = setInterval(() => {
+        if (config.operationRetentionDays > 0) db.pruneOldOperations(config.operationRetentionDays);
+        db.pruneEmptyNamespaces();
+    }, 60 * 60 * 1000);
 
     return {
         config,

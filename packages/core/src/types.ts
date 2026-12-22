@@ -21,6 +21,7 @@ export interface RootIdentity {
 
 export interface DeviceIdentity {
     deviceKeyPair: SigningKeyPair;
+    keyAgreementSeed?: string;
     rootPublicKey: PublicKey;
     deviceName: string;
 }

@@ -26,5 +26,8 @@ export function groupAccessFromInviteV2(invite: InvitePayloadV2): GroupAccessV2 
         relayGroupCapability: invite.relayGroupCapability,
         groupSecret: invite.groupSecret,
         ...(invite.relayCipherVersion === undefined ? {} : { relayCipherVersion: invite.relayCipherVersion }),
+        ...(invite.relayCipherVersion === 2 ? {
+            relayNamespaceId: invite.relayNamespaceId, keyEpoch: invite.keyEpoch, rotationOperationId: invite.rotationOperationId,
+        } : {}),
     });
 }

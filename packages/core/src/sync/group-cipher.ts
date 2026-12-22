@@ -79,21 +79,24 @@ export function createRecordCipher(access: GroupAccessV2) {
         return { encrypt: (plaintext: Uint8Array, _operationId: string) => encryptForRelay(plaintext, key),
             decrypt: (ciphertext: Uint8Array, _operationId: string) => decryptFromRelay(ciphertext, key) };
     }
-    const key = hkdf(sha256, secret, new TextEncoder().encode(parsed.groupId), VERSIONED_INFO, KEY_LENGTH);
+    const version = parsed.relayCipherVersion;
+    const namespace = version === 2 ? `${parsed.groupId}:${parsed.keyEpoch}:${parsed.relayNamespaceId}:${parsed.rotationOperationId}` : parsed.groupId;
+    const info = version === 2 ? new TextEncoder().encode('fair-money:relay-cipher:2:aes-256-gcm') : VERSIONED_INFO;
+    const key = hkdf(sha256, secret, new TextEncoder().encode(namespace), info, KEY_LENGTH);
     const context = (operationId: string) => {
         if (!/^[0-9a-f]{64}$/.test(operationId)) throw new Error('Invalid relay record ID');
-        return new TextEncoder().encode(`fair-money:relay-cipher:1:${parsed.groupId}:${operationId}`);
+        return new TextEncoder().encode(`fair-money:relay-cipher:${version}:${namespace}:${operationId}`);
     };
     return {
         encrypt(plaintext: Uint8Array, operationId: string): Uint8Array {
             const ciphertext = encryptForRelay(plaintext, key, context(operationId));
             const envelope = new Uint8Array(ciphertext.length + 1);
-            envelope[0] = 1;
+            envelope[0] = version;
             envelope.set(ciphertext, 1);
             return envelope;
         },
         decrypt(envelope: Uint8Array, operationId: string): Uint8Array {
-            if (envelope[0] !== 1) throw new Error('Unsupported relay cipher version');
+            if (envelope[0] !== version) throw new Error('Unsupported relay cipher version');
             return decryptFromRelay(envelope.subarray(1), key, context(operationId));
         },
     };

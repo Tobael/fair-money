@@ -54,14 +54,14 @@ interface ServerError {
 type ServerMessage = ServerNewEntry | ServerEntriesResponse | ServerOperationsConsumed | ServerPong | ServerError;
 
 const operationIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
-const envelopeSchema = z.object({ operationId: operationIdSchema, encryptedOperation: z.string().min(1) });
+const envelopeSchema = z.object({ operationId: operationIdSchema, encryptedOperation: z.string().min(1).max(128 * 1024) });
 const groupIdSchema = z.string().uuid();
 const serverMessageSchema = z.discriminatedUnion('type', [
     envelopeSchema.extend({ type: z.literal('OPERATION'), groupId: groupIdSchema }),
     z.object({ type: z.literal('OPERATIONS_RESPONSE'), groupId: groupIdSchema,
-        operations: z.array(envelopeSchema.extend({ cursor: z.number().int().nonnegative().safe() })),
+        operations: z.array(envelopeSchema.extend({ encryptedOperation: z.string().max(128 * 1024), cursor: z.number().int().nonnegative().safe() })).max(500),
         nextCursor: z.number().int().nonnegative().safe(), hasMore: z.boolean() }),
-    z.object({ type: z.literal('OPERATIONS_CONSUMED'), groupId: groupIdSchema, operations: z.array(envelopeSchema) }),
+    z.object({ type: z.literal('OPERATIONS_CONSUMED'), groupId: groupIdSchema, operations: z.array(envelopeSchema).max(1) }),
     z.object({ type: z.literal('PONG') }),
     z.object({ type: z.literal('ERROR'), code: z.string().max(100), message: z.string().max(1000),
         groupId: groupIdSchema.optional(), admissionDifficulty: z.number().int().min(0).max(32).optional() }),
@@ -99,9 +99,11 @@ export class RelayTransport implements Transport {
     private readonly requestTimeoutMs: number;
     private readonly groupCapabilities = new Map<string, string>();
     private readonly admissionProofs = new Map<string, string>();
+    private readonly admissionControllers = new Map<string, AbortController>();
     private readonly admissionSolves = new Map<string, Promise<string>>();
     private readonly pendingAdmissionMessages = new Map<string, Record<string, unknown>>();
 
+    private readonly legacyInventories = new Map<string, TransportEntry[]>();
     private entryHandlers: OnEntryHandler[] = [];
     private connectionStateHandlers: OnConnectionStateHandler[] = [];
     private connectedGroups = new Set<GroupId>();
@@ -184,6 +186,11 @@ export class RelayTransport implements Transport {
     // ─── Entry Operations ───
 
     async publishEntry(groupId: GroupId, entry: TransportEntry): Promise<void> {
+        const deadline = Date.now() + this.requestTimeoutMs;
+        while ((this.ws?.bufferedAmount ?? 0) > 1024 * 1024) {
+            if (Date.now() > deadline) throw new Error('Relay upload backpressure timeout');
+            await new Promise<void>(resolve => setTimeout(resolve, 10));
+        }
         this.send({
             type: 'PUBLISH_OPERATION',
             groupId,
@@ -204,10 +211,49 @@ export class RelayTransport implements Transport {
     }
 
     async getOperations(groupId: GroupId): Promise<TransportEntry[]> {
+        return this.readPages(groupId);
+    }
+
+    async getOperationIds(groupId: GroupId): Promise<string[]> {
+        const entries = await this.readPages(groupId, { inventory: true });
+        if (entries.some(entry => entry.encryptedOperation)) this.legacyInventories.set(groupId, entries);
+        else this.legacyInventories.delete(groupId);
+        return entries.map(entry => entry.operationId);
+    }
+
+    async getOperationsByIds(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]> {
+        const cached = this.legacyInventories.get(groupId);
+        if (cached) {
+            const requested = new Set(ids);
+            return cached.filter(entry => requested.has(entry.operationId));
+        }
+        const entries: TransportEntry[] = [];
+        let bytes = 0;
+        const deadline = Date.now() + 120_000;
+        for (let offset = 0; offset < ids.length; offset += 32) {
+            if (Date.now() > deadline) throw new Error('Relay download timed out');
+            const batch = ids.slice(offset, offset + 32);
+            const received = await this.readPages(groupId, { ids: batch });
+            if (received.some(entry => !batch.includes(entry.operationId)) || received.length > batch.length) throw new Error('Relay returned unrequested records');
+            bytes += received.reduce((total, entry) => total + entry.encryptedOperation.length, 0);
+            if (bytes > 96 * 1024 * 1024) throw new Error('Relay download limit exceeded');
+            entries.push(...received);
+        }
+        return entries;
+    }
+
+    private async readPages(groupId: GroupId, selection?: { inventory?: boolean; ids?: string[] }): Promise<TransportEntry[]> {
         const entries: TransportEntry[] = [];
         let cursor = 0;
+        let pages = 0;
+        let bytes = 0;
+        const deadline = Date.now() + 120_000;
         do {
-            const page = await this.requestPage(groupId, cursor);
+            if (++pages > 10_000 || Date.now() > deadline) throw new Error('Relay pagination limit exceeded');
+            const page = await this.requestPage(groupId, cursor, selection);
+            if (!selection?.inventory && page.entries.some(entry => !entry.encryptedOperation)) throw new Error('Missing relay ciphertext');
+            bytes += page.entries.reduce((total, entry) => total + entry.encryptedOperation.length, 0);
+            if (bytes > 96 * 1024 * 1024) throw new Error('Relay download limit exceeded');
             entries.push(...page.entries);
             if (page.hasMore && page.nextCursor <= cursor) throw new Error('Relay pagination did not advance');
             cursor = page.nextCursor;
@@ -227,7 +273,7 @@ export class RelayTransport implements Transport {
         });
     }
 
-    private requestPage(groupId: GroupId, cursor: number): Promise<RelayPage> {
+    private requestPage(groupId: GroupId, cursor: number, selection?: { inventory?: boolean; ids?: string[] }): Promise<RelayPage> {
         return new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
                 this.pendingGetEntries.delete(groupId);
@@ -241,6 +287,7 @@ export class RelayTransport implements Transport {
                 groupId,
                 capability: this.capability(groupId),
                 cursor,
+                ...selection,
             });
         });
     }
@@ -319,6 +366,7 @@ export class RelayTransport implements Transport {
 
     private handleMessage(raw: string): void {
         let msg: ServerMessage;
+        if (typeof raw !== 'string' || raw.length > 2 * 1024 * 1024) { this.ws?.close(); return; }
         try {
             msg = serverMessageSchema.parse(JSON.parse(raw));
         } catch {
@@ -398,9 +446,11 @@ export class RelayTransport implements Transport {
         // namespace exists. Replay the latest request only once, including
         // when a second challenge arrives after the proof is computed.
         if (this.admissionProofs.has(groupId) || this.admissionSolves.has(groupId)) return;
-        if (!this.pendingAdmissionMessages.has(groupId)) return;
+        if (!this.pendingAdmissionMessages.has(groupId) || difficulty > 20) return;
         const socket = this.ws;
-        const solve = solveRelayAdmissionProof(groupId, this.capability(groupId), difficulty);
+        const controller = new AbortController();
+        this.admissionControllers.set(groupId, controller);
+        const solve = solveRelayAdmissionProof(groupId, this.capability(groupId), difficulty, controller.signal);
         this.admissionSolves.set(groupId, solve);
         try {
             const proof = await solve;
@@ -409,9 +459,14 @@ export class RelayTransport implements Transport {
             const pending = this.pendingAdmissionMessages.get(groupId);
             if (pending) this.send(pending);
         } catch {
-            console.error('[RelayTransport] Failed to solve relay admission proof');
+            if (!controller.signal.aborted && this.ws === socket) this.ws?.close();
         } finally {
-            if (this.admissionSolves.get(groupId) === solve) this.admissionSolves.delete(groupId);
+            if (this.admissionSolves.get(groupId) === solve) {
+                this.admissionSolves.delete(groupId);
+                this.admissionControllers.delete(groupId);
+            }
+            this.admissionControllers.get(groupId)?.abort();
+            this.admissionControllers.delete(groupId);
         }
     }
 
@@ -463,6 +518,9 @@ export class RelayTransport implements Transport {
 
     private cleanup(): void {
         this.cancelConnection?.();
+        this.legacyInventories.clear();
+        for (const controller of this.admissionControllers.values()) controller.abort();
+        this.admissionControllers.clear();
         this.admissionProofs.clear();
         this.admissionSolves.clear();
         this.pendingAdmissionMessages.clear();

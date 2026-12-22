@@ -6,12 +6,15 @@ import {
     createRootIdentity,
     claimCapabilityEndedV2,
     createDeviceIdentity,
+    deviceKeyAgreementPublicKey,
     parseInviteV2,
     groupAccessFromInviteV2,
     type GroupId,
     type SigningKeyPair,
     type DeviceIdentity,
     GroupServiceV2,
+    InMemoryOperationStorageV2,
+    groupAccessMatches,
     createGroupAccessV2,
     IdentitySyncService,
     projectIdentityDirectory,
@@ -53,7 +56,7 @@ export type InviteLink = { url: string; capabilityId: string };
 type InviteTarget = { scope: 'targeted'; participantId: string } | { scope: 'any-unclaimed-slot-reusable' };
 
 type ReviewedChange = Extract<AppendCommandV2['payload'], {
-    type: 'ParticipantSlotRestored' | 'SettlementVoided' | 'ParticipantSlotCreated' | 'ExpenseCreated';
+    type: 'ParticipantSlotRestored' | 'SettlementVoided' | 'SettlementDisputed' | 'ParticipantSlotClaimConfirmed' | 'ParticipantSlotCreated' | 'ExpenseCreated';
 }>;
 
 interface AppContextValue {
@@ -174,7 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Load persisted group entries on mount
     useEffect(() => {
         const initializeStorage = async () => {
-            const stored = await operationStorageV2.loadIdentity();
+            const stored = await operationStorageV2.loadIdentityWithKeyAgreement();
             if (stored) {
                 const { root, device } = stored;
                 setIdentity({ displayName: root.displayName, rootKeyPair: root.rootKeyPair, directoryAccess: root.directoryAccess, device });
@@ -227,7 +230,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 ({ claimedRootPublicKey, status }) => status === 'claimed' && claimedRootPublicKey === currentIdentity.rootKeyPair.publicKey,
             );
             if (!participant) continue;
-            revoked ||= state.devices[currentIdentity.device.deviceKeyPair.publicKey]?.status === 'revoked';
+            const device = state.devices[currentIdentity.device.deviceKeyPair.publicKey];
+            revoked ||= device?.ownerRootPublicKey === currentIdentity.rootKeyPair.publicKey && device.status === 'revoked';
             summaries.push({
                 groupId: groupId as GroupId,
                 name: state.groupName,
@@ -282,13 +286,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 groupName: name,
                 creatorDisplayName: identity.displayName,
                 creator: identity.rootKeyPair,
+                rotationCoordinatorDevicePublicKey: identity.device.deviceKeyPair.publicKey,
             });
             const groupId = state.groupId as GroupId;
             await groupServiceV2.authorizeDevice(
                 groupId,
                 identity.rootKeyPair,
-                identity.device.deviceKeyPair.publicKey,
+                identity.device.deviceKeyPair,
                 identity.device.deviceName,
+                deviceKeyAgreementPublicKey(identity.device),
             );
             const access = createGroupAccessV2(groupId, preferredRelayUrl);
             await operationStorageV2.storeGroupAccess(access);
@@ -443,6 +449,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 relayGroupCapability: access.relayGroupCapability,
                 groupSecret: access.groupSecret,
                 relayCipherVersion: access.relayCipherVersion,
+                relayNamespaceId: access.relayNamespaceId,
+                keyEpoch: access.keyEpoch,
+                rotationOperationId: access.rotationOperationId,
             });
             if (operation.payload.type !== 'ClaimCapabilityIssued') throw new Error('Unexpected invite operation');
             return { url: invite.url, capabilityId: operation.payload.capabilityId };
@@ -475,34 +484,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const loadInviteHistory = useCallback(async (inviteLink: string) => {
         const invite = parseInviteV2(inviteLink);
         const access = groupAccessFromInviteV2(invite);
-        await operationStorageV2.storeGroupAccess(access);
-        const result = await syncGroupV2(access);
+        const retained = await operationStorageV2.getGroupAccess(access.groupId);
+        if (retained && !groupAccessMatches(retained, access)) {
+            const { InviteJoinError } = await import('../utils/invite-claim');
+            if ((retained.keyEpoch ?? 0) > (access.keyEpoch ?? 0)) throw new InviteJoinError('inviteRevoked');
+            throw new Error('Invitation conflicts with retained group access');
+        }
+        const previewService = retained ? groupServiceV2 : new GroupServiceV2(new InMemoryOperationStorageV2());
+        const result = retained ? await syncGroupV2(access) : await synchronizeGroupV2(previewService, access);
         if (result.waitingForHistory || !result.state) {
             const { InviteJoinError } = await import('../utils/invite-claim');
             throw new InviteJoinError('waitingForMember');
         }
-        return invite;
-    }, [operationStorageV2, syncGroupV2]);
+        return { invite, access, history: await previewService.getOperations(invite.groupId) };
+    }, [operationStorageV2, syncGroupV2, groupServiceV2]);
 
     const prepareInviteV2 = useCallback(async (inviteLink: string) => {
         if (!identity) throw new Error('Identity not ready');
-        const invite = await loadInviteHistory(inviteLink);
+        const { invite, history } = await loadInviteHistory(inviteLink);
         const { inspectInviteClaim } = await import('../utils/invite-claim');
-        return inspectInviteClaim(await groupServiceV2.getOperations(invite.groupId), invite, identity.rootKeyPair.publicKey);
-    }, [identity, groupServiceV2, loadInviteHistory]);
+        return inspectInviteClaim(history, invite, identity.rootKeyPair.publicKey);
+    }, [identity, loadInviteHistory]);
 
     const claimInviteV2 = useCallback(async (inviteLink: string, participantId?: string): Promise<GroupId> => {
         if (!identity) throw new Error('Identity not ready');
-        const { completeInviteClaim, InviteJoinError } = await import('../utils/invite-claim');
+        const { completeInviteClaim, inspectInviteClaim, InviteJoinError } = await import('../utils/invite-claim');
         if (await identitySyncService?.isRevoked()) throw new InviteJoinError('deviceRevoked');
-        const invite = await loadInviteHistory(inviteLink);
-        await completeInviteClaim(groupServiceV2, invite, inviteLink, identity.rootKeyPair,
-            identity.device.deviceKeyPair.publicKey, identity.device.deviceName, participantId);
+        const { invite, access, history } = await loadInviteHistory(inviteLink);
+        inspectInviteClaim(history, invite, identity.rootKeyPair.publicKey);
+        await groupServiceV2.acceptOperations(invite.groupId, history);
+        const completed = await completeInviteClaim(groupServiceV2, invite, inviteLink, identity.rootKeyPair,
+            identity.device.deviceKeyPair, identity.device.deviceName, participantId, deviceKeyAgreementPublicKey(identity.device));
+        await operationStorageV2.storeGroupAccess(access);
+        if (!completed) {
+            await syncGroupV2(access);
+            throw new InviteJoinError('waitingForApproval');
+        }
         await identitySyncService?.shareGroup(invite.groupId);
         await refreshGroups();
         void synchronizeIdentityV2();
         return invite.groupId as GroupId;
-    }, [groupServiceV2, identity, loadInviteHistory, refreshGroups, identitySyncService, synchronizeIdentityV2]);
+    }, [groupServiceV2, identity, loadInviteHistory, refreshGroups, identitySyncService, synchronizeIdentityV2, operationStorageV2, syncGroupV2]);
 
     const publishGroupV2 = useCallback(async () => {
         await refreshGroups();

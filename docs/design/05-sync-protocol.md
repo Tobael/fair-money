@@ -48,4 +48,4 @@ Possession of a decryption key is not automatically equivalent to operation auth
 
 ## Version negotiation
 
-Encrypted operations include the protocol version and an authenticated signing-suite field for ML-DSA. New cipher namespaces pin an authenticated relay envelope version in group access. Clients reject retired or unsupported formats and invalid operations. See [the protocol specification](../protocol/v3/README.md) for wire details.
+Encrypted operations include the protocol version and an authenticated signing-suite field for ML-DSA. Group access pins an authenticated relay envelope version. Clients reject unsupported formats and invalid operations. See [the protocol specification](../protocol/v3/README.md) for wire details.

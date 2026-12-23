@@ -13,8 +13,8 @@ type PublicKey = string;
 type Signature = string;
 
 interface SignedOperation<T extends OperationPayload> {
-  protocolVersion: 2;
-  signatureSuite?: 'ml-dsa-65';
+  protocolVersion: 3;
+  signatureSuite: 'ml-dsa-65';
   operationId: OperationId;
   groupId: GroupId;
   parents: OperationId[];
@@ -46,17 +46,16 @@ Balances and expenses reference `ParticipantId`, never identity keys.
 ```ts
 interface ClaimCapability {
   capabilityId: CapabilityId;
-  scope: 'targeted' | 'any-unclaimed-slot' | 'any-unclaimed-slot-reusable';
+  scope: 'targeted' | 'any-unclaimed-slot-reusable';
   participantId?: ParticipantId;
   displayExpiresAt?: number;
   secretCommitment: string;
-  proofPublicKey?: string;
-  confirmationRequired?: true;
-  status: 'active' | 'consumed' | 'revoked';
+  proofPublicKey: string;
+    status: 'active' | 'consumed' | 'revoked';
 }
 ```
 
-The encrypted link carries secret material. Historical single-use capabilities commit to a 32-byte random secret disclosed in the claim. New targeted and reusable open capabilities commit to a signing seed and include its corresponding ML-DSA-65 public key. Each new claimant signs a proof bound to the exact issue, group, slot and root identity. New requests require creator confirmation. Reusable capabilities remain active until revocation or a signed key rotation. `displayExpiresAt` is advisory. Deterministic invalidation uses a signed revocation.
+Targeted and reusable open invitations carry an independent signing seed in the encrypted link. The signed issue commits to that seed and includes its ML-DSA-65 public key. Each claimant signs a proof bound to the exact issue, group, slot and root identity. Every request requires creator confirmation. Reusable capabilities remain active until revocation or signed key rotation. `displayExpiresAt` is advisory.
 
 ## Expenses
 

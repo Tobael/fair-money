@@ -33,4 +33,4 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 - libp2p, WebRTC, and the composite transport were deleted. Do not reintroduce them until a measured requirement justifies the complexity.
 - Do not move protocol correctness into an ORM, UI framework, or platform plugin.
 - Review licenses and security posture before adoption.
-- Keep shadcn/ui components in the repository under `packages/web/src/components/ui`; migrate feature pages incrementally and delete superseded global component classes once their final consumer is gone.
+- Keep shared shadcn/ui components in `packages/web/src/components/ui`.

@@ -154,7 +154,7 @@ docker compose --env-file .env.relay -f docker-compose.relay.yml ps
 curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
-Lies vorher die Änderungshinweise. Protokoll v3 bietet keine Migration aufgegebener v1-Datenbanken.
+Lies vorher die Änderungshinweise. Das Relay verwendet `relay-v3.db`.
 
 ## Betriebsgrenzen
 
@@ -164,4 +164,4 @@ Lies vorher die Änderungshinweise. Protokoll v3 bietet keine Migration aufgegeb
 - Protokolliere weder Abfrageparameter, WebSocket-Inhalte, Einladungslinks, Berechtigungen noch entschlüsselte Clientdaten.
 - Bei Datenbankverlust geht die Serverkopie verloren. Mitglieder mit den benötigten lokalen Vorgängen können sie wieder bereitstellen.
 
-Die Relay- und Web-Container laufen ohne Root-Rechte. Bestehende eingebundene SQLite-Verzeichnisse müssen bei gestopptem Relay für UID/GID 1000 beschreibbar sein. Das Projekt-Deployment sichert die vorhandene SQLite-Datenbank und ändert die Besitzrechte beim gestoppten Relay automatisch. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.
+Die Relay- und Web-Container laufen ohne Root-Rechte. Eingebundene SQLite-Verzeichnisse müssen vor dem Start für UID/GID 1000 beschreibbar sein. Der Projektbetrieb verwendet `/docker-compose-services/fair-money-data`. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.

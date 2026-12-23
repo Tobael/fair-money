@@ -21,15 +21,15 @@ These instructions apply to the entire repository.
 - Preserve intentional identity transfer between devices, device enrollment/sharing, device revocation, and identity export/import. These are portability features, not social recovery.
 - Delete only group-assisted or threshold recovery ceremonies; do not treat self-owned device transfer as legacy recovery code.
 - Represent expense edits as immutable correction operations and deletions as tombstones.
-- Replace the concurrent-unsafe linear hash chain with a versioned signed-operation model that explicitly supports offline concurrency.
+- Use a versioned signed-operation model that explicitly supports offline concurrency.
 
 ## Implementation approach
 
 - Consult `docs/design/` for the intended architecture and `docs/changelog.md` for current status.
 - Prefer small vertical migrations over a big-bang Rust or protocol rewrite.
 - Keep the web build working at every migration step.
-- The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. Protocol v3 is the compatibility baseline following the announced January 1, 2027 cutover. Preserve supported v3 identity transfers and signed histories.
-- When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests instead of maintaining v1 and v2 side by side.
+- The application has never been deployed to production. Protocol v3 is the compatibility baseline. Reject superseded protocol generations and storage formats. Preserve supported v3 identity transfers and signed histories.
+- When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests when they are no longer part of the supported protocol.
 - Do not add data migrations for pre-release development data. A clean local reset is acceptable when formats change.
 - Put browser APIs, storage, installation, and link reception behind platform interfaces.
 - Validate all untrusted data at network, deep-link, import, and storage boundaries.

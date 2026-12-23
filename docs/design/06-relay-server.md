@@ -47,7 +47,7 @@ The implemented v3 WebSocket boundary requires a 32-byte base64url group capabil
 
 Disposable handoff namespaces must be explicitly created with a disposable publish. Their capability can atomically fetch and delete the encrypted blob once. Namespace type is set on creation, so a group capability cannot mark an ordinary namespace disposable. A consumed namespace rejects another consumption unless explicitly recreated.
 
-Protocol v3 uses a fresh relay database and a dedicated WebSocket route. Earlier databases may be retained as archives.
+The relay opens `relay-v3.db` and uses the WebSocket route `/ws/v3`.
 
 ## Deployment
 

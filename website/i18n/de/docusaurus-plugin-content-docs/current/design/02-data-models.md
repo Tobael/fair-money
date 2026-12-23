@@ -1,4 +1,4 @@
-# Datenmodelle des Protokolls v2
+# Datenmodelle des Protokolls v3
 
 Bei der [Reiseausgabe](../flows/03-adding-expense.md) haben Zahler und Beteiligte feste IDs. Der Betrag ist ganzzahlig in der kleinsten Währungseinheit angegeben. Die signierten Vorgänge erhalten die Beziehungen zwischen Personen, Ausgaben und Korrekturen über Geräte hinweg. Verbindliche Schemata und Testdaten stehen in der [Spezifikation](../protocol/v3/README.md).
 
@@ -13,8 +13,8 @@ type PublicKey = string;
 type Signature = string;
 
 interface SignedOperation<T extends OperationPayload> {
-  protocolVersion: 2;
-  signatureSuite?: 'ml-dsa-65';
+  protocolVersion: 3;
+  signatureSuite: 'ml-dsa-65';
   operationId: OperationId;
   groupId: GroupId;
   parents: OperationId[];
@@ -46,16 +46,16 @@ Salden und Ausgaben beziehen sich immer auf die `ParticipantId`. Ein Schlüsselw
 ```ts
 interface ClaimCapability {
   capabilityId: CapabilityId;
-  scope: 'targeted' | 'any-unclaimed-slot' | 'any-unclaimed-slot-reusable';
+  scope: 'targeted' | 'any-unclaimed-slot-reusable';
   participantId?: ParticipantId;
   displayExpiresAt?: number;
   secretCommitment: string;
-  proofPublicKey?: string;
+  proofPublicKey: string;
   status: 'active' | 'consumed' | 'revoked';
 }
 ```
 
-Der verschlüsselte Link enthält das Geheimnis. Historische Einmal-Links binden ein zufälliges Geheimnis von 32 Byte über einen Prüfwert. Die Übernahme legt es im verschlüsselten Verlauf offen. Neue persönliche und wiederverwendbare Links binden einen Signatur-Seed und enthalten den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede neue Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Neue Anfragen benötigen die Bestätigung des Gruppenerstellers. Wiederverwendbare Links bleiben bis zum Widerruf oder einem signierten Schlüsselwechsel aktiv. `displayExpiresAt` ist ein Hinweis.
+Persönliche und wiederverwendbare Einladungen enthalten einen unabhängigen Signatur-Seed im verschlüsselten Link. Die signierte Ausstellung bindet diesen Seed und enthält den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Jede Anfrage benötigt die Bestätigung des Gruppenerstellers. Wiederverwendbare Links bleiben bis zum Widerruf oder einem signierten Schlüsselwechsel aktiv. `displayExpiresAt` ist ein Hinweis.
 
 ## Ausgaben
 

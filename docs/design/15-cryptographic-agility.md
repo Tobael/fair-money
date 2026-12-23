@@ -1,6 +1,6 @@
 # Cryptographic agility and key rotation
 
-The January 1, 2027 protocol v3 cut starts fresh identities and groups using a single signing policy. Protocol v3 uses ML-DSA-65 for roots, devices and invitation proofs, ML-KEM-768 for device key agreement, SHA-256 for operation IDs and AES-256-GCM for ciphertext. Earlier application credentials and formats are retired. The [protocol specification](../protocol/v3/README.md) defines authenticated domains, encodings and interoperability vectors.
+Protocol v3 uses ML-DSA-65 for roots, devices and invitation proofs, ML-KEM-768 for device key agreement, SHA-256 for operation IDs and AES-256-GCM for ciphertext. The [protocol specification](../protocol/v3/README.md) defines authenticated domains, encodings and interoperability vectors.
 
 ## Current implementation
 

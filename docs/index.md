@@ -11,8 +11,6 @@ Fair Money helps groups track shared expenses, split costs, and settle balances,
 
 [Open Fair Money](https://money.betz.coffee) · [What's new](changelog.md)
 
-> **Planned reset — January 1, 2027.** Existing test identities, groups, invitations and backups will be incompatible with the new protocol. Export important group statements as CSV and keep a backup beforehand. Follow [the cutover issue](https://github.com/Tobael/fair-money/issues/1) for the current plan.
-
 ## Follow a shared trip
 
 Imagine planning a weekend trip with two friends. You create a group, add both friends, and record the accommodation payment. One friend joins immediately via an invitation; the other joins later and sees their existing share. While traveling, each of you can record expenses offline. When your devices reconnect, the group history and balances converge. At the end, record the payments that settle each balance.
@@ -35,7 +33,7 @@ Start with the [design principles](design/00-overview.md) and continue through t
 
 - **Self-host** — [run your own relay](relay-self-hosting.md), configure its ingress, and understand storage limits.
 - **Develop** — [start the application locally](development.md) and run the checks.
-- **Reference** — find the [protocol specification](protocol/v3/README.md), implementation details, testing documents, and specialized recovery instructions in the sidebar.
+- **Reference** — find the [protocol specification](protocol/v3/README.md), implementation details, testing documents, and identity backup and restore instructions in the sidebar.
 
 ## Project status
 

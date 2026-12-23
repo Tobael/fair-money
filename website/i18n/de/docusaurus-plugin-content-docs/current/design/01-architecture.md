@@ -13,7 +13,7 @@ flowchart LR
     Web --> Core
     Core --> Relay[Gewähltes Relay]
     Relay --> Cipher[(Verschlüsselte Vorgänge)]
-    Core --> Service[Gruppendienst v2]
+    Core --> Service[Gruppendienst v3]
     Service --> WebStore[(Lokale IndexedDB)]
 ```
 

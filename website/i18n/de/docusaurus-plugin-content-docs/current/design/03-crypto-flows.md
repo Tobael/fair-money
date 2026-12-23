@@ -6,14 +6,15 @@ Die Signatur belegt den Ursprung einer Ausgabe, der Gruppenschlüssel schützt i
 
 | Zweck | Verfahren |
 |---|---|
-| Neue Identitäten und Geräte | ML-DSA-65 (FIPS 204) |
+| Identitäten und Geräte | ML-DSA-65 (FIPS 204) |
+| Geräteschlüsselaustausch | ML-KEM-768 (FIPS 203) |
 | Vorgangs-IDs und Prüfwerte | SHA-256 |
 | Relay-Nutzdaten | AES-256-GCM |
 | Gruppenschlüssel ableiten | HKDF-SHA-256 |
 | Zufall | Kryptografische Zufallsquelle der Plattform |
 | Einladungen | Versioniertes CBOR (RFC 8949), AES-256-GCM |
 
-ML-DSA-65 und kompakte Einladungen gehören zum [Teststand vom 19. Dezember](../changelog.md). Der [Migrationsentwurf](15-cryptographic-agility.md) erklärt die Lesbarkeit älterer Formate. Die kanonische Kodierung braucht eine Version und plattformübergreifende Testvektoren. Die zufällige Reihenfolge von JSON-Feldern darf die signierten Bytes nicht bestimmen.
+[Kryptografische Agilität und Schlüsselwechsel](15-cryptographic-agility.md) beschreibt das Schlüsselmodell und künftige Schlüsselwechsel. Die kanonische Kodierung braucht eine Version und plattformübergreifende Testvektoren. Die zufällige Reihenfolge von JSON-Feldern darf die signierten Bytes nicht bestimmen.
 
 ## Identität erstellen
 
@@ -22,8 +23,8 @@ sequenceDiagram
     participant App
     participant Speicher as IndexedDB
     App->>App: Stammschlüsselpaar erzeugen
-    App->>App: Geräteschlüsselpaar erzeugen
-    App->>App: Gerätefreigabe mit Stammschlüssel signieren
+    App->>App: Unabhängige Signatur- und KEM-Schlüssel erzeugen
+    App->>App: Stammidentität und Gerät signieren Freigabe
     App->>Speicher: Private Schlüssel speichern
 ```
 
@@ -52,18 +53,19 @@ sequenceDiagram
     A-->>B: HTTPS-Link mit Geheimnis teilen
     B->>B: Identität laden oder erstellen
     B->>B: Berechtigung prüfen und Platz wählen
-    B->>B: Übernahme und gegebenenfalls Nachweis signieren
-    B->>Relay: Signierte Übernahme verschlüsselt senden
+    B->>B: Anfrage mit gebundenem Nachweis signieren
+    B->>Relay: Signierte Anfrage verschlüsselt senden
+    A->>Relay: Geprüfte Anfrage bestätigen
 ```
 
-Einmal-Links legen ihr Geheimnis nur im verschlüsselten Verlauf offen. Wiederverwendbare Links nutzen einen eigenen öffentlichen ML-DSA-65-Schlüssel und einen gebundenen Signaturnachweis. Der Seed bleibt in der verschlüsselten Einladung. Ein Widerruf lässt bereits belegte Plätze bestehen. Eine neue persönliche Einladung widerruft ihre offene Vorgängerin.
+Persönliche und wiederverwendbare Links nutzen einen eigenen öffentlichen ML-DSA-65-Schlüssel und einen gebundenen Signaturnachweis. Der Seed bleibt in der verschlüsselten Einladung. Der Ersteller bestätigt jede Anfrage nach Prüfung des Identitätscodes. Ein Widerruf lässt bereits belegte Plätze bestehen. Eine neue persönliche Einladung widerruft ihre offene Vorgängerin.
 
 ## Verschlüsselung für das Relay
 
-Jeder Vorgang erhält eine frische zufällige Nonce. Neue Bereiche authentifizieren Formatversion, Gruppen-UUID und Datensatz-ID mit. Ältere Zugänge behalten das bisherige Verfahren.
+Jeder Vorgang erhält eine frische zufällige Nonce. Relay-Hüllen authentifizieren Formatversion, Gruppen-UUID, Datensatz-ID und aktuellen Namespace.
 
 `groupSecret` und `relayGroupCapability` sind unabhängige Zufallswerte pro Gruppe. Die Plattform speichert sie getrennt von den Vorgängen. Sie dürfen nie aus der öffentlichen Gruppen-ID abgeleitet werden. Dauerhafter Speicher senkt das Risiko automatischer Löschung. Die Sicherheitsgrenze bleibt der Browserkontext.
 
 ## Identitätswechsel
 
-Protokoll v3 kennt keine Wiederherstellung durch eine Mindestzahl anderer Mitglieder. Geräteübertragung, Export und Import sowie die Neuzuweisung eines Platzes sind getrennte Verfahren. Der geplante Wechsel von Signatur- und Gruppenschlüsseln steht im [Migrationsentwurf](15-cryptographic-agility.md).
+Geräteübertragung, Export und Import sowie die Neuzuweisung eines Platzes sind getrennte Verfahren. Gruppenschlüssel-Epochen unterstützen Änderungen der Mitgliedschaft. Künftige Schlüsselwechsel stehen im [Schlüsselentwurf](15-cryptographic-agility.md).

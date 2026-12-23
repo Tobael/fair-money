@@ -101,7 +101,7 @@ New namespaces also require proof of work bound to their UUID and capability. Th
 
 Administration is absent from the HTTP surface unless `RELAY_ADMIN_TOKEN` contains at least 32 characters. Generate a random value, keep it outside version control, and expose the relay only through TLS. The API never returns ciphertext or capabilities.
 
-The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and the required relay limits. New daily and read limits have defaults and can be overridden. The production environment also requires `SSH_KNOWN_HOSTS`, containing the independently verified Ed25519 SSH host key in OpenSSH known_hosts format with the alias `fair-money-production`. The workflow uses this alias even when the runner connects through a WireGuard address. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
+The project deployment workflow follows the same whole-file pattern as the homelab deployment: a GitHub Actions secret named `ENV_FILE` contains the complete production `.env`, including both domains, `RELAY_ADMIN_TOKEN`, and the required relay limits. Daily and read limits have configurable defaults. The production environment also requires `SSH_KNOWN_HOSTS`, containing the independently verified Ed25519 SSH host key in OpenSSH known_hosts format with the alias `fair-money-production`. The workflow uses this alias even when the runner connects through a WireGuard address. The workflow writes it with owner-only permissions, rejects incomplete configuration, validates it through `docker compose config`, and verifies the authenticated metadata endpoint after deployment. Independent operators may leave administration disabled or inject the token through their own secret manager.
 
 Inspect aggregate usage and the largest opaque namespaces:
 
@@ -159,7 +159,7 @@ docker compose --env-file .env.relay -f docker-compose.relay.yml ps
 curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
-Read release notes before upgrading. Protocol v3 opens a fresh relay database; archive earlier data if needed.
+Read release notes before upgrading. The relay uses `relay-v3.db`.
 
 ## Operational boundaries
 
@@ -170,12 +170,9 @@ Read release notes before upgrading. Protocol v3 opens a fresh relay database; a
 - Losing the relay database loses only the server's ciphertext copy. Any member retaining the required local history can republish it; clients missing history must explain that such a member needs to come online.
 
 
-### Upgrading hardened containers
+### Container permissions
 
-The relay runs as UID/GID 1000 and the web process runs as UID 101. Existing bind-mounted SQLite directories created by the previous root container must be made writable by UID/GID 1000, including the database and WAL files. The project deployment builds the new image first, stops the existing relay, preserves a pre-migration SQLite backup, changes ownership of the database directory and SQLite files, then starts the hardened services. Independent operators should follow the same procedure. Named volumes initialized from the new image inherit the required ownership.
+The relay runs as UID/GID 1000 and the web process runs as UID 101. Set ownership of the relay bind directory to UID/GID 1000 before starting the service. The reference deployment mounts `/docker-compose-services/fair-money-data` at `/app/data`. Named volumes initialized from the relay image inherit the required ownership.
+
 
 The web container sends CSP, HSTS, nosniff and no-referrer headers on all application paths. The external reverse proxy must preserve them or apply equivalent policies. The dedicated Fair Money Traefik middleware now delivers CSP, no-referrer, nosniff and a one-year origin HSTS policy. Cloudflare still overrides the public HSTS header with max-age=0; correcting this requires a host-specific edge configuration. Invitations require a direct HTTPS route without interactive challenges.
-
-## January 2027 cutover on the project host
-
-Before merging the v3 candidate, provision `/docker-compose-services/fair-money-data` as UID/GID 1000, create the new checkout at `~/fair-money`, update the Traefik file-provider upstream to `fair-money-web:80`, and update the complete `ENV_FILE` secret to use `FAIR_MONEY_DOMAIN`, `FAIR_MONEY_RELAY_DOMAIN`, and current connection settings. Archive the former Compose project and run `docker compose down` in its checkout immediately before starting the new one. The new project needs the same container names. Keep the prior volumes and bind-mounted files. Preserve the old directory and database as an archive. Confirm the new process uses `relay-v3.db`, the `/api/v3/health` route succeeds and `/ws/v3` accepts connections. Verify that old WebSocket endpoints fail closed.

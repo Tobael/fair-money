@@ -46,7 +46,7 @@ Failure at any stage rejects the operation without mutating the accepted set.
 
 ## Expense projection
 
-- New corrections and voids reference the signed creation operation ID. Historical UUID references resolve in their causal history. Concurrent creates using the same UUID remain separate.
+- Corrections and voids reference the signed creation operation ID. Concurrent creates using the same UUID remain separate.
 - The correction with the greatest `(lamportClock, operationId)` is effective.
 - `ExpenseVoided` tombstones the stable original expense.
 - Corrections never mutate or delete earlier operations.
@@ -58,4 +58,4 @@ Validation topologically orders operations by parents. Concurrent operations use
 
 All groups sign security policy version 1. A revocation or participant removal signs the known causal frontier. Unacknowledged financial operations from the affected authority have no balance effect. The signed history can still retain concurrent operations. This is a causal cutoff, and it may exclude legitimate offline changes discovered after removal.
 
-Settlement projection applies causal and replay-order outstanding-balance caps to every group. Excess claims stay in the signed history without affecting balances. Disputes and voids reverse only counted payments.
+Settlement projection applies causal and replay-order outstanding-balance caps to every group. Causally excessive payments fail authorization. Concurrent claims exceeding the replay-order cap stay in the signed history without affecting balances. Disputes and voids reverse only counted payments.

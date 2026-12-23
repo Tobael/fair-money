@@ -17,7 +17,7 @@ Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bil
 
 - The HTTPS path carries the encrypted invitation. The browser leaves the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) out of the web request. The app running in the browser can read it, as can anyone who receives the full message.
 - The app uses that one invitation key to open an AES-256-GCM encrypted package containing the group secret, relay access and proof material for the claim. The relay access token alone cannot decrypt expenses.
-- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. For new links the app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
+- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. The app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
 
 ## Inside the encrypted bill
 

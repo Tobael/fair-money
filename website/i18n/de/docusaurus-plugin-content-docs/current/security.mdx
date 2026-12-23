@@ -43,7 +43,7 @@ Das Relay erhält außerdem Gruppen-ID, Zugangstoken und Eintrags-ID (hier `0a22
 
 - **Zustellung.** Ein böswilliges Relay kann Geheimtexte verzögern, zurückhalten, erneut senden, umsortieren oder löschen, auch wenn es keine gültigen Signaturen fälschen kann. Eine ID zählt nur einmal. Beim Wiederverbinden [senden die Geräte ihren gespeicherten Verlauf erneut](design/05-sync-protocol.md) in verschlüsselter Form. Fehlen Einträge, muss ein anderes Mitglied mit diesem Verlauf online kommen.
 - **Geräte und Sicherungen.** Die App speichert Schlüssel und lesbaren Verlauf in der IndexedDB des Browsers. Ein kompromittiertes Gerät oder schädlicher App-Code kann darauf zugreifen. Schütze dein Gerät und verwahre einen [verschlüsselten Export](design/11-multi-device-sync.md) sicher. Gerätediebstahl oder das Löschen von Websitedaten können dich die einzige Kopie kosten.
-- **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Der Widerruf einer Signaturberechtigung wechselt den Gruppenschlüssel nicht aus.
+- **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Nach einem Ausschluss rotiert der Gruppenschlüssel, sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben.
 
 Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Das [Bedrohungsmodell](design/07-threat-model.md) und die [Schlüsselformate](design/03-crypto-flows.md) beschreiben die Annahmen und unterstützten Versionen.
 

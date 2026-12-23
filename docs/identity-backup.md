@@ -4,4 +4,4 @@ Use **Settings → Account Transfer → Export identity and groups** to create a
 
 Import the file on another device or in a separate browser profile. Import replaces that profile’s identity and groups. The app validates the snapshot before replacing existing data and enrolls a fresh device. Both devices can synchronize afterward.
 
-The January 2027 protocol cut retires earlier backup formats. New backups use authenticated password envelope version 4 and snapshot version 4. Earlier backups can be kept for the prior release as an archive. Export group statements as CSV before the cut for a readable record.
+Backups use authenticated password envelope version 4 and snapshot version 4. For a readable statement, export your group as CSV.

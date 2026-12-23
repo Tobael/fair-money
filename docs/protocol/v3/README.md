@@ -207,7 +207,7 @@ Invitation format 7 has these array positions. Format 8 appends three rotation f
 
 Format 8 appends position 12 (16-byte relay namespace UUID), position 13 (positive safe-integer epoch) and position 14 (32-byte rotation operation ID).
 
-Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Clients reject retired or unknown numeric prefixes and unversioned invitation tokens. Clients bound the encoded token to 16,384 characters.
+Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Clients reject unsupported numeric prefixes and unversioned invitation tokens. Clients bound the encoded token to 16,384 characters.
 
 The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. It also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
 
@@ -218,7 +218,7 @@ Fragment removal by a messenger or copy operation makes the link unusable but do
 - Protocol v3 signed objects require `protocolVersion: 3` and `signatureSuite: "ml-dsa-65"`.
 - The relay WebSocket route is `/ws/v3`, and health and administration endpoints are under `/api/v3/`.
 - Directory records use version 3. Encrypted identity transfer uses password envelope version 4 and snapshot version 4. Browser storage uses a distinct IndexedDB database.
-- Earlier identities, histories, invitations and backups are retired by the January 1, 2027 cutover. Clients reject unsupported major versions and do not migrate earlier data. Prior app releases remain available as archives.
+- Clients reject unsupported major versions and formats.
 - Future authenticated transitions must preserve accepted v3 history, slot identity, and supported device transfer.
 
 ## Files

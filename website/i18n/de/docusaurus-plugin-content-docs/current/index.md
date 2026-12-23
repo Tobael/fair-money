@@ -11,8 +11,6 @@ Mit Fair Money erfasst ihr gemeinsame Ausgaben, teilt Kosten auf und gleicht off
 
 [Fair Money öffnen](https://money.betz.coffee) · [Was ist neu?](changelog.md)
 
-> **Geplante Umstellung am 1. Januar 2027.** Bestehende Testidentitäten, Gruppen, Einladungen und Sicherungen werden mit dem neuen Protokoll inkompatibel. Exportiere wichtige Abrechnungen vorher als CSV und sichere deine Daten. Den aktuellen Plan findest du im [GitHub-Issue](https://github.com/Tobael/fair-money/issues/1).
-
 ## Ein gemeinsames Wochenende
 
 Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und bezahlst die Unterkunft. Eine Person tritt sofort bei, die zweite erst später. Beide sehen ihren Anteil. Unterwegs könnt ihr auch ohne Internet Ausgaben erfassen. Sobald eure Geräte wieder online sind, gleichen sie die Einträge ab. Am Ende tragt ihr die Ausgleichszahlungen ein.
@@ -33,7 +31,7 @@ Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Archite
 
 - [Eigenes Relay betreiben](relay-self-hosting.md), Zugang absichern und Speicher begrenzen.
 - [Lokal entwickeln und Tests ausführen](development.md).
-- In der Referenz findest du die [Spezifikation](protocol/v3/README.md), Tests, technische Entscheidungen und Anleitungen zu älteren Sicherungen.
+- In der Referenz findest du die [Spezifikation](protocol/v3/README.md), Tests, technische Entscheidungen und Anleitungen zur Identitätssicherung.
 
 ## Projektstand
 

@@ -22,7 +22,7 @@ Die Spezifikation definiert signierte Bytes und Prüfregeln unabhängig von Bibl
 |---|---|---|
 | Installation und Offline-Start | Web-App-Manifest, Service Worker, Cache API | Nach Build versionierter Cache für statische Dateien |
 | Dauerhafter Speicher | StorageManager | Über Adapter beantragen und Status anzeigen |
-| Lokale Vorgänge | IndexedDB über `OperationStorageV3` | Reine v2-Datenbank mit abgeleiteter Projektion |
+| Lokale Vorgänge | IndexedDB über `OperationStorageV3` | Eigene Protokoll-v3-Datenbank mit abgeleiteter Projektion |
 | Geplante Browsertests | Playwright | Beitritt, Speicherung, Offline-Betrieb und Abgleich |
 
 ## Auswahlregeln

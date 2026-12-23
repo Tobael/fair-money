@@ -6,6 +6,8 @@ Share expenses without signing up or handing a server your readable group histor
 
 Add friends by name before they join. Use the shared relay or host your own. If the relay loses its copy, a member with the complete history can republish the encrypted entries.
 
+> **Planned reset — January 1, 2027.** Existing test identities, groups, invitations and backups will be incompatible with the new protocol. Export important group statements as CSV and keep a backup beforehand. Follow [the cutover issue](https://github.com/Tobael/fair-money/issues/1) for the current plan.
+
 ## Features
 
 - **Share a group.** Send a personal invitation or a reusable group link. No account or email address is required.

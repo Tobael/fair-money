@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from './i18n';
 import { applicationRouteChanged } from './platform/BrowserPwa';
 import { Layout } from './components/Layout';
 import { Footer } from './components/Footer';
+import { Alert } from './components/ui/alert';
 import { Loader2 } from 'lucide-react';
 
 const Onboarding = lazy(() => import('./pages/Onboarding').then(({ Onboarding }) => ({ default: Onboarding })));
@@ -23,6 +24,19 @@ const PublicLayout = ({ children }: { children: ReactNode }) => (
     <Footer />
   </div>
 );
+
+function CutoverNotice() {
+  const { locale } = useI18n();
+  return (
+    <Alert role="status">
+      <strong>{locale === 'de' ? 'Geplante Umstellung am 1. Januar 2027.' : 'Planned reset on January 1, 2027.'}</strong>{' '}
+      {locale === 'de'
+        ? 'Bestehende Identitäten, Gruppen, Einladungen und Sicherungen werden mit der neuen App-Version inkompatibel. Exportiere wichtige Abrechnungen vorher als CSV und sichere deine Daten.'
+        : 'Existing identities, groups, invitations and backups will be incompatible with the new app version. Export important group statements as CSV and back up your data beforehand.'}{' '}
+      <a className="font-medium underline" href="https://github.com/Tobael/fair-money/issues/1">{locale === 'de' ? 'Details zur Umstellung' : 'Cutover details'}</a>
+    </Alert>
+  );
+}
 
 function AppRoutes() {
   const { pathname } = useLocation();
@@ -76,6 +90,7 @@ export default function App() {
     <BrowserRouter>
       <I18nProvider>
         <AppProvider>
+          <CutoverNotice />
           <AppRoutes />
         </AppProvider>
       </I18nProvider>

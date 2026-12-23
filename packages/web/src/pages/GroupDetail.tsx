@@ -4,7 +4,7 @@ import { useApp, type InviteLink } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import {
     type GroupId,
-    type GroupStateV2,
+    type GroupStateV3,
     hasOpenBalance,
     hash,
 } from '@fair-money/core';
@@ -26,19 +26,19 @@ export function GroupDetail() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const location = useLocation();
-    const { getGroupStateV2, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
+    const { getGroupStateV3, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
     const { t } = useI18n();
     const groupId = id as GroupId;
-    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV2 | null | 'error' }>();
+    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV3 | null | 'error' }>();
 
     useEffect(() => {
         let active = true;
-        void getGroupStateV2(groupId).then(
+        void getGroupStateV3(groupId).then(
             (state) => { if (active) setLoaded({ groupId, state }); },
             () => { if (active) setLoaded({ groupId, state: 'error' }); },
         );
         return () => { active = false; };
-    }, [getGroupStateV2, groupId, lastUpdate]);
+    }, [getGroupStateV3, groupId, lastUpdate]);
 
     const handleDeleteGroup = async () => {
         try {
@@ -94,15 +94,15 @@ export function GroupDetail() {
             <strong>{t.groupDetail.waitingForMemberTitle}</strong>
             <p>{t.groupDetail.waitingForMemberText}</p>
         </Alert>}
-        <ProtocolV2GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
+        <ProtocolV3GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
     </>;
 }
 
-function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDelete: () => Promise<void> }) {
+function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDelete: () => Promise<void> }) {
     const { t, locale } = useI18n();
     const {
-        applyChanges, identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
-        renameParticipantV2, disableParticipantV2, resetParticipantV2,
+        applyChanges, identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
+        renameParticipantV3, disableParticipantV3, resetParticipantV3,
     } = useApp();
     const groupId = state.groupId as GroupId;
     const [participantName, setParticipantName] = useState('');
@@ -140,36 +140,36 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
 
     const addParticipant = () => runParticipantAction(t.groupDetail.addParticipantFailed, async () => {
         if (!participantName.trim()) return;
-        await createParticipantSlotV2(groupId, participantName);
+        await createParticipantSlotV3(groupId, participantName);
         setParticipantName('');
     });
 
     const replaceInvite = (participantId: string) => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'targeted', participantId });
+        const link = await issueInviteV3(groupId, { scope: 'targeted', participantId });
         setInviteLinks((current) => ({ ...current, [participantId]: link }));
     });
 
     const createGenericInvite = () => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'any-unclaimed-slot-reusable' });
+        const link = await issueInviteV3(groupId, { scope: 'any-unclaimed-slot-reusable' });
         setGenericInviteLinks((current) => [...current, link]);
     });
 
     const revokeOpenInvites = () => runParticipantAction(t.groupDetail.revokeOpenInvitesFailed, async () => {
-        await revokeOpenInvitesV2(groupId);
+        await revokeOpenInvitesV3(groupId);
         setGenericInviteLinks([]);
     });
 
     const saveParticipantName = (participantId: string) => runParticipantAction(t.groupDetail.renameParticipantFailed, async () => {
-        await renameParticipantV2(groupId, participantId, editedParticipantName);
+        await renameParticipantV3(groupId, participantId, editedParticipantName);
         setEditingParticipantId(null);
     });
 
     const disableParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.disableParticipantFailed, () => disableParticipantV2(groupId, participantId),
+        t.groupDetail.disableParticipantFailed, () => disableParticipantV3(groupId, participantId),
     );
 
     const resetParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.resetParticipantFailed, () => resetParticipantV2(groupId, participantId),
+        t.groupDetail.resetParticipantFailed, () => resetParticipantV3(groupId, participantId),
     );
 
     return (

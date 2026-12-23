@@ -48,7 +48,7 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 
 ## Gesamtprüfung
 
-Die Prüfung ordnet Vorgänge topologisch nach ihren Vorgängern. Bei parallelen Vorgängen entscheidet nur bei Bedarf die festgelegte Reihenfolge. Lamport-Zähler helfen beim Sortieren, beweisen aber keine Abstammung. Siehe [Berechtigungsregeln](../protocol/v2/README.md#berechtigungen) und [Synchronisation](05-sync-protocol.md).
+Die Prüfung ordnet Vorgänge topologisch nach ihren Vorgängern. Bei parallelen Vorgängen entscheidet nur bei Bedarf die festgelegte Reihenfolge. Lamport-Zähler helfen beim Sortieren, beweisen aber keine Abstammung. Siehe [Berechtigungsregeln](../protocol/v3/README.md#berechtigungen) und [Synchronisation](05-sync-protocol.md).
 
 Neue Gruppen verwenden die Sicherheitsrichtlinie 1. Der Ersteller einer älteren Gruppe signiert einen Aktivierungsprüfpunkt mit seinem vorhandenen Verlauf. Widerrufe und das Entfernen eines Teilnehmers binden den bekannten kausalen Verlauf. Finanzvorgänge der betroffenen Identität außerhalb dieses Verlaufs wirken sich nicht auf die Salden aus.
 

@@ -36,7 +36,7 @@ Erkennt Fair Money einen eingebetteten Browser, wähle **Einladung kopieren** un
 
 Siehst du eine falsche Identität oder die Begrüßung, kopiere den vollständigen Originallink und füge ihn unter **Gruppe beitreten** in deiner üblichen App ein. Alles nach `#` muss mit, denn dort steckt der Schlüssel. Falls das automatische Kopieren scheitert, markiere und kopiere den Link von Hand.
 
-Das verschlüsselte CBOR-Format verkürzt Links. Ältere JSON-Einladungen des Protokolls v2 funktionieren weiterhin. Siehe die [Änderungen vom 19. Dezember](../changelog.md) und die [Regeln für Einladungen](../protocol/v2/README.md#einladungen-und-ihre-gültigkeit).
+Das verschlüsselte CBOR-Format verkürzt Links. Ältere JSON-Einladungen des Protokolls v2 funktionieren weiterhin. Siehe die [Änderungen vom 19. Dezember](../changelog.md) und die [Regeln für Einladungen](../protocol/v3/README.md#einladungen-und-ihre-gültigkeit).
 
 ## Verlorene Einladung
 

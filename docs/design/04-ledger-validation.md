@@ -30,7 +30,7 @@ Failure at any stage rejects the operation without mutating the accepted set.
 
 | Operation | Required authority |
 |---|---|
-| Create/rename/disable slot | Group creator in protocol v2 |
+| Create/rename/disable slot | Group creator in protocol v3 |
 | Issue/revoke claim | Group creator |
 | Request slot | Valid active capability proof plus claimant root signature |
 | Confirm slot | Creator-authorized key referencing an eligible pending request |
@@ -54,8 +54,8 @@ Failure at any stage rejects the operation without mutating the accepted set.
 
 ## Set validation
 
-Validation topologically orders operations by parents. Concurrent operations use documented deterministic tie-breaking only where projection semantics require it. Lamport clocks assist ordering but do not prove ancestry. See the [protocol authorization and projection rules](../protocol/v2/README.md#authorization) for the full definitions, then [synchronization](05-sync-protocol.md) for how devices exchange the validated operation set.
+Validation topologically orders operations by parents. Concurrent operations use documented deterministic tie-breaking only where projection semantics require it. Lamport clocks assist ordering but do not prove ancestry. See the [protocol authorization and projection rules](../protocol/v3/README.md#authorization) for the full definitions, then [synchronization](05-sync-protocol.md) for how devices exchange the validated operation set.
 
-New groups sign security policy version 1. Creators of retained legacy histories sign an activation checkpoint before synchronizing. A revocation or participant removal signs the known causal frontier. Unacknowledged financial operations from the affected authority have no balance effect. The signed history can still retain concurrent operations. This is a causal cutoff, and it may exclude legitimate offline changes discovered after removal.
+All groups sign security policy version 1. A revocation or participant removal signs the known causal frontier. Unacknowledged financial operations from the affected authority have no balance effect. The signed history can still retain concurrent operations. This is a causal cutoff, and it may exclude legitimate offline changes discovered after removal.
 
 Settlement projection applies causal and replay-order outstanding-balance caps to every group. Excess claims stay in the signed history without affecting balances. Disputes and voids reverse only counted payments.

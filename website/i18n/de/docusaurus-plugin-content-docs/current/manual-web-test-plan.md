@@ -5,9 +5,9 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 ## Erste Prüfung der Bereitstellung
 
 1. Öffne die Webdomain. Die Einrichtung muss ohne Konsolenfehler starten.
-2. Prüfe die erfolgreiche v2-Antwort unter `https://<relay-domain>/api/v2/health`.
-3. Im Projektbetrieb muss `/api/v2/admin/storage` ohne Anmeldung `401` liefern. Mit Verwaltungstoken dürfen nur Anzahlen, Bytes, Zeitstempel und undurchsichtige Bereichs-IDs erscheinen.
-4. Prüfe die Verbindung zu `wss://<relay-domain>/ws` über die Relay-Domain.
+2. Prüfe die erfolgreiche v2-Antwort unter `https://<relay-domain>/api/v3/health`.
+3. Im Projektbetrieb muss `/api/v3/admin/storage` ohne Anmeldung `401` liefern. Mit Verwaltungstoken dürfen nur Anzahlen, Bytes, Zeitstempel und undurchsichtige Bereichs-IDs erscheinen.
+4. Prüfe die Verbindung zu `wss://<relay-domain>/ws/v3` über die Relay-Domain.
 5. Lege eine Identität an und lade neu. Die Identität muss erhalten bleiben.
 
 ## Persönliche Einladung

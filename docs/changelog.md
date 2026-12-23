@@ -18,6 +18,10 @@ Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the or
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installable PWA and reusable invitations |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobile onboarding and messenger links |
 
+## Protocol v3 candidate — planned for January 1, 2027
+
+Fresh identities and groups, ML-DSA-65 signing and independent ML-KEM-768 device credentials, mandatory possession proofs and creator approval, authenticated relay envelopes, confirmed inventory sync, and current encrypted identity snapshots. Retired protocol v2 formats are rejected. The separate candidate is tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1).
+
 ## 2026-12-23 — Planned protocol cutover
 
 January 1, 2027 is the target for a breaking protocol reset. Existing identities, groups, invitations and backups will be incompatible with the new app. The application now displays a notice in English and German. Follow [issue #1](https://github.com/Tobael/fair-money/issues/1) for progress.

@@ -1,8 +1,8 @@
 # Datenmodelle des Protokolls v2
 
-Bei der [Reiseausgabe](../flows/03-adding-expense.md) haben Zahler und Beteiligte feste IDs. Der Betrag ist ganzzahlig in der kleinsten Währungseinheit angegeben. Die signierten Vorgänge erhalten die Beziehungen zwischen Personen, Ausgaben und Korrekturen über Geräte hinweg. Verbindliche Schemata und Testdaten stehen in der [Spezifikation](../protocol/v2/README.md).
+Bei der [Reiseausgabe](../flows/03-adding-expense.md) haben Zahler und Beteiligte feste IDs. Der Betrag ist ganzzahlig in der kleinsten Währungseinheit angegeben. Die signierten Vorgänge erhalten die Beziehungen zwischen Personen, Ausgaben und Korrekturen über Geräte hinweg. Verbindliche Schemata und Testdaten stehen in der [Spezifikation](../protocol/v3/README.md).
 
-`GroupServiceV2` prüft die Vereinigung lokaler und empfangener Vorgänge vor dem Speichern. Nur geprüfte signierte Vorgänge sind maßgeblich. `GroupStateV2` wird bei Bedarf berechnet.
+`GroupServiceV3` prüft die Vereinigung lokaler und empfangener Vorgänge vor dem Speichern. Nur geprüfte signierte Vorgänge sind maßgeblich. `GroupStateV3` wird bei Bedarf berechnet.
 
 ```ts
 type GroupId = string;

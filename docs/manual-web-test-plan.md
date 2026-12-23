@@ -5,9 +5,9 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 ## Deployment smoke test
 
 1. Open the web domain and confirm onboarding loads without console errors.
-2. Open `https://<relay-domain>/api/v2/health` and confirm a successful v2 health response.
-3. Confirm an unauthenticated request to `/api/v2/admin/storage` returns `401` in the project deployment, then authenticate with the operator token and confirm the response contains only counts, byte totals, timestamps, and opaque namespace IDs.
-4. Confirm the browser connects to `wss://<relay-domain>/ws`, not the web domain.
+2. Open `https://<relay-domain>/api/v3/health` and confirm a successful v2 health response.
+3. Confirm an unauthenticated request to `/api/v3/admin/storage` returns `401` in the project deployment, then authenticate with the operator token and confirm the response contains only counts, byte totals, timestamps, and opaque namespace IDs.
+4. Confirm the browser connects to `wss://<relay-domain>/ws/v3`, not the web domain.
 5. Reload after creating an identity and confirm the identity survives.
 
 ## Targeted invitation
@@ -72,8 +72,8 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 6. Create a new group on A after exporting and another group on B. Without another export, synchronize both sessions and confirm both groups appear and are editable on each device. Repeat with a group joined through an invitation.
 7. Delete a group locally on B, reload and synchronize. Confirm it stays removed on B while A retains it. Temporarily remove a group root from a test relay and verify the waiting-for-history message; bring a complete member online and verify recovery without another export.
 8. Import a malformed snapshot and confirm the existing identity, devices, directory, and group data are preserved. Use a fresh backup with group history. The app rejects older access-only files.
-9. Create a fresh identity and confirm its root and device use ML-DSA-65. Import an earlier Ed25519 identity export and confirm its root and groups remain available and the new device uses ML-DSA-65.
-10. With a retained Ed25519 device and locally available group history, disconnect networking and use the device signing upgrade in Settings. Confirm the new device can edit locally, the old key is revoked, prior expenses remain visible after reload, and the revocation and new operations propagate after reconnecting.
+9. Create a fresh identity and confirm root and device use ML-DSA-65 and the device has an independent ML-KEM-768 credential. Import a prior-protocol backup and confirm a retired-backup error without replacing local data.
+10. Open a protocol v2 invitation and verify it requires a new link. Confirm a fresh v3 invitation succeeds after creator confirmation and navigation preserves the full fragment.
 
 ## iOS and Android messenger tests
 

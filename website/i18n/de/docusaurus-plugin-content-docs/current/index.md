@@ -27,13 +27,13 @@ Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und be
 
 Feste Teilnehmer-IDs ermöglichen Ausgaben vor dem Beitritt. Ein unveränderlicher, signierter Verlauf erlaubt gleichzeitige Änderungen. Die Verschlüsselung schützt die Inhalte beim Austausch über das Relay.
 
-Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Architektur, Datenmodell, Schlüssel, Prüfung, Synchronisation, Relay und Sicherheit. Die [Protokollspezifikation](protocol/v2/README.md) beschreibt die Datenformate und Testvektoren.
+Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Architektur, Datenmodell, Schlüssel, Prüfung, Synchronisation, Relay und Sicherheit. Die [Protokollspezifikation](protocol/v3/README.md) beschreibt die Datenformate und Testvektoren.
 
 ## Betrieb und Entwicklung
 
 - [Eigenes Relay betreiben](relay-self-hosting.md), Zugang absichern und Speicher begrenzen.
 - [Lokal entwickeln und Tests ausführen](development.md).
-- In der Referenz findest du die [Spezifikation](protocol/v2/README.md), Tests, technische Entscheidungen und Anleitungen zu älteren Sicherungen.
+- In der Referenz findest du die [Spezifikation](protocol/v3/README.md), Tests, technische Entscheidungen und Anleitungen zu älteren Sicherungen.
 
 ## Projektstand
 

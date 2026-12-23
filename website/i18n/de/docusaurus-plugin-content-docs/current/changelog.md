@@ -18,6 +18,10 @@ Die Tags bis einschließlich v0.8.0 markieren rückwirkend Entwicklungsschritte 
 | [v0.7.0](https://github.com/Tobael/fair-money/tree/v0.7.0) | 2026-12-19 | [d3cba15](https://github.com/Tobael/fair-money/commit/d3cba15) | Installierbare PWA und wiederverwendbare Einladungen |
 | [v0.8.0](https://github.com/Tobael/fair-money/tree/v0.8.0) | 2026-12-21 | [df93a51](https://github.com/Tobael/fair-money/commit/df93a51) | Mobiler Einstieg und Messenger-Links |
 
+## Protokoll-v3-Kandidat – geplant für den 1. Januar 2027
+
+Neue Identitäten und Gruppen, ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, Besitznachweis, Bestätigung von Beitrittsanfragen, authentifizierte Relay-Daten und aktuelle verschlüsselte Identitätssicherungen. Protokoll v2 ist abgelöst. Fortschritt in [Issue #1](https://github.com/Tobael/fair-money/issues/1).
+
 ## 23. Dezember 2026 – Geplante Protokollumstellung
 
 Der 1. Januar 2027 ist der geplante Termin für die inkompatible Protokollumstellung. Bestehende Identitäten, Gruppen, Einladungen und Sicherungen werden mit der neuen App inkompatibel. Die App zeigt einen Hinweis auf Deutsch und Englisch an. Der Fortschritt steht in [Issue #1](https://github.com/Tobael/fair-money/issues/1).

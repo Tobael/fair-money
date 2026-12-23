@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteParseError, parseInviteV2, hash } from '@fair-money/core';
+import { InviteParseError, parseInviteV3, hash } from '@fair-money/core';
 import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
 import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';
@@ -16,7 +16,7 @@ import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export function JoinGroup() {
-    const { identity, prepareInviteV2, claimInviteV2 } = useApp();
+    const { identity, prepareInviteV3, claimInviteV3 } = useApp();
     const { t, locale } = useI18n();
     const navigate = useNavigate();
     const [inviteLink, setInviteLink] = useState('');
@@ -29,7 +29,7 @@ export function JoinGroup() {
     const joining = pending !== null;
     let relayHost: string | undefined;
     try {
-        relayHost = new URL(parseInviteV2(inviteReference(inviteLink.trim())).relayUrl).origin;
+        relayHost = new URL(parseInviteV3(inviteReference(inviteLink.trim())).relayUrl).origin;
     } catch { /* The submission handler diagnoses incomplete or invalid links. */ }
     const [approvedRelay, setApprovedRelay] = useState('');
 
@@ -69,14 +69,14 @@ export function JoinGroup() {
         setError('');
         try {
             if (!preview) {
-                const prepared = await prepareInviteV2(link);
+                const prepared = await prepareInviteV3(link);
                 if (request !== requestId.current) return;
                 setPreview(prepared);
                 setSelectedParticipantId(prepared.status === 'ready' && prepared.participants.length === 1
                     ? prepared.participants[0].participantId : '');
                 return;
             }
-            const groupId = await claimInviteV2(link, selectedParticipantId || undefined);
+            const groupId = await claimInviteV3(link, selectedParticipantId || undefined);
             if (request !== requestId.current) return;
             navigate(`/group/${groupId}`, { replace: true, state: { fromInvite: true } });
         } catch (caught) {

@@ -29,13 +29,13 @@ Follow this journey through the guides in order.
 
 The same journey explains the design choices. Participants need stable IDs so expenses can include people before they join. Offline members need an immutable, signed operation history that supports concurrent changes. Encryption allows a relay to exchange updates without reading them.
 
-Start with the [design principles](design/00-overview.md) and continue through the architecture, data model, cryptographic flows, validation, synchronization, relay, and security chapters. The [protocol v2 specification](protocol/v2/README.md) provides the exact wire formats and interoperability fixtures.
+Start with the [design principles](design/00-overview.md) and continue through the architecture, data model, cryptographic flows, validation, synchronization, relay, and security chapters. The [protocol v3 specification](protocol/v3/README.md) provides the exact wire formats and interoperability fixtures.
 
 ## Run and develop Fair Money
 
 - **Self-host** — [run your own relay](relay-self-hosting.md), configure its ingress, and understand storage limits.
 - **Develop** — [start the application locally](development.md) and run the checks.
-- **Reference** — find the [protocol specification](protocol/v2/README.md), implementation details, testing documents, and specialized recovery instructions in the sidebar.
+- **Reference** — find the [protocol specification](protocol/v3/README.md), implementation details, testing documents, and specialized recovery instructions in the sidebar.
 
 ## Project status
 

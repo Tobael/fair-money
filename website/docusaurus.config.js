@@ -66,7 +66,7 @@ const config = {
           title: 'Documentation',
           items: [
             { label: 'Getting started', to: '/guide/' },
-            { label: 'Protocol specification', to: '/protocol/v2/' },
+            { label: 'Protocol specification', to: '/protocol/v3/' },
             { label: 'Changelog', to: '/changelog/' },
           ],
         },

@@ -36,9 +36,9 @@ If Fair Money detects an embedded browser, select **Copy invite** and open the i
 
 If you see the wrong identity or a welcome screen, copy the complete original link and paste it into **Join Group** where you normally use Fair Money. Include everything after `#`, which contains the invitation key. If automatic copying fails, select the link and copy it manually.
 
-The compact encrypted CBOR format shortens invitation links and retains support for earlier protocol-v2 JSON invitations. It is included in the December 19 stability-testing milestone in the [changelog](../changelog.md).
+The authenticated CBOR format keeps invitations compact. Earlier links are retired with protocol v3. Ask the creator for a new invitation.
 
-The [claim capability lifecycle](../protocol/v2/README.md#claim-capability-lifecycle) defines how single-use and reusable invitations are authorized and how concurrent claims are resolved.
+The [claim capability lifecycle](../protocol/v3/README.md#claim-capability-lifecycle) defines how single-use and reusable invitations are authorized and how concurrent claims are resolved.
 
 ## Lost invite
 

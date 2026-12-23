@@ -32,7 +32,7 @@ Die Einladungsdomain liefert die Beitrittsseite. Browser und installierte App kÃ
 ```mermaid
 flowchart TD
     UI[React] --> App[Anwendungsdienste]
-    App --> Protocol[Protokoll v2]
+    App --> Protocol[Protokoll v3]
     App --> Storage[Speicherschnittstelle]
     App --> Transport[Transportschnittstelle]
     UI --> Shell[Statischer Cache]

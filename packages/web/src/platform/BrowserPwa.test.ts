@@ -123,8 +123,8 @@ describe('PWA static application cache', () => {
     it.each([
         ['https://money.example/reload.html', 'GET', 'navigate'],
         ['https://money.example/version.json', 'GET', 'cors'],
-        ['https://money.example/api/v2/health', 'GET', 'navigate'],
-        ['https://relay.example/api/v2/health', 'GET', 'cors'],
+        ['https://money.example/api/v3/health', 'GET', 'navigate'],
+        ['https://relay.example/api/v3/health', 'GET', 'cors'],
         ['https://money.example/index.html?key=synthetic', 'GET', 'cors'],
         ['https://money.example/join', 'POST', 'navigate'],
     ])('leaves network and non-static requests alone: %s', (url, method, mode) => {

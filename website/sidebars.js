@@ -44,9 +44,9 @@ const sidebars = {
     {
       type: 'category', label: 'Reference', collapsed: true,
       items: [
-        { type: 'doc', id: 'protocol/v2/README', label: 'Protocol v2 specification' },
+        { type: 'doc', id: 'protocol/v3/README', label: 'Protocol v3 specification' },
         { type: 'doc', id: 'design/10-key-management-ux', label: 'Identity UX design' },
-        { type: 'doc', id: 'identity-export-recovery', label: 'Recover an older identity export' },
+        { type: 'doc', id: 'identity-export-recovery', label: 'Identity backup and restore' },
         { type: 'doc', id: 'design/09-libraries', label: 'Library decisions' },
         {
           type: 'category', label: 'Testing and reviews', collapsed: true,

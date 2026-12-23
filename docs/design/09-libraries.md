@@ -9,7 +9,7 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 | Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for browser and installed PWA |
 | Language | TypeScript | Shared browser, core, and relay implementation |
 | Validation | Zod | Strict runtime validation at trust boundaries |
-| Cryptography | Noble packages and Web Crypto | Ed25519 compatibility, ML-DSA-65 signatures, AES-GCM and platform randomness |
+| Cryptography | Noble packages and Web Crypto | ML-DSA-65 signatures, ML-KEM-768 key agreement, AES-GCM and platform randomness |
 | Invitation encoding | cborg | Deterministic CBOR with native byte strings |
 | Tests | Vitest and fast-check | Unit, integration, and property testing |
 | Relay HTTP | Hono | Small cross-runtime HTTP layer |
@@ -23,7 +23,7 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 |---|---|---|
 | Installation and offline launch | Web app manifest, Service Worker, Cache API | Precache only production application files using a build-versioned cache |
 | Storage persistence | StorageManager | Request and report durable origin storage using the platform adapter |
-| Web operation set | IndexedDB through `OperationStorageV2` | Clean v2-only database; projection state is derived rather than authoritative |
+| Web operation set | IndexedDB through `OperationStorageV3` | Dedicated protocol v3 database; projection state is derived rather than authoritative |
 | Browser E2E | Playwright | Web join, persistence, offline, and sync flows |
 
 ## Selection rules

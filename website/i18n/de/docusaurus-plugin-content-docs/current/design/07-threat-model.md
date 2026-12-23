@@ -29,7 +29,7 @@ Ohne Gruppenschlüssel bleiben Inhalte auf dem Relay verschlüsselt. Clients leh
 - Zeiten, Datenmengen, Relay und Aktivitätsmuster können sichtbar sein.
 - Ein entsperrtes gestohlenes Gerät kann bis zum bekannten Widerruf handeln. Auch ein Einladungsgeheimnis kann vor Gebrauch gestohlen werden.
 - Ein langfristig geteilter Gruppenschlüssel garantiert keine Vorwärtsgeheimhaltung.
-- Bestehende Ed25519-Schlüssel und frühere Vorgangshashes bleiben in Gebrauch. ML-DSA-65 schützt neue Signaturen. Das Ablösen des bisherigen Verfahrens und die Gruppenschlüsselrotation erfordern eine authentifizierte Migration.
+- Alle Identitäten nutzen ML-DSA-65. Identitätsweiter Schlüsselwechsel bleibt eine geplante Erweiterung.
 - Browserspeicher bietet nicht dieselbe garantierte Isolation wie ein geschützter Betriebssystemspeicher. Eine externe Sicherheitsprüfung steht aus.
 - Gültige Nachrichtenformate beweisen keine Herkunft aus Fair Money. Ein öffentliches Relay muss mit beliebigen verschlüsselten Uploads rechnen.
 

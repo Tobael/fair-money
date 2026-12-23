@@ -7,7 +7,6 @@ Die Signatur belegt den Ursprung einer Ausgabe, der Gruppenschlüssel schützt i
 | Zweck | Verfahren |
 |---|---|
 | Neue Identitäten und Geräte | ML-DSA-65 (FIPS 204) |
-| Bestehende Signaturen | Ed25519 |
 | Vorgangs-IDs und Prüfwerte | SHA-256 |
 | Relay-Nutzdaten | AES-256-GCM |
 | Gruppenschlüssel ableiten | HKDF-SHA-256 |
@@ -36,7 +35,7 @@ Browser und PWA nutzen ihre jeweilige IndexedDB. Die App beantragt dauerhaften S
 2. Versionierten Inhalt mit den bekannten Vorgängern bilden.
 3. Kanonisch kodieren.
 4. Hash als `operationId` berechnen.
-5. Mit dem autorisierten ML-DSA-65-Geräteschlüssel den kanonischen Vorgang samt Domänenpräfix signieren. Ed25519 signiert die Vorgangs-ID mit dem bisherigen Präfix.
+5. Mit dem autorisierten ML-DSA-65-Geräteschlüssel den kanonischen Vorgang samt Domänenpräfix signieren.
 6. Vor dem Senden lokal speichern.
 
 ## Platz übernehmen
@@ -67,4 +66,4 @@ Jeder Vorgang erhält eine frische zufällige Nonce. Neue Bereiche authentifizie
 
 ## Identitätswechsel
 
-Protokoll v2 kennt keine Wiederherstellung durch eine Mindestzahl anderer Mitglieder. Geräteübertragung, Export und Import sowie die Neuzuweisung eines Platzes sind getrennte Verfahren. Der geplante Wechsel von Signatur- und Gruppenschlüsseln steht im [Migrationsentwurf](15-cryptographic-agility.md).
+Protokoll v3 kennt keine Wiederherstellung durch eine Mindestzahl anderer Mitglieder. Geräteübertragung, Export und Import sowie die Neuzuweisung eines Platzes sind getrennte Verfahren. Der geplante Wechsel von Signatur- und Gruppenschlüsseln steht im [Migrationsentwurf](15-cryptographic-agility.md).

@@ -7,14 +7,13 @@ To synchronize a shared expense securely, the client authenticates its author an
 | Purpose | Primitive |
 |---|---|
 | New identity and device signatures | ML-DSA-65 (FIPS 204) |
-| Existing identity and device signatures | Ed25519 |
 | Operation identifiers and commitments | SHA-256 |
 | Relay payload encryption | AES-256-GCM |
 | Group-key derivation | HKDF-SHA-256 |
 | Randomness | Platform cryptographic random source |
 | Invitation encoding | Versioned CBOR (RFC 8949), AES-256-GCM |
 
-ML-DSA-65 and compact invitations are part of the December 19 stability-testing milestone described in the [changelog](../changelog.md). The [migration design](15-cryptographic-agility.md) explains how earlier signing and envelope formats remain readable.
+ML-DSA-65 and compact invitations are part of the December 19 stability-testing milestone described in the [changelog](../changelog.md). The [migration design](15-cryptographic-agility.md) describes the protocol v3 baseline and future credential rotation.
 
 Canonical encoding must be versioned and covered by cross-platform test vectors. JSON property order must not implicitly define signed bytes.
 
@@ -38,7 +37,7 @@ Keys are persisted in the browser or installed PWA’s IndexedDB store. The clie
 2. Build unsigned versioned content including parent frontier.
 3. Canonically encode it.
 4. Hash it into `operationId`.
-5. Sign the canonical operation with the authorized ML-DSA-65 device key and the domain prefix. Historical Ed25519 credentials sign the existing domain-prefixed operation ID.
+5. Sign the canonical operation with the authorized ML-DSA-65 device key and the domain prefix.
 6. Persist before attempting network publication.
 
 ## Participant claims
@@ -70,4 +69,4 @@ Each group receives independent random `groupSecret` and `relayGroupCapability` 
 
 ## No social recovery
 
-Protocol v2 has no threshold recovery. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning. Intentional signing-key upgrades and group-key epochs are implemented. Identity-wide root credential and directory-key rotation remain target work described in [cryptographic agility](15-cryptographic-agility.md).
+Protocol v3 has no threshold recovery. Device transfer, optional export/import, and creator-authorized participant reassignment are separate flows with separate security meaning. Intentional signing-key upgrades and group-key epochs are implemented. Identity-wide root credential and directory-key rotation remain target work described in [cryptographic agility](15-cryptographic-agility.md).

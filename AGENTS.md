@@ -13,10 +13,10 @@ These instructions apply to the entire repository.
 - On reconnect, members must republish their locally retained encrypted operation set so an empty, replaced, or pruned relay can recover while any sufficiently complete member is online.
 - When required history is unavailable, tell the user that another group member with that history needs to come online; do not report the group as corrupt or silently empty.
 - Model people as stable participant slots so expenses can include people who have not joined yet.
-- Support revocable targeted single-use invitations and reusable open group invitations. An open link lets each new root identity claim one eligible free participant slot until the link is revoked, including later-created slots. Keep prior signed generic single-use invites readable with their original semantics. Preserve slot reset epochs and never disclose reusable signing seeds in group history. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
+- Support revocable targeted single-use invitations and reusable open group invitations. An open link lets each new root identity claim one eligible free participant slot until the link is revoked, including later-created slots. Preserve slot reset epochs and never disclose reusable signing seeds in group history. Treat wall-clock expiry as advisory until a trusted-time protocol exists.
 - Preserve the complete invitation URL, including its browser-local decryption-key fragment, throughout onboarding, identity import, and messenger link reception. Keep links compact and diagnose missing keys separately from invalid ciphertext.
 - Keep Fair Money's invite routes accessible without Anubis or another interactive challenge that exposes the fragment in an HTTP request. The homelab uses direct Traefik routing with the verified Cloudflare peer and rate limits.
-- Use versioned, explicitly authenticated cryptographic formats. Preserve readable protocol-v2 invitations, existing signed histories, participant slots, and device portability during cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
+- Use versioned, explicitly authenticated cryptographic formats. The January 1, 2027 protocol v3 cut starts fresh identities and groups. Reject retired protocol v2 formats. Preserve accepted v3 signed histories, participant slots, and device portability during subsequent cryptographic upgrades. Follow `docs/design/15-cryptographic-agility.md` for credential and group-key rotation.
 - Remove social recovery and root-key recovery ceremonies. Do not silently remove identity export/import until that separate product decision is made.
 - Preserve intentional identity transfer between devices, device enrollment/sharing, device revocation, and identity export/import. These are portability features, not social recovery.
 - Delete only group-assisted or threshold recovery ceremonies; do not treat self-owned device transfer as legacy recovery code.
@@ -28,7 +28,7 @@ These instructions apply to the entire repository.
 - Consult `docs/design/` for the intended architecture and `docs/changelog.md` for current status.
 - Prefer small vertical migrations over a big-bang Rust or protocol rewrite.
 - Keep the web build working at every migration step.
-- The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. The versioned protocol-v2 cryptographic formats and supported identity transfers have explicit compatibility requirements.
+- The application has never been deployed to production. Do not preserve backward compatibility with superseded v1 APIs, protocols, storage formats, routes, or behavior. Protocol v3 is the compatibility baseline following the announced January 1, 2027 cutover. Preserve supported v3 identity transfers and signed histories.
 - When replacement code exists, delete the superseded implementation, migration shim, compatibility branch, documentation, and tests instead of maintaining v1 and v2 side by side.
 - Do not add data migrations for pre-release development data. A clean local reset is acceptable when formats change.
 - Put browser APIs, storage, installation, and link reception behind platform interfaces.

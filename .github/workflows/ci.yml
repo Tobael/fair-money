@@ -53,10 +53,10 @@ jobs:
       - name: Start relay
         run: docker run --detach --name fair-money-relay-ci --publish 127.0.0.1:18443:8443 fair-money-relay:ci
 
-      - name: Verify protocol-v2 health endpoint
+      - name: Verify protocol-v3 health endpoint
         run: |
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:18443/api/v2/health > /dev/null; then
+            if curl --fail --silent http://127.0.0.1:18443/api/v3/health > /dev/null; then
               exit 0
             fi
             sleep 1

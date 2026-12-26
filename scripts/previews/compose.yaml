@@ -60,7 +60,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=external_network
-      - traefik.http.routers.fm-preview-${PREVIEW_HOST:?}.rule=Host(`${PREVIEW_HOST}.money.betz.coffee`)
+      - traefik.http.routers.fm-preview-${PREVIEW_HOST:?}.rule=Host(`${FAIR_MONEY_DOMAIN:?}`)
       - traefik.http.routers.fm-preview-${PREVIEW_HOST}.entrypoints=websecure
       - traefik.http.routers.fm-preview-${PREVIEW_HOST}.priority=1100
       - traefik.http.routers.fm-preview-${PREVIEW_HOST}.tls.certresolver=externalresolver

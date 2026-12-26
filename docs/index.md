@@ -9,7 +9,7 @@ description: Learn how to share expenses with Fair Money, understand its design,
 
 Fair Money helps groups track shared expenses, split costs, and settle balances, even when some members are offline. Each member keeps a local, signed, tamper-evident operation history. Clients encrypt updates before sending them through a self-hostable relay.
 
-[Open Fair Money](https://money.betz.coffee) · [What's new](changelog.md)
+<a href="/">Open Fair Money</a> · [What's new](changelog.md)
 
 ## Follow a shared trip
 

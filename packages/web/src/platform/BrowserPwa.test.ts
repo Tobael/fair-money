@@ -121,6 +121,9 @@ describe('PWA static application cache', () => {
     });
 
     it.each([
+        ['https://money.example/docs/', 'GET', 'navigate'],
+        ['https://money.example/docs/de/', 'GET', 'navigate'],
+        ['https://money.example/docs/assets/app-hash.js', 'GET', 'cors'],
         ['https://money.example/reload.html', 'GET', 'navigate'],
         ['https://money.example/version.json', 'GET', 'cors'],
         ['https://money.example/api/v3/health', 'GET', 'navigate'],

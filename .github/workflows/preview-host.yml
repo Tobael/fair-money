@@ -6,6 +6,7 @@ on:
     paths: [.github/workflows/preview-host.yml, scripts/previews/**]
 permissions:
   contents: read
+  actions: read
 concurrency: fair-money-preview-host
 jobs:
   install:
@@ -75,34 +76,35 @@ jobs:
               echo 'Preview cron installed'
             fi
           REMOTE
-      - name: Check edge certificate coverage
+      - name: Verify the deployed containers
+        if: github.ref == 'refs/heads/protocol-v3-cutover'
         env:
           USERNAME: ${{ secrets.SSH_USER }}
           HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ssh "$USERNAME@$HOSTNAME_PREVIEW" 'python3 -' <<'REMOTE'
-          import json
-          from pathlib import Path
-          from urllib.request import Request, urlopen
-          from urllib.error import HTTPError
-
-          def read(endpoint):
-              token = Path('/home/github/homelab/secrets/cloudflare_api_token').read_text().strip()
-              request = Request('https://api.cloudflare.com/client/v4/' + endpoint,
-                                headers={'Authorization': 'Bearer ' + token})
-              with urlopen(request, timeout=15) as response:
-                  return json.load(response)['result']
-
-          try:
-              zone = read('zones?name=betz.coffee')[0]['id']
-              packs = read('zones/' + zone + '/ssl/certificate_packs')
-              hosts = {host for pack in packs if pack['status'] == 'active' for host in pack['hosts']}
-              for host in ('*.money.betz.coffee', 'docs.money.betz.coffee', 'docs.protocol-v3-cutover.money.betz.coffee'):
-                  print(host, 'covered' if host in hosts else 'no exact certificate entry')
-          except HTTPError as error:
-              print('Edge certificate inspection unavailable, HTTP', error.code)
-          except (OSError, KeyError, IndexError):
-              print('Edge certificate inspection unavailable')
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            for attempt in {1..60}; do
+              result="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0].conclusion')"
+              if [[ "$result" == success ]]; then break; fi
+              if [[ -n "$result" && "$result" != null ]]; then exit 1; fi
+              sleep 10
+            done
+            test "$result" = success
+          fi
+          ssh -o ServerAliveInterval=20 "$USERNAME@$HOSTNAME_PREVIEW" 'bash -s' <<'REMOTE'
+            set -euo pipefail
+            cd ~/.local/share/fair-money-previews
+            flock -w 900 preview.lock python3 -B reconcile.py
+            for container in fm-preview-main-docs-1 fm-preview-protocol-v3-cutover-docs-1 fm-preview-protocol-v3-cutover-gateway-1; do
+              docker inspect "$container" --format '{{.Name}} {{.State.Health.Status}}'
+            done
+            for container in fm-preview-main-docs-1 fm-preview-protocol-v3-cutover-docs-1; do
+              docker exec "$container" wget -q -O /dev/null http://127.0.0.1:8080/docs/
+              docker exec "$container" wget -q -O /dev/null http://127.0.0.1:8080/docs/de/
+            done
+            docker exec fm-preview-protocol-v3-cutover-gateway-1 wget -q -O /dev/null http://127.0.0.1:8080/api/v3/health
           REMOTE
       - name: Disconnect WireGuard
         if: always()

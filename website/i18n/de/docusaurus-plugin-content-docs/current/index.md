@@ -9,7 +9,7 @@ description: Teile Ausgaben, lerne die Technik kennen oder betreibe und entwickl
 
 Mit Fair Money erfasst ihr gemeinsame Ausgaben, teilt Kosten auf und gleicht offene Beträge aus. Das geht auch offline. Jedes Mitglied speichert den signierten Verlauf vor Ort. Manipulationen daran lassen sich erkennen. Die App verschlüsselt Änderungen, bevor sie diese über ein selbst betreibbares Relay austauscht.
 
-[Fair Money öffnen](https://money.betz.coffee) · [Was ist neu?](changelog.md)
+<a href="/">Fair Money öffnen</a> · [Was ist neu?](changelog.md)
 
 ## Ein gemeinsames Wochenende
 

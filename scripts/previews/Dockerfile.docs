@@ -5,8 +5,8 @@ RUN npm ci --ignore-scripts
 COPY website/ ./
 COPY docs/ ../docs/
 COPY hosted.config.cjs ./
-ARG DOCS_DOMAIN
+ARG FAIR_MONEY_DOMAIN
 RUN npm run build -- --config hosted.config.cjs
 
 FROM nginxinc/nginx-unprivileged:alpine
-COPY --from=builder /build/website/build/ /usr/share/nginx/html/
+COPY --from=builder /build/website/build/ /usr/share/nginx/html/docs/

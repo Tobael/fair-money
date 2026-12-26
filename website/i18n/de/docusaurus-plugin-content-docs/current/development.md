@@ -54,11 +54,11 @@ Relay-Integrationstests benötigen lokale HTTP- und WebSocket-Verbindungen. Weit
 
 Das Homelab prüft das Repository alle fünf Minuten. Es veröffentlicht den aktuellen Stand nach erfolgreicher Push-CI. Bei laufender oder fehlgeschlagener CI bleibt die bisherige Version verfügbar. Beim Merge oder Löschen entfernt der Dienst Web-App, Dokumentation, Netzwerk und Relay-Volume. Ein neuer Push nach dem Merge kann eine neue Testumgebung starten.
 
-Für `protocol-v3-cutover` läuft die App unter `https://protocol-v3-cutover.money.betz.coffee/` und die Dokumentation unter `https://docs.protocol-v3-cutover.money.betz.coffee/`. Ungültige DNS-Namen erhalten eine Kurzform mit Hash. Die Dokumentation von `main` liegt unter `https://docs.money.betz.coffee/`.
+Für `protocol-v3-cutover` läuft die App unter `https://protocol-v3-cutover-money.betz.coffee/` und die Dokumentation unter `https://protocol-v3-cutover-money.betz.coffee/docs/`. Ungültige DNS-Namen erhalten eine Kurzform mit Hash. Die Dokumentation von `main` liegt unter `https://money.betz.coffee/docs/`.
 
 Der Installationsworkflow kopiert die Dateien aus `scripts/previews/` auf das Homelab und aktiviert den Timer. Jede Testumgebung hat ein privates Netzwerk für Web-App und Relay, ein eigenes SQLite-Volume und ein Gateway. Nur `/ws/v3` und `/api/v3/health` erreichen das Relay. Gateway und Dokumentationscontainer nutzen das Eingangsnetz von Traefik. Die Produktion hat eine eigene Bereitstellung.
 
-Die Cloudflare-Prüfung und die bestehenden Ratenlimits gelten auch hier. Die Edge-Zertifikate müssen beide Adressen pro Branch abdecken. Traefik nutzt am Ursprungsserver die DNS-Challenge. Verwende Testidentitäten und prüfe Einladungen, Relay, WSS, beide Sprachen und die Bereinigung nach einem Merge.
+Die Cloudflare-Prüfung und die bestehenden Ratenlimits gelten auch hier. Die App und beide Sprachversionen der Dokumentation unter `/docs/` nutzen denselben Hostnamen. Traefik nutzt am Ursprungsserver die DNS-Challenge. Verwende Testidentitäten und prüfe Einladungen, Relay, WSS, beide Sprachen und die Bereinigung nach einem Merge.
 
 ## Dokumentation bauen und prüfen
 

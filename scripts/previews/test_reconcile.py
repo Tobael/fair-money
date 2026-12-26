@@ -13,7 +13,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(reconcile.label("protocol-v3-cutover"), "protocol-v3-cutover")
         self.assertNotEqual(reconcile.label("feature/a"), reconcile.label("feature-a"))
         for name in ("feature/a", "A_B", "Über", "a" * 100):
-            self.assertRegex(reconcile.label(name), r"^[a-z0-9][a-z0-9-]{0,62}$")
+            self.assertRegex(reconcile.label(name), r"^[a-z0-9][a-z0-9-]{0,56}$")
 
     def test_failed_or_unfinished_push_does_not_replace_working_preview(self):
         for result in ("failure", None):
@@ -26,8 +26,8 @@ class PreviewTests(unittest.TestCase):
         with patch.object(reconcile, "run", return_value="abc\trefs/heads/main\ndef\trefs/heads/test"):
             self.assertEqual(reconcile.heads(), {"main": ("main", "abc"), "test": ("test", "def")})
             self.assertEqual(reconcile.services("main"), ("docs",))
-            self.assertEqual(reconcile.docs_domain("main"), "docs.money.betz.coffee")
-            self.assertEqual(reconcile.docs_domain("test"), "docs.test.money.betz.coffee")
+            self.assertEqual(reconcile.domain("main"), "money.betz.coffee")
+            self.assertEqual(reconcile.domain("test"), "test-money.betz.coffee")
         with patch.object(reconcile, "run", return_value=""):
             with self.assertRaises(ValueError):
                 reconcile.heads()
@@ -47,6 +47,7 @@ class PreviewTests(unittest.TestCase):
             with (patch.object(reconcile, "STATE", directory / "state"),
                   patch.object(reconcile, "merged", return_value=False),
                   patch.object(reconcile, "heads", return_value={"keep": ("keep", "def")}),
+                  patch.object(reconcile, "passed", return_value=False),
                   patch.object(reconcile, "compose") as compose,
                   patch.object(reconcile, "remove_images")):
                 self.assertTrue(reconcile.reconcile())

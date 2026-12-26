@@ -19,9 +19,9 @@ STATE = Path("deployed")
 
 
 def label(branch):
-    if re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", branch):
+    if re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,55}[a-z0-9])?", branch):
         return branch
-    slug = re.sub(r"[^a-z0-9]+", "-", branch.lower()).strip("-")[:50].rstrip("-")
+    slug = re.sub(r"[^a-z0-9]+", "-", branch.lower()).strip("-")[:44].rstrip("-")
     digest = hashlib.sha256(branch.encode()).hexdigest()[:12]
     return f"{slug or 'branch'}-{digest}"
 
@@ -62,8 +62,8 @@ def passed(branch, sha):
     return False
 
 
-def docs_domain(host):
-    return "docs.money.betz.coffee" if host == "main" else f"docs.{host}.money.betz.coffee"
+def domain(host):
+    return "money.betz.coffee" if host == "main" else f"{host}-money.betz.coffee"
 
 
 def services(host):
@@ -74,7 +74,7 @@ def compose(host, sha, *args):
     files = ["--file", str(INSTALL / "docs.yaml")]
     if host != "main":
         files.extend(["--file", str(COMPOSE)])
-    env = {**os.environ, "PREVIEW_HOST": host, "PREVIEW_IMAGE": f"{host}-{sha}", "DOCS_DOMAIN": docs_domain(host)}
+    env = {**os.environ, "PREVIEW_HOST": host, "PREVIEW_IMAGE": f"{host}-{sha}", "FAIR_MONEY_DOMAIN": domain(host)}
     return run("docker", "compose", "--project-name", f"fm-preview-{host}", *files, *args, env=env)
 
 
@@ -87,7 +87,7 @@ def build(host, sha):
         for service in services(host):
             args = ["docker", "build", "--tag", f"fm-preview-{service}:{host}-{sha}", "-f", f"Dockerfile.{service}"]
             if service == "web":
-                args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={host}.money.betz.coffee"])
+                args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={domain(host)}"])
             if service == "docs":
                 # Only documentation sources enter this build context.
                 context = Path(source) / "portal"
@@ -96,7 +96,7 @@ def build(host, sha):
                     shutil.copytree(Path(source) / directory, context / directory)
                 for filename in ("hosted.config.cjs", "Dockerfile.docs"):
                     shutil.copyfile(INSTALL / filename, context / filename)
-                args.extend(["--build-arg", f"DOCS_DOMAIN={docs_domain(host)}"])
+                args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={domain(host)}"])
                 run(*args, ".", cwd=context)
             else:
                 run(*args, ".", cwd=source)
@@ -115,8 +115,9 @@ def remove_images(host, sha):
 def deploy(host, branch, sha, previous):
     build(host, sha)
     if heads().get(host) != (branch, sha):
-        remove_images(host, sha)
-        return
+        if previous != sha:
+            remove_images(host, sha)
+        return False
     try:
         start(host, sha)
     except Exception:
@@ -125,11 +126,12 @@ def deploy(host, branch, sha, previous):
         else:
             compose(host, sha, "down", "--volumes")
         raise
-    if previous:
+    if previous and previous != sha:
         remove_images(host, previous)
-    print(f"Started {sha} for https://{docs_domain(host)}")
+    print(f"Started {sha} for https://{domain(host)}/docs/")
     if host != "main":
-        print(f"Started {sha} for https://{host}.money.betz.coffee")
+        print(f"Started {sha} for https://{domain(host)}/")
+    return True
 
 
 def reconcile():
@@ -143,14 +145,21 @@ def reconcile():
         if host not in active:
             compose(host, sha, "down", "--volumes")
             path.unlink()
+            (STATE.parent / f"hosting-{host}").unlink(missing_ok=True)
             remove_images(host, sha)
     failed = False
+    hosting = hashlib.sha256(b"".join((INSTALL / filename).read_bytes() for filename in
+        ("docs.yaml", "hosted.config.cjs", "Dockerfile.docs"))).hexdigest()
     for host, (branch, sha) in active.items():
         path = STATE / host
         previous = path.read_text() if path.exists() else None
         try:
-            if previous != sha and passed(branch, sha):
-                deploy(host, branch, sha, previous)
+            # Rebuild the docs if the installed hosting configuration changed independently of the source.
+            marker = STATE.parent / f"hosting-{host}"
+            if previous == sha and marker.exists() and marker.read_text() == hosting:
+                continue
+            if passed(branch, sha) and deploy(host, branch, sha, previous):
+                marker.write_text(hosting)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             print(f"Preview {host}: {error}", file=sys.stderr)
             failed = True

@@ -1,15 +1,19 @@
 ---
+mdx:
+  format: mdx
 slug: /guide/
 title: Fair Money documentation
 sidebar_label: Start here
 description: Learn how to share expenses with Fair Money, understand its design, and operate or develop it.
 ---
 
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
 # Fair Money documentation
 
 Fair Money helps groups track shared expenses, split costs, and settle balances, even when some members are offline. Each member keeps a local, signed, tamper-evident operation history. Clients encrypt updates before sending them through a self-hostable relay.
 
-<a href="/">Open Fair Money</a> · [What's new](changelog.md)
+<a href={useDocusaurusContext().siteConfig.url}>Open Fair Money</a> · [What's new](changelog.md)
 
 ## Follow a shared trip
 

@@ -1,15 +1,19 @@
 ---
+mdx:
+  format: mdx
 slug: /guide/
 title: Dokumentation zu Fair Money
 sidebar_label: Einstieg
 description: Teile Ausgaben, lerne die Technik kennen oder betreibe und entwickle Fair Money selbst.
 ---
 
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
 # Dokumentation zu Fair Money
 
 Mit Fair Money erfasst ihr gemeinsame Ausgaben, teilt Kosten auf und gleicht offene Beträge aus. Das geht auch offline. Jedes Mitglied speichert den signierten Verlauf vor Ort. Manipulationen daran lassen sich erkennen. Die App verschlüsselt Änderungen, bevor sie diese über ein selbst betreibbares Relay austauscht.
 
-<a href="/">Fair Money öffnen</a> · [Was ist neu?](changelog.md)
+<a href={useDocusaurusContext().siteConfig.url}>Fair Money öffnen</a> · [Was ist neu?](changelog.md)
 
 ## Ein gemeinsames Wochenende
 

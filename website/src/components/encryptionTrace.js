@@ -38,16 +38,16 @@ export function encryptionTrace(de) {
     ['invite', 'pack', t('Pack the invitation', 'Einladung verpacken'),
       t('The app encodes a 12-field CBOR array with access data, scope and claim material. A separate random invitation key encrypts it. The authenticated context (AAD) pins this format.',
         'Die App kodiert Zugang, Geltungsbereich und Beitrittsdaten in zwölf CBOR-Feldern. Ein eigener zufälliger Einladungsschlüssel verschlüsselt sie. Die authentifizierten Zusatzdaten (AAD) binden das Format.'),
-      'Mia', [['CBOR', inviteBytes + ' B'], ['AES-256-GCM', masked], ['AAD', 'fair-money:invite:7:aes-256-gcm:cbor']]],
+      'Mia', [['CBOR', inviteBytes + ' B'], ['AES-256-GCM', masked], ['AAD', 'fair-money:invite:9:aes-256-gcm:cbor']]],
 
     ['invite', 'link', t('Build the private link', 'Privaten Link zusammensetzen'),
       t('The path contains a version prefix and unpadded Base64url of nonce, ciphertext and tag. Only the fragment holds the key. Sam checks the tag before decoding CBOR. The link shown is a placeholder.',
         'Im Pfad stehen die Version und die Base64url-Kodierung von Nonce, Geheimtext und Tag ohne Füllzeichen. Nur das Fragment enthält den Schlüssel. Sam prüft den Tag vor dem Lesen der CBOR-Daten. Der Link ist ein Platzhalter.'),
-      'Mia + Sam', [['Nonce · 12 B', inviteNonce], ['Tag · 16 B', inviteTag], ['HTTPS', '/invite/7.…#key=…']]],
+      'Mia + Sam', [['Nonce · 12 B', inviteNonce], ['Tag · 16 B', inviteTag], ['HTTPS', '/invite/9.…#key=…']]],
 
     ['join', 'claim', t('Verify the claim', 'Platzübernahme prüfen'),
-      t('Sam decrypts the history with the group key derived as shown below. The app checks the signed issue ID, scope, slot and commitment. Sam proves possession of the capability seed, signs the request with the root key and sends it encrypted. Mia confirms the request.',
-        'Sam entschlüsselt den Verlauf mit dem unten erklärten Gruppenschlüssel. Die App prüft ID, Geltungsbereich, Platz und Hash des signierten Eintrags. Sam belegt den Besitz des Einladungs-Seeds, signiert die Anfrage und sendet sie verschlüsselt. Mia bestätigt die Anfrage.'),
+      t('Sam decrypts the history with the group key derived as shown below. The app checks the signed issue ID, scope, slot and commitment. Sam proves possession of the capability seed, signs the claim with the root key and sends it encrypted. The valid claim gives Sam the slot immediately.',
+        'Sam entschlüsselt den Verlauf mit dem unten erklärten Gruppenschlüssel. Die App prüft ID, Geltungsbereich, Platz und Hash des signierten Eintrags. Sam belegt den Besitz des Einladungs-Seeds, signiert die Übernahme und sendet sie verschlüsselt. Der gültige Nachweis weist Sam den Platz sofort zu.'),
       'Sam', [['ClaimCapabilityIssued', ok], ['SHA-256(claimSecret)', 'commitment ✓'], ['ParticipantSlotClaimed', 'ML-DSA-65 + AES-256-GCM']]],
 
     ['offline', 'record', t('Give the expense a stable ID', 'Eine feste ID für die Ausgabe'),

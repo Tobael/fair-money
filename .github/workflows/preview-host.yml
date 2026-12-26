@@ -52,11 +52,18 @@ jobs:
         run: |
           set -euo pipefail
           target="$USERNAME@$HOSTNAME_PREVIEW"
-          ssh "$target" 'install -d -m 700 ~/.local/share/fair-money-previews ~/.config/systemd/user'
-          scp scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.docs,hosted.config.cjs} \
+          for attempt in 1 2 3 4; do
+            if ssh -o ConnectTimeout=15 -o ServerAliveInterval=20 "$target" \
+              'install -d -m 700 ~/.local/share/fair-money-previews ~/.config/systemd/user'; then
+              break
+            fi
+            test "$attempt" -lt 4
+            sleep 10
+          done
+          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.docs,hosted.config.cjs} \
             "$target:.local/share/fair-money-previews/"
-          scp scripts/previews/fair-money-previews.{service,timer} "$target:.config/systemd/user/"
-          ssh "$target" 'bash -s' <<'REMOTE'
+          scp -o ConnectTimeout=20 scripts/previews/fair-money-previews.{service,timer} "$target:.config/systemd/user/"
+          ssh -o ConnectTimeout=20 -o ServerAliveInterval=20 "$target" 'bash -s' <<'REMOTE'
             set -euo pipefail
             cd ~/.local/share/fair-money-previews
             docker network inspect external_network --format '{{.Name}}'

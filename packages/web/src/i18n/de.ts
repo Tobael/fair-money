@@ -203,7 +203,7 @@ const de: Translations = {
         revokeOpenInvites: 'Alle offenen Einladungen widerrufen',
         openInviteGroupFull: 'Alle Teilnehmerplätze sind derzeit belegt. Offene Links können für später hinzugefügte Plätze wieder genutzt werden, bis du sie widerrufst.',
         revokeOpenInvitesFailed: 'Die offenen Einladungen konnten nicht vollständig widerrufen werden. Lade die Gruppe neu und versuche es erneut.',
-        genericInviteHelp: 'Nur in der Gruppe teilen. Jede neue Identität kann einen freien Platz wählen. Der Link gilt bis zum Widerruf auch für neue Plätze.',
+        genericInviteHelp: 'Nur in der Gruppe teilen. Wer den Link hat, kann ohne deine Bestätigung einen freien Platz pro Identität belegen. Der Link gilt bis zum Widerruf auch für neue Plätze.',
         confirmReplaceInvite: 'Diese Einladung ersetzen? Alle bisherigen Links für diesen Teilnehmer werden ungültig.',
         confirmRevokeOpenInvites: 'Alle offenen Einladungen widerrufen? Geteilte Links können dann keine neuen Teilnehmerplätze mehr beanspruchen.',
         inviteFailed: 'Die Einladung konnte nicht erstellt werden. Lade die Gruppe neu und versuche es erneut.',

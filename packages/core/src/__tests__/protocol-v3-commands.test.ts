@@ -86,9 +86,7 @@ describe('protocol v3 command builders', () => {
         const claim = claimReusableParticipantSlotCommandV3(
             { history: [root, slot, issued.operation], actor: claimant }, parseInviteV3(issued.invite.url), firstGuestId,
         );
-        const confirmed = appendCommandV3({ history: [root, slot, issued.operation, claim], actor: creator,
-            payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-        expect(deriveGroupStateV3([root, slot, issued.operation, claim, confirmed])
+        expect(deriveGroupStateV3([root, slot, issued.operation, claim])
             .participants[firstGuestId]?.claimedRootPublicKey).toBe(claimant.publicKey);
     });
 

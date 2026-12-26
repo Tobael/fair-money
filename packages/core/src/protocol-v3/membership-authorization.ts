@@ -44,18 +44,12 @@ export function claimIssueV3(operations: readonly SignedOperationV3[], capabilit
     return operations.find(operation => operation.payload.type === 'ClaimCapabilityIssued' && operation.payload.capabilityId === capabilityId);
 }
 
-export function effectiveClaimPayloadV3(operation: SignedOperationV3, operations: readonly SignedOperationV3[]) {
-    const payload = operation.payload;
-    if (payload.type === 'ParticipantSlotClaimConfirmed') {
-        const claim = operations.find(candidate => candidate.operationId === payload.claimOperationId);
-        if (claim?.payload.type !== 'ParticipantSlotClaimed') return undefined;
-        const issue = claimIssueV3(operations, claim.payload.capabilityId);
-        const rotation = rotationChainV3(operations).at(-1);
-        if (issue && rotation && issueInvalidatedByRotationV3(issue, operations)
-            && !rotationAncestorsV3(rotation, operations).has(operation.operationId)) return undefined;
-        return claim.payload;
-    }
-    return undefined;
+export function claimInvalidatedByRotationV3(operation: SignedOperationV3, operations: readonly SignedOperationV3[]): boolean {
+    if (operation.payload.type !== 'ParticipantSlotClaimed') return false;
+    const issue = claimIssueV3(operations, operation.payload.capabilityId);
+    const rotation = rotationChainV3(operations).at(-1);
+    return Boolean(issue && rotation && issueInvalidatedByRotationV3(issue, operations)
+        && !rotationAncestorsV3(rotation, operations).has(operation.operationId));
 }
 
 export function projectSlotsV3(operations: readonly SignedOperationV3[]): Map<string, SlotStateV3> {
@@ -65,9 +59,8 @@ export function projectSlotsV3(operations: readonly SignedOperationV3[]): Map<st
     const consumed = new Set<string>();
     const resets = new Map<string, SignedOperationV3>();
     for (const operation of operations) {
-        const claim = effectiveClaimPayloadV3(operation, operations);
-        if (operation.payload.type === 'ParticipantSlotClaimed' && !claim) continue;
-        const payload = claim ?? operation.payload;
+        const payload = operation.payload;
+        if (claimInvalidatedByRotationV3(operation, operations)) continue;
         if (payload.type === 'GroupCreated') {
             slots.set(payload.creatorParticipantId, {
                 participantId: payload.creatorParticipantId, disabled: false, rootPublicKey: operation.actorPublicKey,
@@ -113,7 +106,8 @@ export function claimCapabilityEndedV3(history: readonly SignedOperationV3[], ca
         const payload = operation.payload;
         if (payload.type === 'ClaimCapabilityRevoked') return payload.capabilityId === capabilityId;
         if (reusable) return false;
-        return effectiveClaimPayloadV3(operation, history)?.capabilityId === capabilityId;
+        return payload.type === 'ParticipantSlotClaimed' && payload.capabilityId === capabilityId
+            && !claimInvalidatedByRotationV3(operation, history);
     });
 }
 
@@ -241,7 +235,7 @@ export function assertMembershipAuthorized(
         if (claimCapabilityEndedV3(causal, payload.capabilityId, reusable)) throw new Error('Claim capability is no longer active');
         if (causal.some(entry => entry.payload.type === 'ParticipantSlotClaimed'
             && entry.payload.issueOperationId === issue.operationId && entry.payload.participantId === payload.participantId
-            && entry.payload.claimantRootPublicKey === payload.claimantRootPublicKey)) throw new Error('Claim request already exists');
+            && entry.payload.claimantRootPublicKey === payload.claimantRootPublicKey)) throw new Error('Claim already exists');
         if ([...slots.values()].some(candidate => !candidate.disabled && candidate.rootPublicKey === payload.claimantRootPublicKey)) {
             throw new Error('Identity already controls an active participant slot');
         }
@@ -250,22 +244,6 @@ export function assertMembershipAuthorized(
             capabilityId: payload.capabilityId, participantId: payload.participantId,
             claimantRootPublicKey: payload.claimantRootPublicKey,
         }, payload.claimProof, issue.payload.proofPublicKey)) throw new Error('Invalid reusable claim proof');
-    } else if (payload.type === 'ParticipantSlotClaimConfirmed') {
-        requireCreator();
-        const claim = causal.find(entry => entry.operationId === payload.claimOperationId);
-        if (!claim || claim.payload.type !== 'ParticipantSlotClaimed') throw new Error('Pending claim required');
-        const requested = claim.payload;
-        const issue = claimIssueV3(causal, requested.capabilityId);
-        const slot = slots.get(requested.participantId);
-        if (!issue || issue.payload.type !== 'ClaimCapabilityIssued'
-            || !slot || slot.disabled || slot.rootPublicKey
-            || claimCapabilityEndedV3(causal, requested.capabilityId, issue.payload.scope === 'any-unclaimed-slot-reusable')
-            || [...slots.values()].some(candidate => !candidate.disabled && candidate.rootPublicKey === requested.claimantRootPublicKey)) {
-            throw new Error('Pending claim is no longer available');
-        }
-        const reset = causal.filter(entry => (entry.payload.type === 'ParticipantSlotReset' || entry.payload.type === 'ParticipantSlotRestored')
-            && entry.payload.participantId === requested.participantId).at(-1);
-        if (reset && claimPredatesResetV3(issue, reset, causal)) throw new Error('Claim predates participant slot reset');
     } else if (payload.type === 'DeviceAuthorized') {
         if (operation.actorPublicKey !== payload.ownerRootPublicKey) {
             throw new Error('Device authorization must be signed by its owner root');

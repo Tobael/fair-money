@@ -27,7 +27,7 @@ Ohne Gruppenschlüssel bleiben Inhalte auf dem Relay verschlüsselt. Clients leh
 
 - Bei Zensur oder Löschung muss ein Mitglied die fehlenden Daten über ein erreichbares, kooperierendes Relay erneut senden.
 - Zeiten, Datenmengen, Relay und Aktivitätsmuster können sichtbar sein.
-- Ein entsperrtes gestohlenes Gerät kann bis zum bekannten Widerruf handeln. Auch ein Einladungsgeheimnis kann vor Gebrauch gestohlen werden. Jede Anfrage benötigt die Bestätigung durch den Ersteller nach Prüfung des Identitätscodes.
+- Ein entsperrtes gestohlenes Gerät kann bis zum bekannten Widerruf handeln. Auch ein Einladungsgeheimnis kann vor Gebrauch gestohlen werden. Wer den vollständigen Link hat, kann einen zulässigen Platz übernehmen, solange der Link gültig ist.
 - Bei einem Ausschluss rotiert der Gruppenschlüssel nach Veröffentlichung der erforderlichen Geräteschlüssel. Verschlüsselte Daten früherer Epochen bleiben mit ihrem jeweiligen Epochenschlüssel lesbar.
 - Alle Identitäten nutzen ML-DSA-65. Identitätsweiter Schlüsselwechsel bleibt eine geplante Erweiterung.
 - Browserspeicher bietet nicht dieselbe garantierte Isolation wie ein geschützter Betriebssystemspeicher. Eine externe Sicherheitsprüfung steht aus.

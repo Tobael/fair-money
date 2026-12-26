@@ -55,12 +55,12 @@ sequenceDiagram
     CreatorClient-->>RecipientClient: Share HTTPS invite with secret
     RecipientClient->>RecipientClient: Generate or load identity
     RecipientClient->>RecipientClient: Verify scope and select allowed slot
-    RecipientClient->>RecipientClient: Sign request with bound capability proof
-    RecipientClient->>Relay: Publish encrypted signed request
-    CreatorClient->>Relay: Confirm verified request
+    RecipientClient->>RecipientClient: Sign claim with bound capability proof
+    RecipientClient->>Relay: Publish encrypted signed claim
+    RecipientClient->>RecipientClient: Enroll device
 ```
 
-Targeted and reusable claims use a dedicated ML-DSA-65 public verification key and a bound signature proof, with the signing seed retained in the encrypted invitation. A creator-authorized device confirms the exact request after the identity code is checked. The creator can revoke reusable links without disturbing accepted participant bindings. Replacing a targeted invitation revokes its outstanding predecessor.
+Targeted and reusable claims use a dedicated ML-DSA-65 public verification key and a bound signature proof, with the signing seed retained in the encrypted invitation. The signed claim immediately grants membership. The creator can revoke reusable links without disturbing accepted participant bindings. Replacing a targeted invitation revokes its outstanding predecessor.
 
 ## Relay encryption
 

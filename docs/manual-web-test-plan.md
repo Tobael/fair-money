@@ -14,18 +14,18 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 
 1. On device A, create a group and add named, unclaimed participants.
 2. Create a targeted invite for one participant and open it on device B.
-3. Confirm B sees only the targeted participant. Submit the request and verify it remains pending until A approves the matching identity verification code. Reload the invite and reach the group. Verify the confirmation shows the deployment’s main URL and explains that future visits use the home page or app icon. Open the main URL and confirm the joined group appears.
+3. Take A offline after the relay receives the invitation. On B, verify that only the designated slot appears. Select **Join Group** once and check that the group opens, the device is enrolled and the home page lists the group.
 4. Reopen the same link in an isolated profile and confirm replay is rejected.
 5. Replace an unclaimed participant's invite and confirm the old link fails while the replacement succeeds.
-6. Confirm targeted invites use the authenticated `7.` prefix before a group key rotation and `8.` afterward. Verify invalid or unsupported formats cannot join.
+6. Confirm targeted invites use the authenticated `9.` prefix before a group key rotation and `10.` afterward. Verify invalid or unsupported formats cannot join.
 
 ## Open group invitation
 
-1. Create at least two unclaimed participants and generate one open group invite. Confirm the authenticated prefix is `7.` for the initial epoch or `8.` for a rotated epoch. Share the same full URL through WhatsApp with two separate identities.
-2. Open it on device B and confirm only available identities appear. Request one place, approve its matching identity code on A, and confirm the other remains unclaimed.
-3. Open the same link on a fresh device C, request the other available place, and approve the request on A. Confirm both participants appear in the group. Reopen it with B and confirm the app offers to open the existing group without another claim.
-4. Open the link in a third unrelated context while the group is full. Confirm the message explains that no eligible spots are available. Add a new participant and verify a new request using the same link can be approved for that place.
-5. Load the link on two devices while two spots are free. Request different places concurrently, confirm both on A, and verify convergence. Repeat with competing requests for the same place and verify that approval assigns it once and the other recipient can choose a remaining place.
+1. Create at least two unclaimed participants and generate one open group invite. Confirm the authenticated prefix is `9.` for the initial epoch or `10.` for a rotated epoch. Share the same full URL through WhatsApp with two separate identities.
+2. Open the link on B. Claim one free slot while A is offline. Confirm that the group opens and the other slot stays free.
+3. Use the same link on C to claim the other slot. Bring A online and verify that both participants appear. Reopen the link on B and verify that it opens the existing group.
+4. Open the link as a third identity when the group is full. Verify the message about missing slots. Add a participant and claim the new slot with the same link.
+5. Claim different slots concurrently on two devices. Verify convergence. Repeat with the same slot and verify that one identity wins and the other can choose a remaining slot.
 6. Reset a claimed participant and confirm the old link cannot claim that reset place. Issue a new invite and verify reassignment preserves the participant history.
 7. Select Revoke all open invites even while the group is full. Add a new place and confirm the old open links are rejected as revoked.
 
@@ -73,13 +73,13 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 7. Delete a group locally on B, reload and synchronize. Confirm it stays removed on B while A retains it. Temporarily remove a group root from a test relay and verify the waiting-for-history message; bring a complete member online and verify recovery without another export.
 8. Import a malformed snapshot and confirm the existing identity, devices, directory, and group data are preserved. Use a complete authenticated backup with group history.
 9. Create a fresh identity and confirm root and device use ML-DSA-65 and the device has an independent ML-KEM-768 credential. Verify an unsupported backup format is rejected without replacing local data.
-10. Verify an invitation with an unsupported format is rejected and a supported invitation succeeds after creator confirmation. Navigation must preserve the complete fragment.
+10. Verify an invitation with an unsupported format is rejected and a supported invitation allows immediate entry. Navigation must preserve the complete fragment.
 
 ## Group key rotation
 
 1. Create a group with three confirmed members and synchronize their devices.
 2. Remove a member as creator. Verify that new financial operations from the affected authority outside the signed cutoff have no effect.
-3. Once the remaining members have published eligible device credentials, verify that the group advances to the new key epoch. Invitations now use `8.`.
+3. Once the remaining members have published eligible device credentials, verify that the group advances to the new key epoch. Invitations now use `10.`.
 4. Verify that a remaining member which was offline receives the transition when it synchronizes and retains its history. The removed member cannot obtain the new epoch keys through the signed distribution.
 
 ## iOS and Android messenger tests

@@ -2,7 +2,7 @@
 
 Kandidat [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), erstellt am 23. Dezember 2026. Zieltermin für die Umstellung ist der 1. Januar 2027. Fortschritt in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2).
 
-## Automatische Prüfungen
+## Automatische Prüfungen für den Stand vom 23. Dezember
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -25,7 +25,7 @@ Führe den [manuellen Prüfplan](manual-web-test-plan.md) mit dem bereitgestellt
 | Installierte PWA auf Android und Messenger-Links | Offen |
 | Desktopbrowser und installierte PWA | Offen |
 | Identitätsspeicher, Offline-Start und Aktualisierung | Offen |
-| Persönliche und wiederverwendbare Einladungen mit Bestätigung | Offen |
+| Direkter Beitritt mit persönlichen und offenen Links | Offen |
 | Korrekturen, Ausgleich und parallele Änderungen | Offen |
 | Identitätssicherung, Import und Gerätewiderruf | Offen |
 | Relay-Verlust, Gruppenschlüsselwechsel und Verlauf | Offen |

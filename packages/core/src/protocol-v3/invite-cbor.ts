@@ -53,7 +53,6 @@ export function decodeInvitePayload(plaintext: Uint8Array, rotated = false): unk
         claimSecret, issueOperationId, participantId, expiresAt, relayCipherVersion] = tuple;
     return {
         protocolVersion, scope: scopes[scope],
-        confirmationRequired: true,
         groupId: uuidString(groupId), relayUrl, relayGroupCapability: encodeBase64Url(relayCapability),
         groupSecret: encodeBase64Url(groupSecret), capabilityId: uuidString(capabilityId),
         claimSecret: encodeBase64Url(claimSecret), issueOperationId: bytesToHex(issueOperationId),

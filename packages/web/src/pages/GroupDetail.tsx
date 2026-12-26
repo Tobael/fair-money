@@ -6,7 +6,6 @@ import {
     type GroupId,
     type GroupStateV3,
     hasOpenBalance,
-    hash,
 } from '@fair-money/core';
 import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -101,7 +100,7 @@ export function GroupDetail() {
 function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDelete: () => Promise<void> }) {
     const { t, locale } = useI18n();
     const {
-        applyChanges, identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
+        identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
         renameParticipantV3, disableParticipantV3, resetParticipantV3,
     } = useApp();
     const groupId = state.groupId as GroupId;
@@ -225,16 +224,6 @@ function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDel
                                         </div>
                                     )}
                                 </div>
-                                {isCreator && state.pendingClaims?.filter(claim => claim.participantId === participant.participantId).map(claim => (
-                                    <div key={claim.claimOperationId} className="mt-2 space-y-2 rounded-lg bg-sage p-3 text-sm">
-                                        <p>{locale === 'de' ? 'Beitrittsanfrage. Prüfe den Code mit der eingeladenen Person.' : 'Join request. Verify the code with the invited person.'}</p>
-                                        <strong className="font-mono">{hash(new TextEncoder().encode(claim.claimantRootPublicKey)).slice(0, 32)}</strong>
-                                        <Button size="sm" disabled={participantBusy} onClick={() => void runParticipantAction(t.groupDetail.inviteFailed,
-                                            () => applyChanges(state, [{ type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.claimOperationId }]))}>
-                                            {locale === 'de' ? 'Beitritt bestätigen' : 'Approve join'}
-                                        </Button>
-                                    </div>
-                                ))}
                                 {isCreator && participant.status === 'unclaimed' && (
                                     <div className="mt-2 flex flex-col gap-2">
                                         {invitedParticipants.has(participant.participantId) || link ? (

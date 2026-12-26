@@ -5,9 +5,13 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
+## December 26, 2026 — v1.1.0 candidate
+
+Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The preview service provides a separate web app and relay per passing branch once the host is configured.
+
 ## December 23, 2026 — Protocol v3 candidate
 
-Target cutover is January 1, 2027. The candidate establishes ML-DSA-65 signing, independent ML-KEM-768 device credentials, mandatory possession proofs and creator approval, authenticated relay envelopes, confirmed inventory synchronization and encrypted identity snapshots. Implementation and release status are tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2). See the [candidate verification record](manual-web-test-results.md).
+Target cutover is January 1, 2027. The candidate establishes ML-DSA-65 signing, independent ML-KEM-768 device credentials, mandatory possession proofs and direct membership through invitations, authenticated relay envelopes, confirmed inventory synchronization and encrypted identity snapshots. Implementation and release status are tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2). See the [candidate verification record](manual-web-test-results.md).
 
 The web app now validates data without dynamic JavaScript compilation. The web container removes the invalid IPv6 WebSocket source from its content security policy.
 

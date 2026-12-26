@@ -42,17 +42,15 @@ describe('protocol v3 offline-client convergence', () => {
         const claim = claimReusableParticipantSlotCommandV3(
             { history: [root, bobSlot, issued.operation], actor: bobRoot }, parseInviteV3(issued.invite.url), bobId,
         );
-        const confirmed = appendCommandV3({ history: [root, bobSlot, issued.operation, claim], actor: aliceRoot,
-            payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
         const aliceAuthorization = authorizeDeviceCommandV3(
-            { history: [root, bobSlot, issued.operation, claim, confirmed], actor: aliceRoot, createdAt: 1767225600004 },
+            { history: [root, bobSlot, issued.operation, claim], actor: aliceRoot, createdAt: 1767225600004 },
             aliceDevice, 'Alice phone', deviceKeyAgreementPublicKey(createDeviceIdentity(aliceRoot, 'Test')),
         );
         const bobAuthorization = authorizeDeviceCommandV3(
-            { history: [root, bobSlot, issued.operation, claim, confirmed, aliceAuthorization], actor: bobRoot, createdAt: 1767225600005 },
+            { history: [root, bobSlot, issued.operation, claim, aliceAuthorization], actor: bobRoot, createdAt: 1767225600005 },
             bobDevice, 'Bob phone', deviceKeyAgreementPublicKey(createDeviceIdentity(bobRoot, 'Test')),
         );
-        const sharedHistory = [root, bobSlot, issued.operation, claim, confirmed, aliceAuthorization, bobAuthorization];
+        const sharedHistory = [root, bobSlot, issued.operation, claim, aliceAuthorization, bobAuthorization];
 
         // Both clients go offline with the same frontier and independently append one branch.
         const aliceExpense = createExpenseCommandV3(

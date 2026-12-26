@@ -22,42 +22,37 @@ async function group() {
         relayCipherVersion: 1 as const, relayGroupCapability: 'A'.repeat(43), groupSecret: 'A'.repeat(43),
     });
     const history = () => service.getOperations(groupId);
-    const approve = async () => {
-        const claim = await service.claimInvite(guest, issued.invite.url);
-        const confirm = appendCommandV3({ history: await history(), actor: creator,
-            payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-        await service.acceptOperations(groupId, [confirm]);
+    const join = async () => {
+        await service.claimInvite(guest, issued.invite.url);
         await service.authorizeDevice(groupId, guest, guestDevice, 'Phone', deviceKeyAgreementPublicKey(createDeviceIdentity(guest, 'Test')));
-        return claim;
     };
-    return { service, creator, creatorDevice, guest, guestDevice, groupId, creatorParticipantId, participantId, issued, history, approve };
+    return { service, creator, creatorDevice, guest, guestDevice, groupId, creatorParticipantId, participantId, issued, history, join };
 }
 
 describe('security hardening', () => {
-    it('requires creator approval and does not expose a targeted invitation seed', async () => {
-        const { service, creator, guest, guestDevice, groupId, participantId, issued, history } = await group();
+    it('accepts a targeted link once without disclosing the signing seed', async () => {
+        const { service, guest, guestDevice, groupId, participantId, issued, history } = await group();
         const attacker = generateKeyPair();
         const before = await history();
         const claim = await service.claimInvite(guest, issued.invite.url);
-        expect(parseInviteV3(issued.invite.url).confirmationRequired).toBe(true);
-        expect(issued.invite.token.startsWith('7.')).toBe(true);
+        expect(issued.invite.token.startsWith('9.')).toBe(true);
         expect(claim.payload).not.toHaveProperty('claimSecret');
         expect(JSON.stringify(await history())).not.toContain(issued.claimSecret);
-        expect((await service.getGroupState(groupId))?.participants[participantId].status).toBe('unclaimed');
-        await expect(service.authorizeDevice(groupId, guest, guestDevice, 'Phone', deviceKeyAgreementPublicKey(createDeviceIdentity(guest, 'Test')))).rejects.toThrow('active participant slot');
+        expect((await service.getGroupState(groupId))?.participants[participantId].status).toBe('claimed');
+        await service.authorizeDevice(groupId, guest, guestDevice, 'Phone', deviceKeyAgreementPublicKey(createDeviceIdentity(guest, 'Test')));
+        await expect(service.claimInvite(attacker, issued.invite.url)).rejects.toThrow('unclaimed');
         const fork = new GroupServiceV3(new InMemoryOperationStorageV3());
         await fork.acceptOperations(groupId, before);
         const competing = await fork.claimInvite(attacker, issued.invite.url);
-        const approval = appendCommandV3({ history: await history(), actor: creator,
-            payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-        await service.acceptOperations(groupId, [approval, competing]);
-        expect((await service.getGroupState(groupId))?.participants[participantId].claimedRootPublicKey).toBe(guest.publicKey);
-        expect((await service.getGroupState(groupId))?.pendingClaims).toEqual([]);
+        const merged = await service.acceptOperations(groupId, [competing]);
+        expect(await fork.acceptOperations(groupId, await history())).toEqual(merged);
+        expect(merged.participants[participantId].claimedRootPublicKey)
+            .toBe(claim.operationId < competing.operationId ? guest.publicKey : attacker.publicKey);
     });
 
     it('requires device possession and suppresses operations outside a signed removal frontier', async () => {
-        const { service, creator, guest, guestDevice, groupId, creatorParticipantId, participantId, history, approve } = await group();
-        await approve();
+        const { service, creator, guest, guestDevice, groupId, creatorParticipantId, participantId, history, join } = await group();
+        await join();
         const before = await history();
         expect(() => appendCommandV3({ history: before, actor: guest, payload: { type: 'DeviceAuthorized',
             ownerRootPublicKey: guest.publicKey, devicePublicKey: generateKeyPair().publicKey, deviceName: 'stolen', deviceProof: guestDevice.publicKey } })).toThrow();
@@ -89,8 +84,8 @@ describe('security hardening', () => {
     });
 
     it('rejects fabricated overpayments and allows the recipient to dispute a recorded payment', async () => {
-        const { service, creatorDevice, guestDevice, groupId, creatorParticipantId, participantId, history, approve } = await group();
-        await approve();
+        const { service, creatorDevice, guestDevice, groupId, creatorParticipantId, participantId, history, join } = await group();
+        await join();
         await service.createExpense(groupId, creatorDevice, {
             amountMinorUnits: 1000, currency: 'EUR', description: 'Lunch',
             paidBy: creatorParticipantId, splits: { [participantId]: 1000 },
@@ -110,8 +105,8 @@ describe('security hardening', () => {
     });
 
     it('counts only one of five concurrent payments against the same debt and restores debt on dispute', async () => {
-        const { service, creatorDevice, guestDevice, groupId, creatorParticipantId, participantId, history, approve } = await group();
-        await approve();
+        const { service, creatorDevice, guestDevice, groupId, creatorParticipantId, participantId, history, join } = await group();
+        await join();
         await service.createExpense(groupId, creatorDevice, {
             description: 'Shared bill', amountMinorUnits: 1000, currency: 'EUR', paidBy: creatorParticipantId, splits: { [participantId]: 1000 },
         });

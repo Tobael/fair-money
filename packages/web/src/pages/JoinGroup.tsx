@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteParseError, parseInviteV3, hash } from '@fair-money/core';
+import { InviteParseError, parseInviteV3 } from '@fair-money/core';
 import { InviteJoinError, type InvitePreview } from '../utils/invite-claim';
 import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';
@@ -87,9 +87,7 @@ export function JoinGroup() {
                 setError(caught.reason === 'missing-key' ? t.joinGroup.missingInviteKey
                     : caught.reason === 'unsupported-version' ? t.joinGroup.unsupportedInviteVersion : t.joinGroup.invalidInvite);
             } else if (caught instanceof InviteJoinError) {
-                setError(caught.reason === 'waitingForApproval'
-                    ? (locale === 'de' ? 'Beitrittsanfrage gesendet. Bitte den Gruppenersteller um Bestätigung und lade die Einladung erneut.' : 'Join request sent. Ask the group creator to approve it, then load the invitation again.')
-                    : t.joinGroup[caught.reason]);
+                setError(t.joinGroup[caught.reason]);
             } else {
                 setError(t.joinGroup.joinFailed);
             }
@@ -108,7 +106,7 @@ export function JoinGroup() {
 
     let action = t.joinGroup.loadInvite;
     if (preview) action = preview.status === 'already-member' ? t.joinGroup.openGroup
-        : preview.status === 'pending' ? (locale === 'de' ? 'Bestätigung prüfen' : 'Check approval') : t.joinGroup.joinButton;
+        : t.joinGroup.joinButton;
     if (pending) action = t.joinGroup[pending];
 
     return (
@@ -142,12 +140,10 @@ export function JoinGroup() {
                 <div className="rounded-lg bg-sage p-3 text-sm">
                     <p>{t.joinGroup.currentIdentity} <strong>{identity?.displayName}</strong></p>
                     <p className="mt-1 text-xs text-muted">{t.joinGroup.identityHint}</p>
-                    {identity && <p className="text-xs">{locale === 'de' ? 'Identitätsprüfcode' : 'Identity verification code'} <strong className="font-mono">{hash(new TextEncoder().encode(identity.rootKeyPair.publicKey)).slice(0, 32)}</strong></p>}
                     <Button variant="ghost" size="sm" disabled={joining} onClick={() => setImporting(true)}>{t.settings.importButton}</Button>
                 </div>
 
                 {preview && <p className="text-sm font-semibold">{preview.groupName}</p>}
-                {preview?.status === 'pending' && <Alert>{locale === 'de' ? 'Warte auf Bestätigung des Gruppenerstellers.' : 'Waiting for group creator approval.'}</Alert>}
                 {preview?.status === 'already-member' && (
                     <Alert>{t.joinGroup.alreadyMember} <strong>{preview.participant.displayName}</strong></Alert>
                 )}

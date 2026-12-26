@@ -66,8 +66,6 @@ The initial creator-only administrative policy is:
 - A reset removes the old key binding prospectively; it never changes historical expenses.
 - A reset invalidates all earlier claim capabilities for that slot; a replacement invite MUST use a capability issued after the reset.
 
-Creator-only reset is provisional until the product owner explicitly confirms whether additional approval is required.
-
 ## Claim capability lifecycle
 
 ```mermaid
@@ -94,11 +92,11 @@ A proof-backed `ParticipantSlotClaimed` operation contains `issueOperationId` an
 | `participantId` | Chosen slot UUID |
 | `claimantRootPublicKey` | Claimant's root public key |
 
-All issues carry signed `confirmationRequired: true`. The claimant root signs the request and a creator-authorized key signs `ParticipantSlotClaimConfirmed` with the exact request operation ID. A pending request does not assign a slot or authorize a device. The creator checks an identity verification code before approval. A single-use capability is consumed on confirmation. The claimant root also signs the complete claim operation as usual. Validators select the causal issue and verify the proof against its signed public key. Clients verify the invite seed commitment and its derived public key before offering a claim. The proof cannot be reused for a different group, issue, slot or claimant. ML-DSA-65 uses the existing signing implementation ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
+The signed issue authorizes the recipient to claim an eligible slot. The claimant root signs the complete claim operation. A valid claim assigns the slot immediately and consumes a targeted capability. The new member can authorize a device with its own possession proof. Validators select the causal issue and verify the proof against its signed public key. Clients verify the invite seed commitment and its derived public key before offering a claim. The proof cannot be reused for a different group, issue, slot or claimant. ML-DSA-65 uses the existing signing implementation ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)).
 
 A reusable capability remains active even when every slot is claimed. It cannot authorize a claim without an eligible unclaimed slot. Later-created slots are eligible, and the same link becomes usable again. Slots explicitly reset after the issue require a new capability, including when the old capability is reusable. The creator may revoke the link at any time, including when the group is full. A root already controlling an active slot cannot claim an additional slot using a reusable capability. A causally repeated capability ID is invalid.
 
-A request MUST causally descend from its issue and MUST NOT causally descend from a revocation. A single-use capability rejects requests after a causally known confirmation. The creator confirms an eligible pending request. In deterministic replay, competing valid confirmations for one slot, or competing confirmations for one root, resolve in ascending `(lamportClock, operationId)` order. Losing requests remain in the signed history. An invitation issued before a slot reset cannot authorize that slot; the issue must causally descend from the reset.
+A claim MUST causally descend from its issue and MUST NOT causally descend from a revocation. A single-use capability rejects further claims after a causally known use. Concurrent claims for a slot or by one root resolve in ascending `(lamportClock, operationId)` order. Losing claims remain in the signed history without granting membership. An invitation issued before a slot reset cannot authorize that slot.
 
 An optional `displayExpiresAt` is advisory metadata. Authorization uses the signed history instead of wall-clock time. Persistent open invitations are bearer capabilities. Anyone holding the complete link can attempt to claim an eligible free spot using a new root identity. Group members retaining the link can share it, and revocation prevents future valid claims after it is causally known. Previously obtained group data and encryption access remain subject to group-key rotation limitations.
 
@@ -113,7 +111,6 @@ An optional `displayExpiresAt` is advisory metadata. Authorization uses the sign
 | `ClaimCapabilityIssued` | Creator-authorized key; targeted slot or at least one generic candidate is unclaimed |
 | `ClaimCapabilityRevoked` | Creator-authorized key; capability is active in causal state (reusable links can be revoked after claims) |
 | `ParticipantSlotClaimed` | Claimant root key plus an applicable capability proof |
-| `ParticipantSlotClaimConfirmed` | Creator-authorized key; eligible causal pending claim |
 | `HistoryMerged` | Signed graph merge, no domain effect |
 | `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Creator-authorized key; target is claimed and not creator |
@@ -178,17 +175,17 @@ The signed rotation revokes active capabilities issued before the transition. Pr
 
 ## Encrypted invitation package
 
-The canonical invitation URL is `https://<join-domain>/invite/7.<ciphertext>#key=<decryption-key>` for the initial epoch or `https://<join-domain>/invite/8.<ciphertext>#key=<decryption-key>` after a key rotation.
+The canonical invitation URL is `https://<join-domain>/invite/9.<ciphertext>#key=<decryption-key>` for the initial epoch or `https://<join-domain>/invite/10.<ciphertext>#key=<decryption-key>` after a key rotation.
 
 - `<ciphertext>` is canonical unpadded base64url of a 12-byte nonce followed by AES-256-GCM ciphertext and its authentication tag.
 - `<decryption-key>` is an independent random 32-byte AES key encoded as 43-character unpadded base64url.
-- Format 7 authenticates the UTF-8 AAD `fair-money:invite:7:aes-256-gcm:cbor` and pins relay cipher version 1. Format 8 uses `fair-money:invite:8:aes-256-gcm:cbor`, pins relay cipher version 2 and appends the relay namespace UUID, positive key epoch and rotation operation hash. Both formats imply `confirmationRequired: true`.
+- Format 9 authenticates the UTF-8 AAD `fair-money:invite:9:aes-256-gcm:cbor` and pins relay cipher version 1. Format 10 uses `fair-money:invite:10:aes-256-gcm:cbor`, pins relay cipher version 2 and appends the relay namespace UUID, positive key epoch and rotation operation hash.
 - The decrypted bytes are a definite-length, deterministically encoded CBOR array (RFC 8949). UUIDs, hashes, and secrets are encoded as byte strings. The decoded logical payload MUST conform to `invite.schema.json`.
 - The join host receives the ciphertext path but browsers do not send the fragment key in HTTP requests.
 - Clients MUST preserve the fragment across cold start, warm start, copy/paste, and platform-link delivery.
 - A missing fragment, authentication failure, unknown field, insecure join URL, or non-HTTPS/WSS relay URL MUST fail closed.
 
-Invitation format 7 has these array positions. Format 8 appends three rotation fields:
+Invitation format 9 has these array positions. Format 10 appends three rotation fields:
 
 | Index | Field | CBOR type |
 |---:|---|---|
@@ -203,9 +200,9 @@ Invitation format 7 has these array positions. Format 8 appends three rotation f
 | 8 | Issue operation ID | 32 bytes |
 | 9 | Participant UUID | 16 bytes or null |
 | 10 | Advisory expiration | Positive safe integer or null |
-| 11 | Relay cipher version | Integer `1` (format 7) or `2` (format 8) |
+| 11 | Relay cipher version | Integer `1` (format 9) or `2` (format 10) |
 
-Format 8 appends position 12 (16-byte relay namespace UUID), position 13 (positive safe-integer epoch) and position 14 (32-byte rotation operation ID).
+Format 10 appends position 12 (16-byte relay namespace UUID), position 13 (positive safe-integer epoch) and position 14 (32-byte rotation operation ID).
 
 Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Clients reject unsupported numeric prefixes and unversioned invitation tokens. Clients bound the encoded token to 16,384 characters.
 

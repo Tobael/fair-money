@@ -2,7 +2,7 @@
 
 Candidate [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), prepared December 23, 2026. Target cutover January 1, 2027. Follow [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2).
 
-## Automated verification
+## Automated verification for the December 23 build
 
 | Check | Result |
 |---|---|
@@ -25,7 +25,7 @@ Run the [manual test plan](manual-web-test-plan.md) on the candidate deployment.
 | Android installed PWA and messenger link reception | Pending |
 | Desktop browser and installed PWA | Pending |
 | Identity persistence, offline cold launch, update and reload | Pending |
-| Targeted and reusable invitations with creator confirmation | Pending |
+| Direct entry using targeted and reusable invitations | Pending |
 | Expense corrections, settling and concurrent edits | Pending |
 | Identity export/import and device revocation | Pending |
 | Relay loss, group key rotation and retained history | Pending |

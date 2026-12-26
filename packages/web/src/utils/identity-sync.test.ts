@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, IdentitySyncService,
     parseIdentityDirectoryRecord, signIdentityDirectoryRecord, projectIdentityDirectory, exchangeEncryptedSet,
-    appendCommandV3, relayNamespaceId, createRecordCipher, parseInviteV3,
+    relayNamespaceId, createRecordCipher, parseInviteV3,
     type GroupAccessV3, type SyncIdentity,
 } from '@fair-money/core';
 import { IndexedDbOperationStorageV3 } from '../storage/IndexedDbOperationStorageV3';
@@ -164,10 +164,7 @@ describe('automatic identity group discovery', () => {
             const invite = await service.issueInviteForGroup(id, {
                 ...access, actor: d.identity.rootKeyPair, participantId, joinBaseUrl: 'https://join.example',
             });
-            const claim = await service.claimInvite(root.rootKeyPair, invite.invite.url);
-            const confirm = appendCommandV3({ history: await service.getOperations(id), actor: d.identity.rootKeyPair,
-                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-            await service.acceptOperations(id, [confirm]);
+            await service.claimInvite(root.rootKeyPair, invite.invite.url);
             if (publishCredential) await service.authorizeDevice(id, root.rootKeyPair, identity.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(identity.device));
             return { identity, memberStore, participantId, sync: new IdentitySyncService(memberStore, identity) };
         };
@@ -224,7 +221,7 @@ describe('automatic identity group discovery', () => {
         const invite = await service.issueInviteForGroup(id, {
             ...rotated, actor: d.identity.rootKeyPair, participantId: newSlot, joinBaseUrl: 'https://join.example',
         });
-        expect(invite.invite.token.startsWith('8.')).toBe(true);
+        expect(invite.invite.token.startsWith('10.')).toBe(true);
         expect(parseInviteV3(invite.invite.url)).toMatchObject({ relayNamespaceId: rotated.relayNamespaceId, keyEpoch: 1 });
         expect((await d.sourceSync.synchronize(d.relay.transport)).errors.size).toBe(0);
         expect((await d.targetSync.synchronize(d.relay.transport)).errors.size).toBe(0);

@@ -12,7 +12,6 @@ import {
 
 const payload: InvitePayloadV3 = {
     protocolVersion: 3,
-    confirmationRequired: true,
     groupId: '018cc251-f400-7000-8000-000000000001',
     relayUrl: 'wss://relay.example/sync',
     relayCipherVersion: 1 as const, relayGroupCapability: 'A'.repeat(43),
@@ -31,7 +30,7 @@ describe('protocol v3 encrypted invitations', () => {
         expect(invite.url).toMatch(/^https:\/\/join\.example\/invite\/.+#key=/);
         expect(parseInviteV3(invite.url)).toEqual(payload);
         expect(parseInviteV3(`${invite.token}#key=${invite.decryptionKey}`)).toEqual(payload);
-        expect(invite.token.startsWith('7.')).toBe(true);
+        expect(invite.token.startsWith('9.')).toBe(true);
         expect(invite.url.length).toBeLessThan(450);
     });
 
@@ -51,14 +50,14 @@ describe('protocol v3 encrypted invitations', () => {
         expect(parseInviteV3(invite.url)).toEqual(value);
     });
 
-    it('uses the authenticated format 7 prefix for reusable open invites', () => {
+    it('uses the authenticated format 9 prefix for reusable open invites', () => {
         const { participantId: _participant, ...generic } = payload;
         const value = { ...generic, scope: 'any-unclaimed-slot-reusable' as const };
         const invite = createInviteV3(value, 'https://join.example');
-        expect(invite.token.startsWith('7.')).toBe(true);
+        expect(invite.token.startsWith('9.')).toBe(true);
         expect(invite.url.length).toBeLessThan(430);
         expect(parseInviteV3(invite.url)).toEqual(value);
-        expect(() => parseInviteV3(`8.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
+        expect(() => parseInviteV3(`10.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
     });
 
     it('keeps the decryption key and plaintext fields out of the server request path', () => {
@@ -76,17 +75,18 @@ describe('protocol v3 encrypted invitations', () => {
     it('rejects tampered ciphertext and incorrect fragment keys', () => {
         const invite = createInviteV3(payload, 'https://join.example');
         const replacement = invite.token[2] === 'A' ? 'B' : 'A';
-        const tampered = `7.${replacement}${invite.token.slice(3)}#key=${invite.decryptionKey}`;
+        const tampered = `9.${replacement}${invite.token.slice(3)}#key=${invite.decryptionKey}`;
         expect(() => parseInviteV3(tampered)).toThrow('tampered');
         expect(() => parseInviteV3(`${invite.token}#key=${'D'.repeat(43)}`)).toThrow('tampered');
         expect(() => parseInviteV3(`${invite.token.slice(0, -4)}#key=${invite.decryptionKey}`)).toThrow('tampered');
         expect(() => parseInviteV3(`${invite.token}#key=${invite.decryptionKey.slice(0, -1)}`)).toThrow('tampered');
         expect(() => parseInviteV3('not a link')).toThrow(InviteParseError);
         expect(() => parseInviteV3(`${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
-        expect(() => parseInviteV3(`8.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
+        expect(() => parseInviteV3(`10.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('tampered');
         expect(() => parseInviteV3(`3.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
         expect(() => parseInviteV3(`4.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
-        expect(() => parseInviteV3(`9.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
+        expect(() => parseInviteV3(`7.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
+        expect(() => parseInviteV3(`8.${invite.token.slice(2)}#key=${invite.decryptionKey}`)).toThrow('Unsupported invite version');
     });
 
     it('rejects insecure join and relay URLs', () => {

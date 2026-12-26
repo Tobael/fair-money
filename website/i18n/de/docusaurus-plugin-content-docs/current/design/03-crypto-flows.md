@@ -53,12 +53,12 @@ sequenceDiagram
     A-->>B: HTTPS-Link mit Geheimnis teilen
     B->>B: Identität laden oder erstellen
     B->>B: Berechtigung prüfen und Platz wählen
-    B->>B: Anfrage mit gebundenem Nachweis signieren
-    B->>Relay: Signierte Anfrage verschlüsselt senden
-    A->>Relay: Geprüfte Anfrage bestätigen
+    B->>B: Übernahme mit gebundenem Nachweis signieren
+    B->>Relay: Signierte Übernahme verschlüsselt senden
+    B->>B: Gerät aufnehmen
 ```
 
-Persönliche und wiederverwendbare Links nutzen einen eigenen öffentlichen ML-DSA-65-Schlüssel und einen gebundenen Signaturnachweis. Der Seed bleibt in der verschlüsselten Einladung. Der Ersteller bestätigt jede Anfrage nach Prüfung des Identitätscodes. Ein Widerruf lässt bereits belegte Plätze bestehen. Eine neue persönliche Einladung widerruft ihre offene Vorgängerin.
+Persönliche und wiederverwendbare Links nutzen einen eigenen öffentlichen ML-DSA-65-Schlüssel und einen gebundenen Signaturnachweis. Der Seed bleibt in der verschlüsselten Einladung. Die signierte Übernahme ermöglicht den sofortigen Beitritt. Ein Widerruf lässt bereits belegte Plätze bestehen. Eine neue persönliche Einladung widerruft ihre offene Vorgängerin.
 
 ## Verschlüsselung für das Relay
 

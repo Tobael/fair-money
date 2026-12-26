@@ -29,7 +29,7 @@ describe('postAuthRoute', () => {
 
     it.each(['targeted', 'any-unclaimed-slot-reusable'] as const)('decrypts a %s invite after onboarding and direct opening', (scope) => {
         const payload: InvitePayloadV3 = {
-            protocolVersion: 3, confirmationRequired: true,
+            protocolVersion: 3,
             groupId: '018cc251-f400-7000-8000-000000000001',
             relayUrl: 'wss://relay.example/ws/v3',
             relayCipherVersion: 1 as const, relayGroupCapability: 'A'.repeat(43),

@@ -14,8 +14,7 @@
     "capabilityId",
     "claimSecret",
     "issueOperationId",
-    "relayCipherVersion",
-    "confirmationRequired"
+    "relayCipherVersion"
   ],
   "properties": {
     "protocolVersion": {
@@ -51,9 +50,6 @@
     "rotationOperationId": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
-    },
-    "confirmationRequired": {
-      "const": true
     },
     "scope": {
       "enum": [
@@ -96,8 +92,7 @@
         "required": [
           "relayNamespaceId",
           "keyEpoch",
-          "rotationOperationId",
-          "confirmationRequired"
+          "rotationOperationId"
         ]
       },
       "else": {

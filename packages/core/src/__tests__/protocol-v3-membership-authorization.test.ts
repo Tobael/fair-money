@@ -58,19 +58,18 @@ function invitationHistory() {
         type: 'ParticipantSlotCreated', participantId: guestParticipantId, displayName: 'Bob',
     }, creator);
     const issue = child(slot, {
-        type: 'ClaimCapabilityIssued', capabilityId, scope: 'targeted', participantId: guestParticipantId, secretCommitment, proofPublicKey, confirmationRequired: true,
+        type: 'ClaimCapabilityIssued', capabilityId, scope: 'targeted', participantId: guestParticipantId, secretCommitment, proofPublicKey,
     }, creator);
     return { creator, group, slot, issue };
 }
 
 describe('protocol v3 membership authorization', () => {
     it('accepts a creator-issued targeted claim signed by its claimant', () => {
-        const { creator, group, slot, issue } = invitationHistory();
+        const { group, slot, issue } = invitationHistory();
         const claimant = generateKeyPair();
         const claim = child(issue, claimData(issue, claimant), claimant);
 
-        const confirmation = child(claim, { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId }, creator);
-        expect(deriveGroupStateV3([confirmation, claim, slot, group, issue]).participants[guestParticipantId]?.claimedRootPublicKey).toBe(claimant.publicKey);
+        expect(deriveGroupStateV3([claim, slot, group, issue]).participants[guestParticipantId]?.claimedRootPublicKey).toBe(claimant.publicKey);
     });
 
     it('rejects participant-slot administration by a non-creator', () => {
@@ -106,16 +105,15 @@ describe('protocol v3 membership authorization', () => {
         const second = generateKeyPair();
         const claims = [first, second].map((claimant) => child(issue, claimData(issue, claimant), claimant));
         const accepted = validateMembershipAuthorizationV3([group, slot, issue, ...claims]);
-        expect(deriveGroupStateV3(accepted).participants[guestParticipantId]?.status).toBe('unclaimed');
-        expect(deriveGroupStateV3(accepted).pendingClaims).toHaveLength(2);
+        const winner = claims[0].operationId < claims[1].operationId ? first : second;
+        expect(deriveGroupStateV3(accepted).participants[guestParticipantId]?.claimedRootPublicKey).toBe(winner.publicKey);
     });
 
     it('allows the creator to reset a claim and issue a replacement capability', () => {
         const { creator, group, slot, issue } = invitationHistory();
         const claimant = generateKeyPair();
         const claim = child(issue, claimData(issue, claimant), claimant);
-        const confirmation = child(claim, { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId }, creator);
-        const reset = child(confirmation, {
+        const reset = child(claim, {
             type: 'ParticipantSlotReset', participantId: guestParticipantId,
             reason: 'Identity was lost',
         }, creator);
@@ -123,12 +121,11 @@ describe('protocol v3 membership authorization', () => {
             type: 'ClaimCapabilityIssued',
             capabilityId: '018cc251-f400-7000-8000-000000000005',
             scope: 'targeted',
-            participantId: guestParticipantId,
-            secretCommitment, proofPublicKey, confirmationRequired: true,
+            participantId: guestParticipantId, secretCommitment, proofPublicKey,
         }, creator);
 
-        expect(validateMembershipAuthorizationV3([group, slot, issue, claim, confirmation, reset, replacement]))
-            .toHaveLength(7);
+        expect(validateMembershipAuthorizationV3([group, slot, issue, claim, reset, replacement]))
+            .toHaveLength(6);
     });
 
     it('rejects an outstanding capability issued before a slot reset', () => {
@@ -136,19 +133,18 @@ describe('protocol v3 membership authorization', () => {
         const oldCapabilityId = '018cc251-f400-7000-8000-000000000006';
         const secondIssue = child(issue, {
             type: 'ClaimCapabilityIssued', capabilityId: oldCapabilityId, scope: 'targeted',
-            participantId: guestParticipantId, secretCommitment, proofPublicKey, confirmationRequired: true,
+            participantId: guestParticipantId, secretCommitment, proofPublicKey,
         }, creator);
         const firstClaimant = generateKeyPair();
         const firstClaim = child(secondIssue, claimData(issue, firstClaimant), firstClaimant);
-        const confirmation = child(firstClaim, { type: 'ParticipantSlotClaimConfirmed', claimOperationId: firstClaim.operationId }, creator);
-        const reset = child(confirmation, {
+        const reset = child(firstClaim, {
             type: 'ParticipantSlotReset', participantId: guestParticipantId,
         }, creator);
         const secondClaimant = generateKeyPair();
         const staleClaim = child(reset, claimData(secondIssue, secondClaimant), secondClaimant);
 
         expect(() => validateMembershipAuthorizationV3([
-            group, slot, issue, secondIssue, firstClaim, confirmation, reset, staleClaim,
+            group, slot, issue, secondIssue, firstClaim, reset, staleClaim,
         ])).toThrow('predates');
     });
 });

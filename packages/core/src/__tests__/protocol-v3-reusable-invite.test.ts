@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { SigningKeyPair } from '../types.js';
 import { generateKeyPair } from '../crypto.js';
 import {
     appendCommandV3, GroupServiceV3,
     InMemoryOperationStorageV3, parseInviteV3,
 } from '../protocol-v3/index.js';
-
-async function confirm(service: GroupServiceV3, groupId: string, creator: SigningKeyPair, claimOperationId: string) {
-    await service.acceptOperations(groupId, [appendCommandV3({ history: await service.getOperations(groupId), actor: creator,
-        payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId } })]);
-}
 
 async function openGroup() {
     const service = new GroupServiceV3(new InMemoryOperationStorageV3());
@@ -48,15 +42,14 @@ describe('reusable open group invitations', () => {
         if (first.payload.type !== 'ParticipantSlotClaimed') throw new Error('Expected claim');
         expect(first.payload.claimProof?.startsWith('ml-dsa-65:')).toBe(true);
         expect(first.payload).not.toHaveProperty('claimSecret');
-        await confirm(service, groupId, creator, first.operationId);
         expect(JSON.stringify(await history()).includes(invite.claimSecret)).toBe(false);
         await expect(service.claimInvite(bob, link, charlieId)).rejects.toThrow('already controls');
-        await confirm(service, groupId, creator, (await service.claimInvite(charlie, link, charlieId)).operationId);
+        await service.claimInvite(charlie, link, charlieId);
         expect((await service.getGroupState(groupId))?.capabilities[invite.capabilityId]?.status).toBe('active');
         await expect(service.claimInvite(dana, link, charlieId)).rejects.toThrow('unclaimed');
         const danaId = crypto.randomUUID();
         await service.createParticipantSlot(groupId, creator, 'Dana', danaId);
-        await confirm(service, groupId, creator, (await service.claimInvite(dana, link, danaId)).operationId);
+        await service.claimInvite(dana, link, danaId);
         const state = await service.getGroupState(groupId);
         expect(state?.participants[danaId]?.claimedRootPublicKey).toBe(dana.publicKey);
         expect(state?.participants[bobId]?.claimedRootPublicKey).toBe(bob.publicKey);
@@ -65,8 +58,8 @@ describe('reusable open group invitations', () => {
 
     it('can revoke a shared link after all places have been claimed', async () => {
         const { service, creator, bob, charlie, dana, bobId, charlieId, groupId, link, invite } = await openGroup();
-        await confirm(service, groupId, creator, (await service.claimInvite(bob, link, bobId)).operationId);
-        await confirm(service, groupId, creator, (await service.claimInvite(charlie, link, charlieId)).operationId);
+        await service.claimInvite(bob, link, bobId);
+        await service.claimInvite(charlie, link, charlieId);
         await service.revokeInvite(groupId, creator, invite.capabilityId);
         expect((await service.getGroupState(groupId))?.capabilities[invite.capabilityId]?.status).toBe('revoked');
         const danaId = crypto.randomUUID();
@@ -88,16 +81,14 @@ describe('reusable open group invitations', () => {
 
     });
 
-    it('converges when independent clients request different slots and the creator approves both', async () => {
-        const { service, creator, bob, charlie, bobId, charlieId, groupId, link, invite, history } = await openGroup();
+    it('converges when independent clients claim different slots', async () => {
+        const { service, bob, charlie, bobId, charlieId, groupId, link, invite, history } = await openGroup();
         const before = await history();
         const left = await fork(before, groupId);
         const right = await fork(before, groupId);
         const first = await left.claimInvite(bob, link, bobId);
         const second = await right.claimInvite(charlie, link, charlieId);
         await service.acceptOperations(groupId, [first, second]);
-        await confirm(service, groupId, creator, first.operationId);
-        await confirm(service, groupId, creator, second.operationId);
         const accepted = await history();
         const [leftState, rightState] = await Promise.all([left.acceptOperations(groupId, accepted), right.acceptOperations(groupId, accepted)]);
         expect(leftState).toEqual(rightState);
@@ -106,33 +97,34 @@ describe('reusable open group invitations', () => {
         expect(leftState.capabilities[invite.capabilityId]?.status).toBe('active');
     });
 
-    it('lets the losing claimant choose a different slot after competing requests', async () => {
-        const { service, creator, bob, charlie, bobId, charlieId, groupId, link } = await openGroup();
-        const first = await service.claimInvite(bob, link, bobId);
-        const second = await service.claimInvite(charlie, link, bobId);
-        await confirm(service, groupId, creator, first.operationId);
-        await expect(confirm(service, groupId, creator, second.operationId)).rejects.toThrow('no longer available');
-        await confirm(service, groupId, creator, (await service.claimInvite(charlie, link, charlieId)).operationId);
-        expect((await service.getGroupState(groupId))?.participants[charlieId]?.claimedRootPublicKey).toBe(charlie.publicKey);
-    });
-
-    it('allows one active slot per identity even when claims compete', async () => {
-        const { service, creator, bob, bobId, charlieId, groupId, link } = await openGroup();
-        const first = await service.claimInvite(bob, link, bobId);
-        const second = await service.claimInvite(bob, link, charlieId);
-        await confirm(service, groupId, creator, first.operationId);
-        await expect(confirm(service, groupId, creator, second.operationId)).rejects.toThrow('no longer available');
-        expect((await service.getGroupState(groupId))?.participants[charlieId]?.status).toBe('unclaimed');
+    it.each(['same slot', 'same identity'])('converges on one winner for concurrent claims to the %s', async conflict => {
+        const { service, bob, charlie, bobId, charlieId, groupId, link, history } = await openGroup();
+        const before = await history();
+        const left = await fork(before, groupId);
+        const right = await fork(before, groupId);
+        const first = await left.claimInvite(bob, link, bobId);
+        const second = conflict === 'same slot'
+            ? await right.claimInvite(charlie, link, bobId)
+            : await right.claimInvite(bob, link, charlieId);
+        const merged = await service.acceptOperations(groupId, [second, first]);
+        expect(await left.acceptOperations(groupId, [second])).toEqual(merged);
+        expect(await right.acceptOperations(groupId, [first])).toEqual(merged);
+        expect([bobId, charlieId].filter(id => merged.participants[id].status === 'claimed')).toHaveLength(1);
+        if (conflict === 'same slot') {
+            const loser = merged.participants[bobId].claimedRootPublicKey === bob.publicKey ? charlie : bob;
+            await service.claimInvite(loser, link, charlieId);
+            expect((await service.getGroupState(groupId))?.participants[charlieId].claimedRootPublicKey).toBe(loser.publicKey);
+        }
     });
 
     it('preserves reset epochs while allowing the old link to claim other available slots', async () => {
         const { service, creator, bob, charlie, dana, bobId, charlieId, link, groupId, issue } = await openGroup();
-        await confirm(service, groupId, creator, (await service.claimInvite(bob, link, bobId)).operationId);
+        await service.claimInvite(bob, link, bobId);
         await service.resetParticipantSlot(groupId, creator, bobId);
         await expect(service.claimInvite(charlie, link, bobId)).rejects.toThrow('predates');
-        await confirm(service, groupId, creator, (await service.claimInvite(charlie, link, charlieId)).operationId);
+        await service.claimInvite(charlie, link, charlieId);
         const fresh = await issue();
-        await confirm(service, groupId, creator, (await service.claimInvite(dana, fresh.invite.url, bobId)).operationId);
+        await service.claimInvite(dana, fresh.invite.url, bobId);
         expect((await service.getGroupState(groupId))?.participants[bobId]?.claimedRootPublicKey).toBe(dana.publicKey);
     });
 });

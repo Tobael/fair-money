@@ -550,7 +550,7 @@ const en: Translations = {
         revokeOpenInvites: 'Revoke all open invites',
         openInviteGroupFull: 'All participant slots are currently claimed. Existing open invitations can be used again for newly added slots until you revoke them.',
         revokeOpenInvitesFailed: 'Could not revoke all open invitations. Reload the group and try again.',
-        genericInviteHelp: 'Share only with the group. Each new identity can claim one free slot. The link covers future slots until revoked.',
+        genericInviteHelp: 'Share only with the group. Anyone with the link can claim one free slot per identity without your approval. The link covers future slots until revoked.',
         confirmReplaceInvite: 'Replace this invitation? All earlier links for this participant will stop working.',
         confirmRevokeOpenInvites: 'Revoke all outstanding open invitations? The shared links will stop authorizing new claims.',
         inviteFailed: 'Could not create the invitation. Reload the group and try again.',

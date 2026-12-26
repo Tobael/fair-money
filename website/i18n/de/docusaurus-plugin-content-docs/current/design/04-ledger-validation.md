@@ -31,7 +31,6 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 | Platz anlegen, umbenennen oder sperren | Gruppenersteller |
 | Einladung ausstellen oder widerrufen | Gruppenersteller |
 | Platz anfragen | Aktive passende Einladung und Signatur der beitretenden Stammidentität |
-| Platz bestätigen | Gruppenersteller, mit Verweis auf die konkrete Anfrage |
 | Belegten Platz zurücksetzen | Ausdrücklicher Eingriff des Erstellers, endgültige Regel noch offen |
 | Ausgabe erstellen | Aktives Gerät eines aktiven Teilnehmers |
 | Korrigieren oder aufheben | Zusätzlich durch die signierte Bearbeitungsregel zugelassen |

@@ -295,22 +295,6 @@
           "additionalProperties": false,
           "required": [
             "type",
-            "claimOperationId"
-          ],
-          "properties": {
-            "type": {
-              "const": "ParticipantSlotClaimConfirmed"
-            },
-            "claimOperationId": {
-              "$ref": "#/$defs/hash"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
             "paymentOperationId"
           ],
           "properties": {
@@ -395,8 +379,7 @@
             "capabilityId",
             "scope",
             "secretCommitment",
-            "proofPublicKey",
-            "confirmationRequired"
+            "proofPublicKey"
           ],
           "properties": {
             "type": {
@@ -419,9 +402,6 @@
             },
             "proofPublicKey": {
               "$ref": "#/$defs/mlDsaPublicKey"
-            },
-            "confirmationRequired": {
-              "const": true
             },
             "displayExpiresAt": {
               "type": "integer",

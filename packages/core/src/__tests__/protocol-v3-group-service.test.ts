@@ -44,8 +44,7 @@ describe('GroupServiceV3', () => {
         });
 
         await expect(service.claimInvite(bobRoot, lostInvite.invite.url)).rejects.toThrow();
-        const claim = await service.claimInvite(bobRoot, replacementInvite.invite.url);
-        await service.acceptOperations(groupId, [appendCommandV3({ history: await service.getOperations(groupId), actor: aliceRoot, payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } })]);
+        await service.claimInvite(bobRoot, replacementInvite.invite.url);
         await service.authorizeDevice(groupId, bobRoot, bobDevice, 'Bob phone', deviceKeyAgreementPublicKey(createDeviceIdentity(bobRoot, 'Test')));
         await service.createExpense(groupId, aliceDevice, {
             description: 'Dinner', amountMinorUnits: 1000, currency: 'EUR',
@@ -154,8 +153,7 @@ describe('GroupServiceV3', () => {
         await service.acceptOperations(groupId, [restored]);
         await expect(service.claimInvite(recipient, old.invite.url)).rejects.toThrow('predates');
         const current = await issue();
-        const claim = await service.claimInvite(recipient, current.invite.url);
-        await service.acceptOperations(groupId, [appendCommandV3({ history: await service.getOperations(groupId), actor: creator, payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } })]);
+        await service.claimInvite(recipient, current.invite.url);
         expect((await service.getGroupState(groupId))?.participants[bobId]?.claimedRootPublicKey).toBe(recipient.publicKey);
     });
 
@@ -179,8 +177,7 @@ describe('GroupServiceV3', () => {
         });
 
         await expect(service.claimInvite(recipient, invite.invite.url)).rejects.toThrow('selected');
-        const claim = await service.claimInvite(recipient, invite.invite.url, charlieId);
-        await service.acceptOperations(groupId, [appendCommandV3({ history: await service.getOperations(groupId), actor: creator, payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } })]);
+        await service.claimInvite(recipient, invite.invite.url, charlieId);
 
         const state = await service.getGroupState(groupId);
         expect(state?.participants[bobId]?.status).toBe('unclaimed');

@@ -3,7 +3,7 @@ import {
     type ParticipantStateV3, type SignedOperationV3, type SigningKeyPair,
 } from '@fair-money/core';
 
-export type InviteJoinFailure = 'waitingForMember' | 'inviteConsumed' | 'inviteRevoked' | 'participantUnavailable' | 'noOpenSlots' | 'deviceRevoked' | 'waitingForApproval';
+export type InviteJoinFailure = 'waitingForMember' | 'inviteConsumed' | 'inviteRevoked' | 'participantUnavailable' | 'noOpenSlots' | 'deviceRevoked';
 
 export class InviteJoinError extends Error {
     readonly reason: InviteJoinFailure;
@@ -16,7 +16,6 @@ export class InviteJoinError extends Error {
 
 export type InvitePreview =
     | { status: 'ready'; groupName: string; participants: ParticipantStateV3[] }
-    | { status: 'pending'; groupName: string; participant: ParticipantStateV3 }
     | { status: 'already-member'; groupName: string; participant: ParticipantStateV3 };
 
 /** Inspect the signed capability and current slot state before offering a claim. */
@@ -29,7 +28,6 @@ export function inspectInviteClaim(
     const secretBytes = Uint8Array.from(atob(invite.claimSecret.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0));
     if (issue.groupId !== invite.groupId || payload.type !== 'ClaimCapabilityIssued'
         || payload.capabilityId !== invite.capabilityId || payload.scope !== invite.scope
-        || payload.confirmationRequired !== invite.confirmationRequired
         || payload.participantId !== invite.participantId
         || payload.secretCommitment !== hash(secretBytes)
         || !reusableClaimSeedMatchesKeyV3(invite.claimSecret, payload.proofPublicKey)) {
@@ -45,8 +43,6 @@ export function inspectInviteClaim(
     if (state.capabilities[invite.capabilityId]?.status === 'revoked' || history.some(({ payload }) => payload.type === 'ClaimCapabilityRevoked' && payload.capabilityId === invite.capabilityId)) {
         throw new InviteJoinError('inviteRevoked');
     }
-    const pending = state.pendingClaims?.find(claim => claim.capabilityId === invite.capabilityId && claim.claimantRootPublicKey === rootPublicKey);
-    if (pending) return { status: 'pending', groupName: state.groupName, participant: state.participants[pending.participantId] };
     const reusable = invite.scope === 'any-unclaimed-slot-reusable';
     if (!reusable && state.capabilities[invite.capabilityId]?.status === 'consumed') {
         throw new InviteJoinError('inviteConsumed');
@@ -64,12 +60,11 @@ export function inspectInviteClaim(
 export async function completeInviteClaim(
     service: GroupServiceV3, invite: InvitePayloadV3, inviteLink: string,
     root: SigningKeyPair, deviceKeyPair: SigningKeyPair, deviceName: string, selectedParticipantId: string | undefined, keyAgreementPublicKey: string,
-): Promise<boolean> {
+): Promise<void> {
     const groupId = invite.groupId;
     const devicePublicKey = deviceKeyPair.publicKey;
     const inspect = async () => inspectInviteClaim(await service.getOperations(groupId), invite, root.publicKey);
     const preview = await inspect();
-    if (preview.status === 'pending') return false;
     const currentDevice = (await service.getGroupState(groupId))?.devices[devicePublicKey];
     if (currentDevice && ((currentDevice.ownerRootPublicKey === root.publicKey && currentDevice.status === 'revoked')
         || currentDevice.ownerRootPublicKey !== root.publicKey)) {
@@ -93,7 +88,6 @@ export async function completeInviteClaim(
             }
         }
     }
-    if ((await inspect()).status === 'pending') return false;
     const state = await service.getGroupState(groupId);
     if (!state || !Object.values(state.participants).some(({ status, claimedRootPublicKey }) => status === 'claimed' && claimedRootPublicKey === root.publicKey)) {
         throw new InviteJoinError('participantUnavailable');
@@ -111,5 +105,4 @@ export async function completeInviteClaim(
             if (updated?.status !== 'active' || updated.ownerRootPublicKey !== root.publicKey) throw error;
         }
     }
-    return true;
 }

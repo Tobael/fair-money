@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import {
     createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, IdentitySyncService,
-    groupAccessFromInviteV3, parseInviteV3, synchronizeGroupV3, appendCommandV3, createRelayForAccess, relayNamespaceId, type GroupId,
+    groupAccessFromInviteV3, parseInviteV3, synchronizeGroupV3, createRelayForAccess, relayNamespaceId, type GroupId,
     InMemoryOperationStorageV3, type GroupAccessV3, type IdentityDirectoryRecord, type IdentitySyncStorage, type SignedOperationV3,
     generateKeyPair, signOperationV3, exchangeEncryptedSet,
 } from '@fair-money/core';
@@ -112,10 +112,7 @@ describe('identity discovery through the real relay', () => {
             const slot = crypto.randomUUID();
             await groups.createParticipantSlot(id, creator.rootKeyPair, 'Bob', slot);
             const { invite } = await groups.issueInviteForGroup(id, { ...access, actor: creator.rootKeyPair, participantId: slot, joinBaseUrl: 'https://join.example' });
-            const claim = await groups.claimInvite(removed.rootKeyPair, invite.url);
-            const confirmation = appendCommandV3({ history: await groups.getOperations(id), actor: creator.rootKeyPair,
-                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } });
-            await groups.acceptOperations(id, [confirmation]);
+            await groups.claimInvite(removed.rootKeyPair, invite.url);
             await groups.authorizeDevice(id, removed.rootKeyPair, removed.device.deviceKeyPair, 'Phone', deviceKeyAgreementPublicKey(removed.device));
             const remote = new GroupServiceV3(removedStore);
             await remote.acceptOperations(id, await groups.getOperations(id));
@@ -170,11 +167,9 @@ describe('identity discovery through the real relay', () => {
             const receivedAccess = groupAccessFromInviteV3(invite);
             await synchronizeGroupV3(creatorGroups, access);
             await synchronizeGroupV3(recipientGroups, receivedAccess);
-            const claim = await recipientGroups.claimInvite(recipient.rootKeyPair, issued.invite.url, scope === 'any-unclaimed-slot-reusable' ? participantId : undefined);
+            await recipientGroups.claimInvite(recipient.rootKeyPair, issued.invite.url, scope === 'any-unclaimed-slot-reusable' ? participantId : undefined);
             await synchronizeGroupV3(recipientGroups, receivedAccess);
             await synchronizeGroupV3(creatorGroups, access);
-            await creatorGroups.acceptOperations(state.groupId, [appendCommandV3({ history: await creatorGroups.getOperations(state.groupId), actor: creator.rootKeyPair,
-                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } })]);
             const synced = await synchronizeGroupV3(creatorGroups, access);
             expect(synced.state?.participants[participantId]?.status).toBe('claimed');
             expect(synced.state?.participants[participantId]?.claimedRootPublicKey === recipient.rootKeyPair.publicKey).toBe(true);
@@ -211,14 +206,12 @@ describe('identity discovery through the real relay', () => {
             const receivedAccess = groupAccessFromInviteV3(invite);
             await synchronizeGroupV3(creatorGroups, access);
             await Promise.all([synchronizeGroupV3(bobGroups, receivedAccess), synchronizeGroupV3(charlieGroups, receivedAccess)]);
-            const claims = await Promise.all([
+            await Promise.all([
                 bobGroups.claimInvite(bob.rootKeyPair, issued.invite.url, bobId),
                 charlieGroups.claimInvite(charlie.rootKeyPair, issued.invite.url, charlieId),
             ]);
             await Promise.all([synchronizeGroupV3(bobGroups, receivedAccess), synchronizeGroupV3(charlieGroups, receivedAccess)]);
             await synchronizeGroupV3(creatorGroups, access);
-            for (const claim of claims) await creatorGroups.acceptOperations(groupId, [appendCommandV3({ history: await creatorGroups.getOperations(groupId), actor: creator.rootKeyPair,
-                payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.operationId } })]);
             const synced = await synchronizeGroupV3(creatorGroups, access);
             expect(synced.state?.participants[bobId]?.claimedRootPublicKey).toBe(bob.rootKeyPair.publicKey);
             expect(synced.state?.participants[charlieId]?.claimedRootPublicKey).toBe(charlie.rootKeyPair.publicKey);

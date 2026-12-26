@@ -5,9 +5,13 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
+## 26. Dezember 2026 – Kandidat v1.1.0
+
+Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwendet die authentifizierten Formate 9 und 10 und benötigt neue Testgruppen. Die CI läuft bei jedem Push. Nach Einrichtung des Testservers erhält jeder erfolgreich geprüfte Branch eine eigene Web-App mit Relay.
+
 ## 23. Dezember 2026 – Protokoll-v3-Kandidat
 
-Die Umstellung ist für den 1. Januar 2027 geplant. Der Kandidat führt ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, obligatorische Besitznachweise und Beitrittsbestätigung, authentifizierte Relay-Daten, bestätigten Inventarabgleich und verschlüsselte Identitätssicherungen ein. Änderungen und Freigabe stehen in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2). Die [Prüfergebnisse](manual-web-test-results.md) dokumentieren den Kandidatenstand.
+Die Umstellung ist für den 1. Januar 2027 geplant. Der Kandidat führt ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, obligatorische Besitznachweise und direkten Beitritt per Einladung, authentifizierte Relay-Daten, bestätigten Inventarabgleich und verschlüsselte Identitätssicherungen ein. Änderungen und Freigabe stehen in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2). Die [Prüfergebnisse](manual-web-test-results.md) dokumentieren den Kandidatenstand.
 
 Die Web-App validiert Daten jetzt ohne dynamische JavaScript-Kompilierung. Der Webcontainer entfernt die ungültige IPv6-WebSocket-Quelle aus seiner Content Security Policy.
 

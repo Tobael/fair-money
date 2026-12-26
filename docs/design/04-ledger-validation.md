@@ -33,7 +33,6 @@ Failure at any stage rejects the operation without mutating the accepted set.
 | Create/rename/disable slot | Group creator in protocol v3 |
 | Issue/revoke claim | Group creator |
 | Request slot | Valid active capability proof plus claimant root signature |
-| Confirm slot | Creator-authorized key referencing an eligible pending request |
 | Reset claimed slot | Explicit creator reset policy; final policy decision pending |
 | Create expense | Active claimed participant device |
 | Correct/void expense | Active claimed participant device permitted by the group's signed edit policy |

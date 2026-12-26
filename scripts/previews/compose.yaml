@@ -1,0 +1,39 @@
+services:
+  web:
+    image: fm-preview-web:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1::80"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  relay:
+    image: fm-preview-relay:${PREVIEW_IMAGE:?}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1::8443"
+    environment:
+      DB_PATH: /app/data/relay-v3.db
+      MAX_TOTAL_STORAGE_BYTES: "134217728"
+      MAX_GROUP_STORAGE_BYTES: "16777216"
+    volumes:
+      - data:/app/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 384m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8443/api/v3/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+volumes:
+  data:

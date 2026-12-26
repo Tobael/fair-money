@@ -56,7 +56,7 @@ export type InviteLink = { url: string; capabilityId: string };
 type InviteTarget = { scope: 'targeted'; participantId: string } | { scope: 'any-unclaimed-slot-reusable' };
 
 type ReviewedChange = Extract<AppendCommandV3['payload'], {
-    type: 'ParticipantSlotRestored' | 'SettlementVoided' | 'SettlementDisputed' | 'ParticipantSlotClaimConfirmed' | 'ParticipantSlotCreated' | 'ExpenseCreated';
+    type: 'ParticipantSlotRestored' | 'SettlementVoided' | 'SettlementDisputed' | 'ParticipantSlotCreated' | 'ExpenseCreated';
 }>;
 
 interface AppContextValue {
@@ -494,18 +494,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const { invite, access, history } = await loadInviteHistory(inviteLink);
         inspectInviteClaim(history, invite, identity.rootKeyPair.publicKey);
         await groupServiceV3.acceptOperations(invite.groupId, history);
-        const completed = await completeInviteClaim(groupServiceV3, invite, inviteLink, identity.rootKeyPair,
+        await completeInviteClaim(groupServiceV3, invite, inviteLink, identity.rootKeyPair,
             identity.device.deviceKeyPair, identity.device.deviceName, participantId, deviceKeyAgreementPublicKey(identity.device));
         await operationStorageV3.storeGroupAccess(access);
-        if (!completed) {
-            await syncGroupV3(access);
-            throw new InviteJoinError('waitingForApproval');
-        }
         await identitySyncService?.shareGroup(invite.groupId);
         await refreshGroups();
         void synchronizeIdentityV3();
         return invite.groupId as GroupId;
-    }, [groupServiceV3, identity, loadInviteHistory, refreshGroups, identitySyncService, synchronizeIdentityV3, operationStorageV3, syncGroupV3]);
+    }, [groupServiceV3, identity, loadInviteHistory, refreshGroups, identitySyncService, synchronizeIdentityV3, operationStorageV3]);
 
     const publishGroupV3 = useCallback(async () => {
         await refreshGroups();

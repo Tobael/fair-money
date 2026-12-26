@@ -55,7 +55,7 @@ interface ClaimCapability {
 }
 ```
 
-Persönliche und wiederverwendbare Einladungen enthalten einen unabhängigen Signatur-Seed im verschlüsselten Link. Die signierte Ausstellung bindet diesen Seed und enthält den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Jede Anfrage benötigt die Bestätigung des Gruppenerstellers. Wiederverwendbare Links bleiben bis zum Widerruf oder einem signierten Schlüsselwechsel aktiv. `displayExpiresAt` ist ein Hinweis.
+Persönliche und wiederverwendbare Einladungen enthalten einen unabhängigen Signatur-Seed im verschlüsselten Link. Die signierte Ausstellung bindet diesen Seed und enthält den zugehörigen öffentlichen ML-DSA-65-Schlüssel. Jede Identität signiert einen Nachweis für genau diese Ausstellung, Gruppe, diesen Platz und diese Identität. Ein gültiger Nachweis ermöglicht den sofortigen Beitritt. Wiederverwendbare Links bleiben bis zum Widerruf oder einem signierten Schlüsselwechsel aktiv. `displayExpiresAt` ist ein Hinweis.
 
 ## Ausgaben
 
@@ -84,7 +84,6 @@ Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht ne
 | `ClaimCapabilityIssued` | Persönliche oder offene Einladung ausstellen |
 | `ClaimCapabilityRevoked` | Aktive Einladung widerrufen |
 | `ParticipantSlotClaimed` | Platz mit gebundenem Nachweis anfragen |
-| `ParticipantSlotClaimConfirmed` | Gruppenersteller bestätigt die konkrete Anfrage |
 | `ParticipantSlotRestored` | Gruppenleitung öffnet einen deaktivierten Platz ohne bisherige Identität |
 | `ParticipantSlotReset` | Platz nachvollziehbar zur Neuzuweisung freigeben |
 | `ParticipantSlotDisabled` | Künftige Teilnahme unter Erhalt des Verlaufs sperren |

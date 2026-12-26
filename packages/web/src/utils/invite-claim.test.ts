@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDeviceIdentity, deviceKeyAgreementPublicKey, appendCommandV3, generateKeyPair, GroupServiceV3, InMemoryOperationStorageV3, parseInviteV3 } from '@fair-money/core';
+import { createDeviceIdentity, deviceKeyAgreementPublicKey, generateKeyPair, GroupServiceV3, InMemoryOperationStorageV3, parseInviteV3 } from '@fair-money/core';
 import { completeInviteClaim, inspectInviteClaim } from './invite-claim';
 
 async function groupWithInvites() {
@@ -20,37 +20,30 @@ async function groupWithInvites() {
         });
         return { url: issued.invite.url, payload: parseInviteV3(issued.invite.url) };
     };
-    const approve = async (claimId: string) => {
-        await service.acceptOperations(groupId, [appendCommandV3({ history: await service.getOperations(groupId), actor: creator,
-            payload: { type: 'ParticipantSlotClaimConfirmed', claimOperationId: claimId } })]);
-    };
     const history = () => service.getOperations(groupId);
-    return { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId, approve };
+    return { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId };
 }
 
 describe('invitation claim preview and completion', () => {
     it('diagnoses consumed targeted invitations while independent links remain usable', async () => {
-        const { service, bob, charlie, bobId, charlieId, history, issue, approve } = await groupWithInvites();
+        const { service, bob, charlie, bobId, charlieId, history, issue } = await groupWithInvites();
         const first = await issue(bobId);
         const second = await issue(charlieId);
-        await approve((await service.claimInvite(bob, first.url, bobId)).operationId);
+        await service.claimInvite(bob, first.url, bobId);
         const awaitedHistory = await history();
         expect(() => inspectInviteClaim(awaitedHistory, first.payload, charlie.publicKey)).toThrow('inviteConsumed');
         expect(inspectInviteClaim(awaitedHistory, second.payload, charlie.publicKey)).toMatchObject({ status: 'ready', participants: [{ participantId: charlieId }] });
     });
 
     it('keeps a shared invite available to other identities until slots are filled or it is revoked', async () => {
-        const { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId, approve } = await groupWithInvites();
+        const { service, creator, bob, charlie, bobId, charlieId, history, issue, groupId } = await groupWithInvites();
         const open = await issue();
         const bobDevice = generateKeyPair();
-        expect(await completeInviteClaim(service, open.payload, open.url, bob, bobDevice, 'Bob phone', bobId, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')))).toBe(false);
-        await approve((await service.getGroupState(groupId))!.pendingClaims![0].claimOperationId);
         await completeInviteClaim(service, open.payload, open.url, bob, bobDevice, 'Bob phone', bobId, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')));
+        expect((await service.getGroupState(groupId))?.devices[bobDevice.publicKey]?.status).toBe('active');
         expect(inspectInviteClaim(await history(), open.payload, bob.publicKey)).toMatchObject({ status: 'already-member' });
         expect(inspectInviteClaim(await history(), open.payload, charlie.publicKey)).toMatchObject({ status: 'ready', participants: [{ participantId: charlieId }] });
         const charlieDevice = generateKeyPair();
-        expect(await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice, 'Charlie phone', charlieId, deviceKeyAgreementPublicKey(createDeviceIdentity(charlie, 'Test')))).toBe(false);
-        await approve((await service.getGroupState(groupId))!.pendingClaims![0].claimOperationId);
         await completeInviteClaim(service, open.payload, open.url, charlie, charlieDevice, 'Charlie phone', charlieId, deviceKeyAgreementPublicKey(createDeviceIdentity(charlie, 'Test')));
         const next = generateKeyPair();
         const full = await history();
@@ -74,10 +67,10 @@ describe('invitation claim preview and completion', () => {
     });
 
     it('rejects a targeted invite issued before a slot reset and accepts a fresh one', async () => {
-        const { service, creator, bob, charlie, bobId, groupId, history, issue, approve } = await groupWithInvites();
+        const { service, creator, bob, charlie, bobId, groupId, history, issue } = await groupWithInvites();
         const old = await issue(bobId);
         const used = await issue(bobId);
-        await approve((await service.claimInvite(bob, used.url)).operationId);
+        await service.claimInvite(bob, used.url);
         await service.resetParticipantSlot(groupId, creator, bobId);
         const fresh = await issue(bobId);
         const current = await history();
@@ -94,12 +87,10 @@ describe('invitation claim preview and completion', () => {
     });
 
     it('resumes a locally persisted claim and does not add another claim or device authorization on retry', async () => {
-        const { service, bob, bobId, history, issue, groupId, approve } = await groupWithInvites();
-        const invite = await issue();
+        const { service, bob, bobId, history, issue, groupId } = await groupWithInvites();
+        const invite = await issue(bobId);
         const device = generateKeyPair();
-        const claim = await service.claimInvite(bob, invite.url, bobId);
-        expect(inspectInviteClaim(await history(), invite.payload, bob.publicKey)).toMatchObject({ status: 'pending' });
-        await approve(claim.operationId);
+        await service.claimInvite(bob, invite.url, bobId);
         expect(inspectInviteClaim(await history(), invite.payload, bob.publicKey)).toMatchObject({ status: 'already-member', participant: { participantId: bobId } });
         await completeInviteClaim(service, invite.payload, invite.url, bob, device, 'Phone', undefined, deviceKeyAgreementPublicKey(createDeviceIdentity(bob, 'Test')));
         const count = (await history()).length;
@@ -111,11 +102,11 @@ describe('invitation claim preview and completion', () => {
     });
 
     it('rejects a stale selected slot with a fresh open invitation', async () => {
-        const { service, bob, charlie, bobId, history, issue, approve } = await groupWithInvites();
+        const { service, bob, charlie, bobId, history, issue } = await groupWithInvites();
         const first = await issue(bobId);
         const second = await issue();
         expect(inspectInviteClaim(await history(), second.payload, charlie.publicKey)).toMatchObject({ status: 'ready' });
-        await approve((await service.claimInvite(bob, first.url)).operationId);
+        await service.claimInvite(bob, first.url);
         const device = generateKeyPair();
         await expect(completeInviteClaim(service, second.payload, second.url, charlie, device, 'Phone', bobId, deviceKeyAgreementPublicKey(createDeviceIdentity(charlie, 'Test'))))
             .rejects.toThrow('participantUnavailable');

@@ -175,7 +175,6 @@ export function issueClaimCapabilityCommandV3(
             participantId: command.participantId,
             secretCommitment: hash(decodeBase64Url(claimSecret)),
             proofPublicKey,
-            confirmationRequired: true,
             displayExpiresAt: command.displayExpiresAt,
         },
     });
@@ -199,7 +198,6 @@ export function issueEncryptedInviteCommandV3(
         ...(command.relayCipherVersion === 2 ? { relayNamespaceId: command.relayNamespaceId, keyEpoch: command.keyEpoch,
             rotationOperationId: command.rotationOperationId } : {}),
         scope: issued.operation.payload.scope,
-        confirmationRequired: true,
         participantId: command.participantId,
         capabilityId: issued.operation.payload.capabilityId,
         claimSecret: issued.claimSecret,

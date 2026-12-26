@@ -6,10 +6,10 @@ import { decodeBase64Url, encodeBase64Url } from '../encoding.js';
 import { decodeInvitePayload, encodeInvitePayload } from './invite-cbor.js';
 import { claimCapabilityScopeV3Schema } from './schemas.js';
 
-const CONFIRMED_PREFIX = '7.';
-const ROTATED_PREFIX = '8.';
-const CONFIRMED_AAD = new TextEncoder().encode('fair-money:invite:7:aes-256-gcm:cbor');
-const ROTATED_AAD = new TextEncoder().encode('fair-money:invite:8:aes-256-gcm:cbor');
+const INITIAL_PREFIX = '9.';
+const ROTATED_PREFIX = '10.';
+const INITIAL_AAD = new TextEncoder().encode('fair-money:invite:9:aes-256-gcm:cbor');
+const ROTATED_AAD = new TextEncoder().encode('fair-money:invite:10:aes-256-gcm:cbor');
 const MAX_TOKEN_LENGTH = 16_384;
 const NONCE_LENGTH = 12;
 const base64Secret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -35,7 +35,6 @@ export const invitePayloadV3Schema = z.object({
     keyEpoch: z.number().int().positive().safe().optional(),
     rotationOperationId: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     scope: claimCapabilityScopeV3Schema,
-    confirmationRequired: z.literal(true),
     participantId: z.string().uuid().regex(/^[0-9a-f-]+$/).optional(),
     capabilityId: z.string().uuid().regex(/^[0-9a-f-]+$/),
     claimSecret: base64Secret,
@@ -43,7 +42,7 @@ export const invitePayloadV3Schema = z.object({
     displayExpiresAt: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
 }).strict().superRefine((invite, context) => {
     const rotated = invite.relayCipherVersion === 2;
-    if (rotated !== Boolean(invite.confirmationRequired && invite.relayNamespaceId && invite.keyEpoch && invite.rotationOperationId)
+    if (rotated !== Boolean(invite.relayNamespaceId && invite.keyEpoch && invite.rotationOperationId)
         || (!rotated && (invite.relayNamespaceId || invite.keyEpoch || invite.rotationOperationId))) {
         context.addIssue({ code: 'custom', message: 'Invalid invitation key epoch' });
     }
@@ -106,11 +105,11 @@ export function createInviteV3(
     if (!secureOrLoopback(base, ['https:'])) throw new Error('Join URL must use HTTPS');
     const key = generateRandomBytes(32);
     const nonce = generateRandomBytes(NONCE_LENGTH);
-    const ciphertext = gcm(key, nonce, parsed.relayCipherVersion === 2 ? ROTATED_AAD : CONFIRMED_AAD).encrypt(encodeInvitePayload(parsed));
+    const ciphertext = gcm(key, nonce, parsed.relayCipherVersion === 2 ? ROTATED_AAD : INITIAL_AAD).encrypt(encodeInvitePayload(parsed));
     const encrypted = new Uint8Array(nonce.length + ciphertext.length);
     encrypted.set(nonce);
     encrypted.set(ciphertext, nonce.length);
-    const token = (parsed.relayCipherVersion === 2 ? ROTATED_PREFIX : CONFIRMED_PREFIX) + encodeBase64Url(encrypted);
+    const token = (parsed.relayCipherVersion === 2 ? ROTATED_PREFIX : INITIAL_PREFIX) + encodeBase64Url(encrypted);
     if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
     const decryptionKey = encodeBase64Url(key);
     const url = new URL(`/invite/${encodeURIComponent(token)}`, base);
@@ -124,8 +123,8 @@ export function parseInviteV3(input: string): InvitePayloadV3 {
         const { token, key } = inviteParts(input.trim());
         if (token.length > MAX_TOKEN_LENGTH) throw new Error('Invite link is too long');
         const rotated = token.startsWith(ROTATED_PREFIX);
-        if (!rotated && !token.startsWith(CONFIRMED_PREFIX)) throw new InviteParseError('unsupported-version');
-        const encrypted = decodeBase64Url(token.slice(CONFIRMED_PREFIX.length));
+        if (!rotated && !token.startsWith(INITIAL_PREFIX)) throw new InviteParseError('unsupported-version');
+        const encrypted = decodeBase64Url(token.slice((rotated ? ROTATED_PREFIX : INITIAL_PREFIX).length));
         if (encrypted.length < NONCE_LENGTH + 16) throw new Error('Invalid encrypted invite length');
         if (!key) throw new InviteParseError('missing-key');
         const keyBytes = decodeBase64Url(key);
@@ -135,7 +134,7 @@ export function parseInviteV3(input: string): InvitePayloadV3 {
         const plaintext = gcm(
             keyBytes,
             encrypted.slice(0, NONCE_LENGTH),
-            rotated ? ROTATED_AAD : CONFIRMED_AAD,
+            rotated ? ROTATED_AAD : INITIAL_AAD,
         ).decrypt(encrypted.slice(NONCE_LENGTH));
         const parsed = invitePayloadV3Schema.parse(decodeInvitePayload(plaintext, rotated));
         return parsed;

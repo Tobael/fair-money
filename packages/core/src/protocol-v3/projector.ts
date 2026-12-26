@@ -5,7 +5,7 @@ import {
     validateAuthorizationV3,
 } from './authorization.js';
 import { rotationChainV3, rotationCoordinatorV3, rotationAncestorsV3, rotationRecipientsV3, issueInvalidatedByRotationV3 } from './rotation-policy.js';
-import { claimPredatesResetV3, projectSlotsV3, effectiveClaimPayloadV3, claimIssueV3 } from './membership-authorization.js';
+import { claimPredatesResetV3, projectSlotsV3, claimInvalidatedByRotationV3 } from './membership-authorization.js';
 import { MAX_AMOUNT_MINOR_UNITS_V3, type ClaimCapabilityScopeV3, type ExpenseDataV3, type OperationPayloadV3, type SignedOperationV3 } from './schemas.js';
 
 export interface ProjectionOperationV3 {
@@ -84,7 +84,6 @@ export interface GroupStateV3 {
     creatorParticipantId: string;
     participants: Record<string, ParticipantStateV3>;
     capabilities: Record<string, CapabilityStateV3>;
-    pendingClaims?: Array<{ claimOperationId: string; participantId: string; claimantRootPublicKey: string; capabilityId: string }>;
     devices: Record<string, DeviceStateV3>;
     expenses: Record<string, ExpenseProjectionV3>;
     revisions: Record<string, ExpenseRevision[]>;
@@ -253,7 +252,6 @@ export function projectGroupStateV3(operations: readonly SignedOperationV3[]): G
         },
     };
     const capabilities: Record<string, CapabilityStateV3> = {};
-    const pendingClaims: NonNullable<GroupStateV3['pendingClaims']> = [];
     const issues = new Map<string, SignedOperationV3>();
     const resets = new Map<string, SignedOperationV3>();
     const devices: Record<string, DeviceStateV3> = {};
@@ -271,13 +269,8 @@ export function projectGroupStateV3(operations: readonly SignedOperationV3[]): G
     }
     const paymentsByPayer = new Map<string, SettlementStateV3[]>();
     for (const operation of ordered) {
-        const effectiveClaim = effectiveClaimPayloadV3(operation, fullHistory);
-        if (operation.payload.type === 'ParticipantSlotClaimed' && !effectiveClaim) {
-            const { participantId, claimantRootPublicKey, capabilityId } = operation.payload;
-            pendingClaims.push({ claimOperationId: operation.operationId, participantId, claimantRootPublicKey, capabilityId });
-            continue;
-        }
-        const payload = effectiveClaim ?? operation.payload;
+        const payload = operation.payload;
+        if (claimInvalidatedByRotationV3(operation, fullHistory)) continue;
         if (payload.type === 'ExpenseCreated' || payload.type === 'ExpenseCorrected' || payload.type === 'ExpenseVoided') {
             const owner = devices[operation.actorPublicKey]?.ownerRootPublicKey;
             const author = owner && Object.values(participants).find(person => person.claimedRootPublicKey === owner)?.displayName;
@@ -511,15 +504,6 @@ export function projectGroupStateV3(operations: readonly SignedOperationV3[]): G
         creatorParticipantId: root.payload.creatorParticipantId,
         participants,
         capabilities,
-        pendingClaims: pendingClaims.filter(claim => {
-            const issue = claimIssueV3(fullHistory, claim.capabilityId);
-            const reset = resets.get(claim.participantId);
-            return participants[claim.participantId]?.status === 'unclaimed'
-                && capabilities[claim.capabilityId]?.status === 'active'
-                && !(issue && reset && claimPredatesResetV3(issue, reset, fullHistory))
-                && !Object.values(participants).some(participant => participant.status === 'claimed'
-                    && participant.claimedRootPublicKey === claim.claimantRootPublicKey);
-        }),
         devices,
         expenses,
         revisions,

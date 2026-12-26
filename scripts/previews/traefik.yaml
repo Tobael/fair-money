@@ -1,0 +1,7 @@
+entryPoints:
+  websecure:
+    address: ":443"
+providers:
+  file:
+    directory: /var/lib/fair-money-previews/routes
+    watch: true

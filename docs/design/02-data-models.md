@@ -55,7 +55,7 @@ interface ClaimCapability {
 }
 ```
 
-Targeted and reusable open invitations carry an independent signing seed in the encrypted link. The signed issue commits to that seed and includes its ML-DSA-65 public key. Each claimant signs a proof bound to the exact issue, group, slot and root identity. Every request requires creator confirmation. Reusable capabilities remain active until revocation or signed key rotation. `displayExpiresAt` is advisory.
+Targeted and reusable open invitations carry an independent signing seed in the encrypted link. The signed issue commits to that seed and includes its ML-DSA-65 public key. Each claimant signs a proof bound to the exact issue, group, slot and root identity. A valid claim grants membership immediately. Reusable capabilities remain active until revocation or signed key rotation. `displayExpiresAt` is advisory.
 
 ## Expenses
 
@@ -84,7 +84,6 @@ Amounts are positive safe integers in minor units. Splits are non-negative and s
 | `ClaimCapabilityIssued` | Issue a targeted or open invitation with its signed usage rules |
 | `ClaimCapabilityRevoked` | Revoke an active capability, including a reusable link after claims |
 | `ParticipantSlotClaimed` | Request a slot using a bound proof |
-| `ParticipantSlotClaimConfirmed` | Creator approves the precise request |
 | `ParticipantSlotRestored` | Creator reopens a disabled slot without the previous identity binding |
 | `ParticipantSlotReset` | Auditable administrative reassignment |
 | `ParticipantSlotDisabled` | Remove future participation without rewriting history |

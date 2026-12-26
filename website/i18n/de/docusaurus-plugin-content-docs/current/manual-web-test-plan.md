@@ -14,18 +14,18 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 
 1. Erstelle auf A eine Gruppe mit benannten freien Plätzen.
 2. Erstelle für eine Person eine Einladung und öffne sie auf B.
-3. Nur der vorgesehene Platz darf auf B erscheinen. Sende die Anfrage und prüfe, dass sie bis zur Bestätigung des Identitätscodes auf A aussteht. Lade die Einladung erneut und prüfe Gruppe, Bestätigung, Hauptadresse und Hinweis zum App-Symbol. Öffne die Hauptadresse und prüfe, ob die Gruppe erscheint.
+3. Nimm A offline, sobald das Relay die Einladung hat. Auf B darf nur der vorgesehene Platz erscheinen. Wähle einmal **Gruppe beitreten** und prüfe, ob die Gruppe geöffnet, das Gerät aufgenommen und die Gruppe in der Übersicht angezeigt wird.
 4. Öffne den Link in einem isolierten Profil. Die erneute Übernahme muss scheitern.
 5. Ersetze eine ungenutzte Einladung. Nur der neue Link darf funktionieren.
-6. Prüfe das authentifizierte Präfix `7.` vor einem Gruppenschlüsselwechsel und `8.` danach. Ungültige oder nicht unterstützte Formate müssen abgelehnt werden.
+6. Prüfe das authentifizierte Präfix `9.` vor einem Gruppenschlüsselwechsel und `10.` danach. Ungültige oder nicht unterstützte Formate müssen abgelehnt werden.
 
 ## Offene Gruppeneinladung
 
-1. Erstelle mindestens zwei freie Plätze und einen offenen Link mit Präfix `7.` beziehungsweise `8.` nach einem Schlüsselwechsel. Teile dieselbe vollständige URL über WhatsApp mit zwei verschiedenen Identitäten.
-2. Auf B dürfen nur freie Plätze erscheinen. Sende eine Anfrage für einen Platz, bestätige den passenden Identitätscode auf A und prüfe, dass der andere frei bleibt.
-3. Sende auf einem neuen Gerät C mit demselben Link eine Anfrage für den anderen Platz und bestätige sie auf A. Beide Personen müssen erscheinen. Auf B soll der Link die vorhandene Gruppe ohne erneute Übernahme anbieten.
-4. Öffne den Link bei voller Gruppe mit einer dritten Identität. Prüfe den Hinweis auf fehlende freie Plätze. Lege einen weiteren Platz an und bestätige eine Anfrage mit demselben Link.
-5. Lade bei zwei freien Plätzen den Link auf zwei Geräten. Sende gleichzeitig Anfragen für verschiedene Plätze, bestätige beide auf A und prüfe die Übereinstimmung. Versuche anschließend denselben Platz auf beiden Geräten. Nur eine Identität erhält den Platz durch Bestätigung, die andere kann einen verbleibenden Platz wählen.
+1. Erstelle mindestens zwei freie Plätze und einen offenen Link mit Präfix `9.` beziehungsweise `10.` nach einem Schlüsselwechsel. Teile dieselbe vollständige URL über WhatsApp mit zwei verschiedenen Identitäten.
+2. Öffne den Link auf B. Übernimm einen freien Platz, während A offline ist. Die Gruppe muss sich öffnen und der andere Platz frei bleiben.
+3. Übernimm mit demselben Link auf C den anderen Platz. Verbinde A wieder und prüfe, ob beide Personen erscheinen. Auf B soll der Link die vorhandene Gruppe öffnen.
+4. Öffne den Link bei voller Gruppe mit einer dritten Identität. Prüfe den Hinweis auf fehlende Plätze. Lege einen neuen Platz an und übernimm ihn mit demselben Link.
+5. Übernimm gleichzeitig verschiedene Plätze auf zwei Geräten. Prüfe die Übereinstimmung. Wiederhole den Versuch für denselben Platz. Eine Identität erhält ihn, die andere kann einen freien Platz wählen.
 6. Setze einen belegten Platz zurück. Der alte Link darf ihn nicht mehr vergeben. Prüfe, dass eine neue Einladung den bisherigen Verlauf erhält.
 7. Wähle bei voller Gruppe **Alle offenen Einladungen widerrufen**. Ergänze einen Platz. Alte Links müssen als widerrufen gelten.
 
@@ -73,13 +73,13 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 7. Lösche auf B eine Gruppe lokal, lade neu und synchronisiere. Nur A behält die Gruppe. Entferne vorübergehend den Ursprung einer Gruppe vom Test-Relay. Prüfe den Wartehinweis und die Wiederherstellung durch ein vollständiges Mitglied ohne neuen Export.
 8. Importiere eine fehlerhafte Sicherung. Bestehende Identität, Geräte, Verzeichnis und Gruppen müssen erhalten bleiben. Verwende eine vollständige authentifizierte Sicherung mit Verlauf.
 9. Prüfe ML-DSA-65 für Stamm- und Geräteschlüssel sowie den unabhängigen ML-KEM-768-Geräteschlüssel. Eine Sicherung mit nicht unterstützter Version darf lokale Daten nicht ersetzen.
-10. Prüfe, dass eine Einladung mit nicht unterstütztem Format abgelehnt wird und eine gültige Einladung nach Bestätigung durch den Ersteller funktioniert. Die Navigation muss das vollständige Fragment erhalten.
+10. Prüfe, dass eine Einladung mit nicht unterstütztem Format abgelehnt wird und eine gültige Einladung den sofortigen Beitritt ermöglicht. Die Navigation muss das vollständige Fragment erhalten.
 
 ## Gruppenschlüsselwechsel
 
 1. Erstelle eine Gruppe mit drei bestätigten Mitgliedern und synchronisiere ihre Geräte.
 2. Entferne ein Mitglied als Ersteller. Prüfe, dass seine neuen Finanzvorgänge nach dem kausalen Ausschluss keine Wirkung haben.
-3. Sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben, prüfe den Wechsel auf die neue Schlüsselepoche. Neue Einladungen verwenden `8.`.
+3. Sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben, prüfe den Wechsel auf die neue Schlüsselepoche. Neue Einladungen verwenden `10.`.
 4. Prüfe, dass ein zwischenzeitlich offline gebliebenes Mitglied den Wechsel beim Abgleich erhält und den Verlauf weiterhin nutzen kann. Das entfernte Mitglied erhält keine neuen Epochenschlüssel.
 
 ## Messenger unter iOS und Android

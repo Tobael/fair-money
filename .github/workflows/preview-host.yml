@@ -1,0 +1,68 @@
+name: Install branch previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [protocol-v3-cutover]
+    paths: [.github/workflows/preview-host.yml, scripts/previews/**]
+permissions:
+  contents: read
+concurrency: fair-money-preview-host
+jobs:
+  install:
+    if: github.ref == 'refs/heads/protocol-v3-cutover' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect WireGuard
+        env:
+          WIREGUARD_CONF: ${{ secrets.WIREGUARD_CONF }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools
+          sudo ln -sf "$(command -v resolvectl)" /usr/local/bin/resolvconf
+          # Ubuntu 26.04 confines wg-quick to /etc/wireguard via AppArmor.
+          sudo install -d -m 700 /etc/wireguard
+          printf '%s\n' "$WIREGUARD_CONF" | sudo install -m 600 /dev/stdin /etc/wireguard/wg0.conf
+          sudo wg-quick up wg0
+
+      - name: Install SSH credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SECRET_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  StrictHostKeyChecking yes' '  BatchMode yes' '  HostKeyAlias fair-money-production' '  HostKeyAlgorithms ssh-ed25519' > ~/.ssh/config
+          chmod 600 ~/.ssh/id_rsa ~/.ssh/known_hosts ~/.ssh/config
+          ssh-keygen -y -f ~/.ssh/id_rsa >/dev/null
+          ssh-keygen -F fair-money-production -f ~/.ssh/known_hosts >/dev/null
+      - name: Verify the homelab preview prerequisites
+        env:
+          USERNAME: ${{ secrets.SSH_USER }}
+          HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+        run: |
+          set -euo pipefail
+          ssh "$USERNAME@$HOSTNAME_PREVIEW" 'bash -s' <<'REMOTE'
+            set -euo pipefail
+            docker compose version
+            docker network inspect external_network --format '{{.Name}}'
+            docker inspect traefik --format '{{.State.Status}}'
+            python3 --version
+            git --version
+            for tool in crontab systemctl; do
+              if command -v "$tool" >/dev/null; then echo "$tool available"; fi
+            done
+            if systemctl --user is-system-running >/dev/null 2>&1; then echo 'User systemd available'; fi
+            if test -r /home/github/homelab/secrets/cloudflare_api_token; then echo 'DNS credential available on host'; fi
+          REMOTE
+      - name: Disconnect WireGuard
+        if: always()
+        run: |
+          if sudo test -f /etc/wireguard/wg0.conf; then
+            sudo wg-quick down wg0 || true
+            sudo rm -f /etc/wireguard/wg0.conf
+          fi

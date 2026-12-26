@@ -4,8 +4,8 @@
 const config = {
   title: 'Fair Money',
   tagline: 'Share expenses offline with end-to-end encryption and no account',
-  url: 'https://tobael.github.io',
-  baseUrl: '/fair-money/',
+  url: 'https://docs.money.betz.coffee',
+  baseUrl: '/',
   organizationName: 'Tobael',
   projectName: 'fair-money',
   favicon: 'img/euro-lock.svg',

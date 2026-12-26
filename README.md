@@ -1,6 +1,6 @@
 # Fair Money
 
-[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://tobael.github.io/fair-money/) · [Deutsch](https://tobael.github.io/fair-money/de/) · [Security](https://tobael.github.io/fair-money/security/) · [Changelog](docs/changelog.md)
+[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://docs.money.betz.coffee/) · [Deutsch](https://docs.money.betz.coffee/de/) · [Security](https://docs.money.betz.coffee/security/) · [Changelog](docs/changelog.md)
 
 Share expenses without signing up or handing a server your readable group history. Each member keeps a local copy. Two people can record payments offline at the same time and sync encrypted changes when they reconnect.
 
@@ -14,7 +14,7 @@ Add friends by name before they join. Use the shared relay or host your own. If 
 - **Move your data.** Preview Splitwise imports, export CSV and transfer your identity and history using an encrypted backup.
 - **Work offline.** Devices keep a local, signed, tamper-evident operation history and exchange encrypted updates through a [self-hostable relay](docs/relay-self-hosting.md).
 
-Keep devices [up to date](https://tobael.github.io/fair-money/flows/04-synchronization/). Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
+Keep devices [up to date](https://docs.money.betz.coffee/flows/04-synchronization/). Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
 
 ## Documentation
 

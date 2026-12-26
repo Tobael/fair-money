@@ -52,28 +52,13 @@ Relay-Integrationstests benötigen lokale HTTP- und WebSocket-Verbindungen. Weit
 
 ## Testumgebungen für Branches
 
-Jeder Push startet die CI. Ein Timer auf einem eigenen Testserver prüft das öffentliche Repository alle fünf Minuten. Er veröffentlicht den aktuellen Stand eines Branches nach erfolgreicher Push-CI. Bei laufenden oder fehlgeschlagenen Prüfungen bleibt die letzte funktionierende Version verfügbar. Beim Löschen des Branches entfernt der Dienst Container, Netzwerk und Relay-Volume. Produktion und Dokumentation nutzen weiterhin `main`.
+Das Homelab prüft das Repository alle fünf Minuten. Es veröffentlicht den aktuellen Stand nach erfolgreicher Push-CI. Bei laufender oder fehlgeschlagener CI bleibt die bisherige Version verfügbar. Beim Merge oder Löschen entfernt der Dienst Web-App, Dokumentation, Netzwerk und Relay-Volume. Ein neuer Push nach dem Merge kann eine neue Testumgebung starten.
 
-Gültige DNS-Namen ergeben direkt eine eigene Adresse wie `https://protocol-v3-cutover.money.betz.coffee`. Andere Namen erhalten eine bereinigte Kurzform mit Hash. Jede Adresse hat eigenen IndexedDB- und PWA-Speicher. Unter `/ws/v3` und `/api/v3/health` ist das eigene Relay erreichbar. Verwende Testidentitäten und Testgruppen.
+Für `protocol-v3-cutover` läuft die App unter `https://protocol-v3-cutover.money.betz.coffee/` und die Dokumentation unter `https://docs.protocol-v3-cutover.money.betz.coffee/`. Ungültige DNS-Namen erhalten eine Kurzform mit Hash. Die Dokumentation von `main` liegt unter `https://docs.money.betz.coffee/`.
 
-### Testserver einrichten
+Der Installationsworkflow kopiert die Dateien aus `scripts/previews/` auf das Homelab und aktiviert den Timer. Jede Testumgebung hat ein privates Netzwerk für Web-App und Relay, ein eigenes SQLite-Volume und ein Gateway. Nur `/ws/v3` und `/api/v3/health` erreichen das Relay. Gateway und Dokumentationscontainer nutzen das Eingangsnetz von Traefik. Die Produktion hat eine eigene Bereitstellung.
 
-1. Verwende einen eigenen Server mit Git, Python ab 3.11, Docker Compose, systemd und lokal installiertem Traefik v3. Gib dem Dienstkonto `fair-money-previews` Docker-Zugriff. Halte Produktionsdaten und Zugangsdaten getrennt.
-2. Leite `*.money.betz.coffee` per DNS an den Testserver und richte das passende Zertifikat ein. Bei Cloudflare muss auch das Edge-Zertifikat die verschachtelte Wildcard abdecken. Behalte den Produktionseintrag. Erlaube HTTPS und WebSockets ohne interaktive Prüfung. Deaktiviere die Protokollierung der Einladungspfade.
-3. Installiere die geprüften Dateien aus `scripts/previews/`. Traefik liest `/etc/traefik/traefik.yaml`. Lege Zertifikat und Schlüssel an den in `edge.yaml` angegebenen Pfaden ab. Die Container veröffentlichen nur lokale Ports. Der Dienst erstellt die Routen nach erfolgreicher Prüfung beider Container.
-
-```bash
-sudo install -d /opt/fair-money-previews /var/lib/fair-money-previews/routes
-sudo install -m 644 scripts/previews/{reconcile.py,compose.yaml} /opt/fair-money-previews/
-sudo install -m 644 scripts/previews/traefik.yaml /etc/traefik/traefik.yaml
-sudo install -m 644 scripts/previews/edge.yaml /var/lib/fair-money-previews/routes/
-sudo install -m 644 scripts/previews/fair-money-previews.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now fair-money-previews.timer
-sudo systemctl start fair-money-previews.service
-```
-
-Prüfe die veröffentlichte URL im Dienstjournal. Öffne den Branch mit einem neuen Browserprofil. Prüfe `/api/v3/health` und die WSS-Verbindung zum gleichen Host. Teile eine Testeinladung und prüfe, ob sie den richtigen Branch öffnet. Prüfe die getrennte Speicherung und die Entfernung einer gelöschten Testumgebung.
+Die Cloudflare-Prüfung und die bestehenden Ratenlimits gelten auch hier. Die Edge-Zertifikate müssen beide Adressen pro Branch abdecken. Traefik nutzt am Ursprungsserver die DNS-Challenge. Verwende Testidentitäten und prüfe Einladungen, Relay, WSS, beide Sprachen und die Bereinigung nach einem Merge.
 
 ## Dokumentation bauen und prüfen
 
@@ -98,6 +83,5 @@ npm run docs:build
 npm run docs:serve
 ```
 
-GitHub Pages veröffentlicht die erfolgreich gebaute Dokumentation von `main` unter `https://tobael.github.io/fair-money/`. Anwendung, Infrastruktur und Dokumentation liegen gemeinsam auf diesem Zweig. Änderungen lösen auch die CI und Bereitstellung von Web-App und Relay aus.
 
 Halte beide Sprachfassungen der Änderungsübersicht auf demselben Stand. Dokumentiere sichtbare Änderungen unter [Noch nicht veröffentlicht](changelog.md). Halte Meilensteine mit Datum und Commit-Links fest. Gruppiere Änderungen nach Funktion oder Fehlerbehebung und trenne heutige Grenzen von Zielen.

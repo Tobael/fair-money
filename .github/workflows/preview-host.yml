@@ -40,24 +40,69 @@ jobs:
           chmod 600 ~/.ssh/id_rsa ~/.ssh/known_hosts ~/.ssh/config
           ssh-keygen -y -f ~/.ssh/id_rsa >/dev/null
           ssh-keygen -F fair-money-production -f ~/.ssh/known_hosts >/dev/null
-      - name: Verify the homelab preview prerequisites
+      - name: Check out the trusted preview installer
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the homelab preview service
         env:
           USERNAME: ${{ secrets.SSH_USER }}
           HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
         run: |
           set -euo pipefail
-          ssh "$USERNAME@$HOSTNAME_PREVIEW" 'bash -s' <<'REMOTE'
+          target="$USERNAME@$HOSTNAME_PREVIEW"
+          ssh "$target" 'install -d -m 700 ~/.local/share/fair-money-previews ~/.config/systemd/user'
+          scp scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.docs,hosted.config.cjs} \
+            "$target:.local/share/fair-money-previews/"
+          scp scripts/previews/fair-money-previews.{service,timer} "$target:.config/systemd/user/"
+          ssh "$target" 'bash -s' <<'REMOTE'
             set -euo pipefail
-            docker compose version
+            cd ~/.local/share/fair-money-previews
             docker network inspect external_network --format '{{.Name}}'
             docker inspect traefik --format '{{.State.Status}}'
-            python3 --version
-            git --version
-            for tool in crontab systemctl; do
-              if command -v "$tool" >/dev/null; then echo "$tool available"; fi
-            done
-            if systemctl --user is-system-running >/dev/null 2>&1; then echo 'User systemd available'; fi
-            if test -r /home/github/homelab/secrets/cloudflare_api_token; then echo 'DNS credential available on host'; fi
+            if [ "$(loginctl show-user "$(id -un)" -p Linger --value)" = yes ]; then
+              systemctl --user daemon-reload
+              systemctl --user enable --now fair-money-previews.timer
+              systemctl --user start --no-block fair-money-previews.service
+              systemctl --user is-active fair-money-previews.timer
+            else
+              # Keep the existing crontab and install only our own recurring entry.
+              entry='*/5 * * * * cd "$HOME/.local/share/fair-money-previews" && flock -n preview.lock python3 -B reconcile.py 2>&1 | logger -t fair-money-previews'
+              current="$(crontab -l 2>/dev/null || true)"
+              if ! grep -Fxq "$entry" <<< "$current"; then
+                printf '%s\n%s\n' "$current" "$entry" | crontab -
+              fi
+              echo 'Preview cron installed'
+            fi
+          REMOTE
+      - name: Check edge certificate coverage
+        env:
+          USERNAME: ${{ secrets.SSH_USER }}
+          HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+        run: |
+          ssh "$USERNAME@$HOSTNAME_PREVIEW" 'python3 -' <<'REMOTE'
+          import json
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+
+          def read(endpoint):
+              token = Path('/home/github/homelab/secrets/cloudflare_api_token').read_text().strip()
+              request = Request('https://api.cloudflare.com/client/v4/' + endpoint,
+                                headers={'Authorization': 'Bearer ' + token})
+              with urlopen(request, timeout=15) as response:
+                  return json.load(response)['result']
+
+          try:
+              zone = read('zones?name=betz.coffee')[0]['id']
+              packs = read('zones/' + zone + '/ssl/certificate_packs')
+              hosts = {host for pack in packs if pack['status'] == 'active' for host in pack['hosts']}
+              for host in ('*.money.betz.coffee', 'docs.money.betz.coffee', 'docs.protocol-v3-cutover.money.betz.coffee'):
+                  print(host, 'covered' if host in hosts else 'no exact certificate entry')
+          except HTTPError as error:
+              print('Edge certificate inspection unavailable, HTTP', error.code)
+          except (OSError, KeyError, IndexError):
+              print('Edge certificate inspection unavailable')
           REMOTE
       - name: Disconnect WireGuard
         if: always()

@@ -7,7 +7,7 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 ## 26. Dezember 2026 – Kandidat v1.1.0
 
-Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwendet die authentifizierten Formate 9 und 10 und benötigt neue Testgruppen. Die CI läuft bei jedem Push. Nach Einrichtung des Testservers erhält jeder erfolgreich geprüfte Branch eine eigene Web-App mit Relay.
+Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwendet die authentifizierten Formate 9 und 10 und benötigt neue Testgruppen. Die CI läuft bei jedem Push. Das Homelab stellt pro Branch eine eigene Web-App mit Relay und Dokumentation bereit. Beim Merge wird die Testumgebung entfernt.
 
 ## 23. Dezember 2026 – Protokoll-v3-Kandidat
 

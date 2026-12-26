@@ -22,12 +22,21 @@ class PreviewTests(unittest.TestCase):
             with patch.object(reconcile, "urlopen", return_value=io.StringIO(json.dumps({"workflow_runs": runs}))):
                 self.assertFalse(reconcile.passed("test", "abc"))
 
-    def test_main_and_missing_refs(self):
+    def test_main_documentation_and_missing_refs(self):
         with patch.object(reconcile, "run", return_value="abc\trefs/heads/main\ndef\trefs/heads/test"):
-            self.assertEqual(reconcile.heads(), {"test": ("test", "def")})
+            self.assertEqual(reconcile.heads(), {"main": ("main", "abc"), "test": ("test", "def")})
+            self.assertEqual(reconcile.services("main"), ("docs",))
+            self.assertEqual(reconcile.docs_domain("main"), "docs.money.betz.coffee")
+            self.assertEqual(reconcile.docs_domain("test"), "docs.test.money.betz.coffee")
         with patch.object(reconcile, "run", return_value=""):
             with self.assertRaises(ValueError):
                 reconcile.heads()
+
+    def test_merged_head_is_retired_even_if_the_branch_remains(self):
+        for head in ("abc", "new"):
+            pulls = [{"head": {"sha": "abc"}, "merged_at": "2026-12-26T00:00:00Z"}]
+            with patch.object(reconcile, "urlopen", return_value=io.StringIO(json.dumps(pulls))):
+                self.assertEqual(reconcile.merged(head), head == "abc")
 
     def test_deleted_branch_removes_only_its_own_stack(self):
         with tempfile.TemporaryDirectory() as root:
@@ -36,7 +45,7 @@ class PreviewTests(unittest.TestCase):
             (directory / "state" / "old").write_text("abc")
             (directory / "state" / "keep").write_text("def")
             with (patch.object(reconcile, "STATE", directory / "state"),
-                  patch.object(reconcile, "ROUTES", directory / "routes"),
+                  patch.object(reconcile, "merged", return_value=False),
                   patch.object(reconcile, "heads", return_value={"keep": ("keep", "def")}),
                   patch.object(reconcile, "compose") as compose,
                   patch.object(reconcile, "remove_images")):

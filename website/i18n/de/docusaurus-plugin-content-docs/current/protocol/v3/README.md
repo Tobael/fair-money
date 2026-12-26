@@ -1,6 +1,6 @@
 # Fair Money – Protokoll v3
 
-Protokoll v3 definiert die signierten Vorgänge, Identitäten, Einladungen und Sicherungen von Fair Money. Die [englische Spezifikation](https://tobael.github.io/fair-money/protocol/v3/) beschreibt die exakten Byteformate und Regeln.
+Protokoll v3 definiert die signierten Vorgänge, Identitäten, Einladungen und Sicherungen von Fair Money. Die [englische Spezifikation](https://docs.money.betz.coffee/protocol/v3/) beschreibt die exakten Byteformate und Regeln.
 
 - Signierte Vorgänge verwenden `protocolVersion: 3` und `signatureSuite: "ml-dsa-65"`. Kanonisches JSON nach RFC 8785, SHA-256-Vorgangs-IDs und ML-DSA-65 schützen den vollständigen Inhalt.
 - Jeder Geräteschlüssel besitzt einen eigenen ML-KEM-768-Schlüssel für den Austausch von Gruppenschlüsseln. Die Stammidentität signiert die Aufnahme und das Gerät belegt den Besitz seines Signaturschlüssels.

@@ -1,10 +1,11 @@
-"""Publish passing branch heads on a dedicated preview host, without production credentials."""
+"""Publish passing branch heads on the homelab, without production credentials."""
 
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,8 +13,8 @@ from urllib.request import urlopen
 
 REPO = "Tobael/fair-money"
 REMOTE = f"https://github.com/{REPO}.git"
-COMPOSE = Path(__file__).with_name("compose.yaml").resolve()
-ROUTES = Path("routes")
+INSTALL = Path(__file__).resolve().parent
+COMPOSE = INSTALL / "compose.yaml"
 STATE = Path("deployed")
 
 
@@ -29,17 +30,23 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
 
 
+def merged(sha):
+    url = f"https://api.github.com/repos/{REPO}/commits/{sha}/pulls"
+    with urlopen(url, timeout=20) as response:
+        pulls = json.load(response)
+    return any(pr["merged_at"] and pr["head"]["sha"] == sha for pr in pulls)
+
+
 def heads():
     refs = run("git", "ls-remote", "--heads", REMOTE).splitlines()
     result = {}
     for ref in refs:
         sha, name = ref.split("\t")
         branch = name.removeprefix("refs/heads/")
-        if branch != "main":
-            host = label(branch)
-            if host in result:
-                raise ValueError(f"Ambiguous preview hostname {host}")
-            result[host] = (branch, sha)
+        host = label(branch)
+        if host in result:
+            raise ValueError(f"Ambiguous preview hostname {host}")
+        result[host] = (branch, sha)
     if not any(ref.endswith("\trefs/heads/main") for ref in refs):
         raise ValueError("Missing main branch, refusing to remove previews")
     return result
@@ -55,9 +62,20 @@ def passed(branch, sha):
     return False
 
 
+def docs_domain(host):
+    return "docs.money.betz.coffee" if host == "main" else f"docs.{host}.money.betz.coffee"
+
+
+def services(host):
+    return ("docs",) if host == "main" else ("web", "relay", "docs")
+
+
 def compose(host, sha, *args):
-    return run("docker", "compose", "--project-name", f"fm-preview-{host}", "--file", str(COMPOSE),
-               *args, env={**os.environ, "PREVIEW_IMAGE": f"{host}-{sha}"})
+    files = ["--file", str(INSTALL / "docs.yaml")]
+    if host != "main":
+        files.extend(["--file", str(COMPOSE)])
+    env = {**os.environ, "PREVIEW_HOST": host, "PREVIEW_IMAGE": f"{host}-{sha}", "DOCS_DOMAIN": docs_domain(host)}
+    return run("docker", "compose", "--project-name", f"fm-preview-{host}", *files, *args, env=env)
 
 
 def build(host, sha):
@@ -66,45 +84,31 @@ def build(host, sha):
         run("git", "init", "--quiet", source)
         run("git", "fetch", "--quiet", "--depth=1", REMOTE, sha, cwd=source)
         run("git", "checkout", "--quiet", "--detach", sha, cwd=source)
-        for service in ("web", "relay"):
+        for service in services(host):
             args = ["docker", "build", "--tag", f"fm-preview-{service}:{host}-{sha}", "-f", f"Dockerfile.{service}"]
             if service == "web":
                 args.extend(["--build-arg", f"FAIR_MONEY_DOMAIN={host}.money.betz.coffee"])
-            run(*args, ".", cwd=source)
-
-
-def routes(host, sha):
-    domain = f"{host}.money.betz.coffee"
-    routers, services = {}, {}
-    for service, port in (("web", "80"), ("relay", "8443")):
-        name = f"fm-preview-{host}-{service}"
-        address = compose(host, sha, "port", service, port)
-        if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", address):
-            raise ValueError("Expected a loopback-only service")
-        rule = f"Host(`{domain}`)"
-        if service == "relay":
-            rule += " && (Path(`/ws/v3`) || Path(`/api/v3/health`))"
-        routers[name] = {
-            "rule": rule, "entryPoints": ["websecure"], "tls": {}, "service": name,
-            "priority": 200 if service == "relay" else 100,
-            "middlewares": ["preview-headers", "preview-limit"],
-        }
-        services[name] = {"loadBalancer": {"servers": [{"url": f"http://{address}"}]}}
-    return {"http": {"routers": routers, "services": services}}
+            if service == "docs":
+                # Only documentation sources enter this build context.
+                context = Path(source) / "portal"
+                context.mkdir()
+                for directory in ("docs", "website"):
+                    shutil.copytree(Path(source) / directory, context / directory)
+                for filename in ("hosted.config.cjs", "Dockerfile.docs"):
+                    shutil.copyfile(INSTALL / filename, context / filename)
+                args.extend(["--build-arg", f"DOCS_DOMAIN={docs_domain(host)}"])
+                run(*args, ".", cwd=context)
+            else:
+                run(*args, ".", cwd=source)
 
 
 def start(host, sha):
     compose(host, sha, "up", "-d", "--no-build", "--wait", "--wait-timeout", "90")
-    config = routes(host, sha)
-    path = ROUTES / f"{host}.yaml"
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(config, indent=2))
-    temp.replace(path)
     (STATE / host).write_text(sha)
 
 
 def remove_images(host, sha):
-    for service in ("web", "relay"):
+    for service in services(host):
         run("docker", "image", "rm", f"fm-preview-{service}:{host}-{sha}")
 
 
@@ -120,21 +124,23 @@ def deploy(host, branch, sha, previous):
             start(host, previous)
         else:
             compose(host, sha, "down", "--volumes")
-            (ROUTES / f"{host}.yaml").unlink(missing_ok=True)
         raise
     if previous:
         remove_images(host, previous)
-    print(f"Published {sha} at https://{host}.money.betz.coffee")
+    print(f"Started {sha} for https://{docs_domain(host)}")
+    if host != "main":
+        print(f"Started {sha} for https://{host}.money.betz.coffee")
 
 
 def reconcile():
     active = heads()
-    ROUTES.mkdir(exist_ok=True)
     STATE.mkdir(exist_ok=True)
+    for host, (_, sha) in list(active.items()):
+        if host != "main" and merged(sha):
+            del active[host]
     for path in STATE.iterdir():
         host, sha = path.name, path.read_text()
         if host not in active:
-            (ROUTES / f"{host}.yaml").unlink(missing_ok=True)
             compose(host, sha, "down", "--volumes")
             path.unlink()
             remove_images(host, sha)

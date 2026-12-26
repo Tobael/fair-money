@@ -41,7 +41,7 @@ These instructions apply to the entire repository.
 ## Documentation rules
 
 - Treat `docs/design/` as the current intended architecture, not an archive of abandoned proposals.
-- Maintain one Docusaurus portal at `https://tobael.github.io/fair-money/` from `docs/` and `website/` on `main`. GitHub Pages must deploy from `main`; keep documentation commits with the application changes and avoid a separate documentation source branch.
+- Maintain one Docusaurus portal at `https://docs.money.betz.coffee/` from `docs/` and `website/` on `main`. Publish each branch preview at `https://docs.<branch-name>.money.betz.coffee/`; keep documentation commits with the application changes and avoid a separate documentation source branch.
 - Keep a continuous reading path through the documentation. Introduce a concrete shared-expense user journey, follow it through architecture, data models, cryptography, validation and synchronization, then explain self-hosting and development. Group detailed specifications, test records and specialized instructions under Reference. Use concise navigation labels and preserve sequential previous/next navigation.
 - Maintain `docs/changelog.md` using dated milestones derived from the Git history and actual changes. Record additions, changes, fixes and release status, and link to source commits when available. Do not invent release versions when the repository has no corresponding tags.
 - Run `npm run docs:build` after documentation changes and check internal links, reference downloads and the reading order. Keep the existing Markdown files as the source for the portal.

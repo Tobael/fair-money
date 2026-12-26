@@ -7,7 +7,7 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 26, 2026 — v1.1.0 candidate
 
-Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The preview service provides a separate web app and relay per passing branch once the host is configured.
+Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The homelab hosts branch previews with their own web app, relay and documentation. A merge removes the preview.
 
 ## December 23, 2026 — Protocol v3 candidate
 

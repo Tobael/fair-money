@@ -1,12 +1,8 @@
 [Unit]
-Description=Reconcile Fair Money branch previews
-After=docker.service network-online.target
-Requires=docker.service
+Description=Reconcile Fair Money previews and documentation
 
 [Service]
 Type=oneshot
-User=fair-money-previews
-StateDirectory=fair-money-previews
-WorkingDirectory=/var/lib/fair-money-previews
-ExecStart=/usr/bin/python3 /opt/fair-money-previews/reconcile.py
+WorkingDirectory=%h/.local/share/fair-money-previews
+ExecStart=/usr/bin/python3 -B reconcile.py
 TimeoutStartSec=30min

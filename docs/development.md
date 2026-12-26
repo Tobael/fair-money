@@ -52,28 +52,13 @@ The relay integration tests require local HTTP and WebSocket access. See the [te
 
 ## Branch previews
 
-Every push runs CI. On a dedicated preview host, the timer checks the public repository every five minutes. It publishes only a successful push for the current branch head. The last working preview stays available while a build is pending or fails. Deleting the branch removes its containers, network and disposable relay volume. Production and documentation deployments still use `main`.
+The homelab checks the repository every five minutes. It publishes only the current head of a successful push and keeps the previous preview while CI is pending or fails. Merging or deleting the branch removes the app, documentation, network and disposable relay volume. A new push after a merge can start a fresh preview.
 
-A DNS-compatible branch name maps directly to its own origin, for example `https://protocol-v3-cutover.money.betz.coffee`. Other names use a lowercase slug with a hash suffix. Each origin has its own IndexedDB and PWA storage. The default relay uses that same origin at `/ws/v3`. Only the WebSocket and `/api/v3/health` routes reach the branch relay. Use disposable test identities and groups.
+For `protocol-v3-cutover`, the application uses `https://protocol-v3-cutover.money.betz.coffee/` and the documentation uses `https://docs.protocol-v3-cutover.money.betz.coffee/`. Branch names that cannot be DNS labels use a lowercase slug with a hash suffix. The main documentation is served at `https://docs.money.betz.coffee/`.
 
-### Set up the preview host
+The trusted installation workflow copies the files in `scripts/previews/` to the homelab and enables the user timer. Each preview has a private network for the web app and the relay, a separate SQLite volume, and an ingress gateway. The gateway exposes only `/ws/v3` and `/api/v3/health` on the relay. The documentation has its own container. Only the gateway and documentation connect to Traefik's ingress network. The production app and relay use their own deployment.
 
-1. Use a separate machine with Git, Python 3.11 or later, Docker Compose, systemd and host-native Traefik v3. Give the `fair-money-previews` service account Docker access on that machine. Keep production credentials and data off the host.
-2. Point wildcard DNS for `*.money.betz.coffee` to the preview ingress and provision a matching certificate. For Cloudflare proxying, the edge certificate must also cover the nested wildcard. Keep the existing production record. Allow public HTTPS and WebSocket upgrades without an interactive challenge. Disable request-path logging for invitation URLs.
-3. Install the trusted files from `scripts/previews/` as shown below. Configure Traefik to read `/etc/traefik/traefik.yaml` and supply the certificate and key at the paths in `edge.yaml`. The two containers publish only loopback ports. The service builds the checked commit and writes the matching routes after both health checks pass.
-
-```bash
-sudo install -d /opt/fair-money-previews /var/lib/fair-money-previews/routes
-sudo install -m 644 scripts/previews/{reconcile.py,compose.yaml} /opt/fair-money-previews/
-sudo install -m 644 scripts/previews/traefik.yaml /etc/traefik/traefik.yaml
-sudo install -m 644 scripts/previews/edge.yaml /var/lib/fair-money-previews/routes/
-sudo install -m 644 scripts/previews/fair-money-previews.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now fair-money-previews.timer
-sudo systemctl start fair-money-previews.service
-```
-
-Check the service journal for the published URL. Open the branch in a fresh browser profile, check `/api/v3/health`, and verify that the browser connects to the same hostname over WSS. Share a test invitation and confirm that it opens the same branch. Check that another branch has independent storage and that deleting a test branch removes its preview.
+The existing Cloudflare peer check and rate limits apply to these routes. The edge must serve certificates for the preview hosts and their documentation. The origin uses Traefik's DNS challenge. Use disposable identities and groups. Verify the invitation page, relay health, WSS, English and German documentation, and branch cleanup after a merge.
 
 ## Build and preview the documentation
 
@@ -98,6 +83,5 @@ npm run docs:build
 npm run docs:serve
 ```
 
-The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/fair-money/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
 
 Keep both [changelog](changelog.md) translations in sync. Add user-facing changes under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.

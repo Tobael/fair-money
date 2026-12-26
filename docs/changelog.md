@@ -7,6 +7,8 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 26, 2026 — v1.1.0 candidate
 
+
+Loading an invitation connects directly to the group relay. The join screen shows the address only when the relay differs from your default. Both onboarding and invitations now use shorter instructions and clearer keyboard focus.
 Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The homelab hosts branch previews with their own web app, relay and documentation. A merge removes the preview.
 
 ## December 23, 2026 — Protocol v3 candidate

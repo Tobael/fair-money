@@ -11,7 +11,7 @@ Once the group exists, its creator can give each participant access to the share
 ## Join a group
 
 1. Open the invitation link, or paste it into **Join Group** in your installed app or usual browser.
-2. Create or import your identity if prompted. Review the relay address and confirm that you want to connect, then select **Load invite**.
+2. Create or import your identity if prompted. Select **Load invite** to connect to the group relay. Its address appears when it differs from your default. This group uses that relay even if you have a different default for new groups.
 3. Check the participant name. For an open invitation, choose your own name from the available slots.
 4. Select **Join Group**. A valid link lets you join immediately, even when the creator is offline. The group shows the existing expenses and balances for your slot.
 5. After joining, open the main Fair Money URL or the installed app icon whenever you want to see your groups. You only need the invitation for the first successful join. The confirmation shows the main URL for the current deployment.

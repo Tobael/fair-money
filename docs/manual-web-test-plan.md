@@ -14,6 +14,7 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 
 1. On device A, create a group and add named, unclaimed participants.
 2. Create a targeted invite for one participant and open it on device B.
+   Set a different default relay on B before opening the link. Select **Load invite** and verify that the group uses its own relay without a separate confirmation. After joining, check that B still uses its default for new groups. Repeat with matching relays and verify that the address is hidden.
 3. Take A offline after the relay receives the invitation. On B, verify that only the designated slot appears. Select **Join Group** once and check that the group opens, the device is enrolled and the home page lists the group.
 4. Reopen the same link in an isolated profile and confirm replay is rejected.
 5. Replace an unclaimed participant's invite and confirm the old link fails while the replacement succeeds.

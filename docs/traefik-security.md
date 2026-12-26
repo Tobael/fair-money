@@ -21,3 +21,5 @@ Verify with a synthetic invite path and a harmless fragment. The web application
 ## Security header verification
 
 The web container emits CSP, HSTS, no-referrer and nosniff for every application path. Traefik applies a dedicated matching header policy. Confirm the public invitation route includes these headers and denies framing. Cloudflare currently returns HSTS max-age=0 despite Traefik’s one-year HSTS policy. Correcting this requires a host-specific edge rule. The DNS challenge token cannot edit that policy.
+
+Keep the Traefik policy in sync with `nginx-security-headers.conf`. Remove `ws://[::1]:*` from `connect-src` because browsers reject the bracketed IPv6 host. Keep `script-src 'self'`.

@@ -9,6 +9,8 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 Target cutover is January 1, 2027. The candidate establishes ML-DSA-65 signing, independent ML-KEM-768 device credentials, mandatory possession proofs and creator approval, authenticated relay envelopes, confirmed inventory synchronization and encrypted identity snapshots. Implementation and release status are tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2). See the [candidate verification record](manual-web-test-results.md).
 
+The web app now validates data without dynamic JavaScript compilation. The web container removes the invalid IPv6 WebSocket source from its content security policy.
+
 ## Development milestones
 
 Tags through v0.8.0 mark retrospective milestones on main. Dates refer to the original commits. Detailed historical change notes and review records are available in the [archived documentation in Git](https://github.com/Tobael/fair-money/blob/0c9412e759bb0e99ad3ba8eeea989de13263ee1f/docs/changelog.md).

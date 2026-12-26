@@ -9,6 +9,8 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 Die Umstellung ist für den 1. Januar 2027 geplant. Der Kandidat führt ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, obligatorische Besitznachweise und Beitrittsbestätigung, authentifizierte Relay-Daten, bestätigten Inventarabgleich und verschlüsselte Identitätssicherungen ein. Änderungen und Freigabe stehen in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2). Die [Prüfergebnisse](manual-web-test-results.md) dokumentieren den Kandidatenstand.
 
+Die Web-App validiert Daten jetzt ohne dynamische JavaScript-Kompilierung. Der Webcontainer entfernt die ungültige IPv6-WebSocket-Quelle aus seiner Content Security Policy.
+
 ## Entwicklungsmeilensteine
 
 Die Tabelle dokumentiert frühere Entwicklungsstände. Ausführliche historische Änderungshinweise und damalige Prüfberichte finden sich in der [archivierten Dokumentation im Git-Verlauf](https://github.com/Tobael/fair-money/blob/0c9412e759bb0e99ad3ba8eeea989de13263ee1f/website/i18n/de/docusaurus-plugin-content-docs/current/changelog.md).

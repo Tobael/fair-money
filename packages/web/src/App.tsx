@@ -14,6 +14,7 @@ const CreateGroup = lazy(() => import('./pages/CreateGroup').then(({ CreateGroup
 const JoinGroup = lazy(() => import('./pages/JoinGroup').then(({ JoinGroup }) => ({ default: JoinGroup })));
 const GroupDetail = lazy(() => import('./pages/GroupDetail').then(({ GroupDetail }) => ({ default: GroupDetail })));
 const AddExpense = lazy(() => import('./pages/AddExpense').then(({ AddExpense }) => ({ default: AddExpense })));
+const ReceiveTransfer = lazy(() => import('./pages/ReceiveTransfer').then(({ ReceiveTransfer }) => ({ default: ReceiveTransfer })));
 const Settings = lazy(() => import('./pages/Settings').then(({ Settings }) => ({ default: Settings })));
 const Impressum = lazy(() => import('./pages/Impressum').then(({ Impressum }) => ({ default: Impressum })));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then(({ PrivacyPolicy }) => ({ default: PrivacyPolicy })));
@@ -46,6 +47,14 @@ function AppRoutes() {
 
   if (!identityReady) {
     return <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-muted"><Loader2 className="size-5 animate-spin" />{t.common.loadingIdentity}</div>;
+  }
+
+  if (pathname === '/transfer' || pathname === '/transfer/') {
+    return (
+      <PublicLayout>
+        <Suspense fallback={<RouteLoading />}><ReceiveTransfer /></Suspense>
+      </PublicLayout>
+    );
   }
 
   if (!isOnboarded) {

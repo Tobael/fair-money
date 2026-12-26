@@ -51,8 +51,12 @@ async function deriveKey(password: string, salt: Uint8Array, iterations = PBKDF2
 
 // ─── Export ───
 
+export function missingPasswordCharacters(password: string): number {
+    return Math.max(0, 8 - Array.from(password).length);
+}
+
 export async function encryptIdentity(identityJson: string, password: string): Promise<string> {
-    if (password.length < 12) throw new Error('PASSWORD_TOO_SHORT');
+    if (missingPasswordCharacters(password) > 0) throw new Error('PASSWORD_TOO_SHORT');
     const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
     const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
     const key = await deriveKey(password, salt);

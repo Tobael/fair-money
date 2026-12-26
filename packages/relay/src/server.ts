@@ -119,6 +119,8 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     httpServer.listen(config.port, config.host);
 
     // Periodic maintenance
+    db.expireDisposable();
+    const handoffInterval = setInterval(() => db.expireDisposable(), 60_000);
     const pruneInterval = setInterval(() => {
         if (config.operationRetentionDays > 0) db.pruneOldOperations(config.operationRetentionDays);
         db.pruneEmptyNamespaces();
@@ -134,6 +136,7 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
             return { port: addr.port, host: addr.address };
         },
         async close() {
+            clearInterval(handoffInterval);
             if (pruneInterval) clearInterval(pruneInterval);
             // Close all WebSocket connections
             for (const client of wss.clients) {

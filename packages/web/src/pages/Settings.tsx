@@ -1,23 +1,16 @@
 import { AppVersion } from '../components/AppVersion';
-import { type ReactNode, useState, useRef, useEffect, useMemo } from 'react';
+import { type ReactNode, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n, supportedLocales, localeLabels } from '../i18n';
-import {
-    encryptIdentity,
-    identityImportErrorKey,
-    decryptIdentity,
-    readFileAsText,
-} from '../utils/identity-export';
+import { IdentityTransferPanel } from '../components/IdentityTransferPanel';
 import { type GroupId } from '@fair-money/core';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { IdentityImportMessage } from '../components/IdentityImportMessage';
 import { Alert } from '@/components/ui/alert';
-import { Download, KeyRound, Languages, Pencil, ShieldCheck, Trash2, Upload } from 'lucide-react';
-import { BrowserFileDownload } from '../platform/BrowserFileDownload';
+import { KeyRound, Languages, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { ConfirmationAction } from '../components/ConfirmationAction';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 import { isInstalledApplication } from '../platform/BrowserPwa';
@@ -31,26 +24,17 @@ export function Settings() {
     const {
         identity, updateIdentity, deleteIdentity, groups, currentDeviceRevoked, persistenceStatus, protectStorage,
         getAuthorizedDevicesV3, revokeDeviceV3,
-        exportIdentityBackup, importIdentityFromJson, preferredRelayUrl, setPreferredRelayUrl,
+        preferredRelayUrl, setPreferredRelayUrl,
     } = useApp();
     const { t, locale, setLocale, temporaryLocale } = useI18n();
     const { hash } = useLocation();
-    const fileDownload = useMemo(() => new BrowserFileDownload(), []);
-
-    // Export/Import state
-    const [exportPassword, setExportPassword] = useState('');
-    const [importPassword, setImportPassword] = useState('');
-    const [showExport, setShowExport] = useState(hash === '#identity-transfer');
-    const [showImport, setShowImport] = useState(false);
     const [isEditingName, setIsEditingName] = useState(false);
     const [editNameValue, setEditNameValue] = useState(identity?.displayName ?? '');
-    const [importFile, setImportFile] = useState<File | null>(null);
     const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: ReactNode } | null>(null);
     const [busy, setBusy] = useState(false);
     const [relayUrl, setRelayUrl] = useState(preferredRelayUrl);
     const [relayStatus, setRelayStatus] = useState<'relaySaved' | 'relayInvalid' | 'relayTemporary' | null>(null);
     const [authorizedDevices, setAuthorizedDevices] = useState<Map<string, { name: string; groups: GroupId[] }>>(new Map());
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (hash === '#identity-transfer') document.getElementById('identity-transfer')?.scrollIntoView();
@@ -83,50 +67,6 @@ export function Settings() {
 
     const pubkeyShort = shortPublicKey(identity.rootKeyPair.publicKey);
     const devicePubkeyShort = shortPublicKey(identity.device.deviceKeyPair.publicKey);
-
-    const handleExport = async () => {
-        if (exportPassword.length < 12) {
-            setStatus({ type: 'error', msg: t.settings.passwordMinLength });
-            return;
-        }
-        setBusy(true);
-        setStatus(null);
-        try {
-            const transfer = await exportIdentityBackup();
-            const encrypted = await encryptIdentity(transfer, exportPassword);
-            fileDownload.download('fair-money-identity.json', encrypted, 'application/json');
-            setStatus({ type: 'success', msg: t.settings.exportSuccess });
-            setShowExport(false);
-            setExportPassword('');
-        } catch {
-            setStatus({ type: 'error', msg: t.settings.exportFailed });
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const handleImport = async () => {
-        if (!importFile) return;
-        if (!importPassword) {
-            setStatus({ type: 'error', msg: t.settings.wrongPassword });
-            return;
-        }
-        setBusy(true);
-        setStatus(null);
-        try {
-            const fileContent = await readFileAsText(importFile);
-            const decryptedJson = await decryptIdentity(fileContent, importPassword);
-            await importIdentityFromJson(decryptedJson);
-            setStatus({ type: 'success', msg: t.settings.importSuccess });
-            setShowImport(false);
-            setImportFile(null);
-            setImportPassword('');
-        } catch (err) {
-            setStatus({ type: 'error', msg: <IdentityImportMessage reason={identityImportErrorKey(err)} /> });
-        } finally {
-            setBusy(false);
-        }
-    };
 
     const handleSaveName = async () => {
         const newName = editNameValue.trim();
@@ -294,67 +234,7 @@ export function Settings() {
                 </CardContent>
             </Card>
 
-            {/* Account Transfer */}
-            <Card id="identity-transfer" className="animate-fade-in stagger-2 scroll-mt-24">
-                <CardHeader><CardTitle>{t.settings.transferTitle}</CardTitle><CardDescription>{t.settings.transferDescription}</CardDescription></CardHeader>
-                <CardContent className="space-y-3">
-                    {!showExport ? (
-                        <Button variant="secondary" className="w-full" onClick={() => { setShowExport(true); setShowImport(false); setStatus(null); }}>
-                            <Download className="size-4" />
-                            {t.settings.exportButton}
-                        </Button>
-                    ) : (
-                        <div className="space-y-3 rounded-lg bg-paper p-4">
-                            <Label htmlFor="export-password">{t.settings.passwordPrompt}</Label>
-                            <Input id="export-password"
-                                type="password"
-                                autoComplete="new-password"
-                                value={exportPassword}
-                                onChange={e => setExportPassword(e.target.value)}
-                                onKeyDown={e => e.key === 'Enter' && handleExport()}
-                                autoFocus
-                            />
-                            <div className="grid grid-cols-2 gap-2">
-                                <Button variant="ghost" onClick={() => { setShowExport(false); setExportPassword(''); }}>{t.common.cancel}</Button>
-                                <Button onClick={handleExport} disabled={busy}>{busy ? t.settings.exporting : t.settings.exportButton}</Button>
-                            </div>
-                        </div>
-                    )}
-                    {!showImport ? (
-                        <Button variant="secondary" className="w-full" onClick={() => { setShowImport(true); setShowExport(false); setStatus(null); }}>
-                            <Upload className="size-4" />
-                            {t.settings.importButton}
-                        </Button>
-                    ) : (
-                        <div className="space-y-3 rounded-lg bg-paper p-4">
-                            <Alert className="rounded-lg border border-amber-700/15">{t.settings.importWarning}</Alert>
-                            <Label htmlFor="import-file">{t.onboarding.identityFileLabel}</Label>
-                            <Input id="import-file"
-                                ref={fileInputRef}
-                                type="file"
-                                accept=".json"
-                                onChange={e => setImportFile(e.target.files?.[0] ?? null)}
-                            />
-                            {importFile && (
-                                <>
-                                    <Label htmlFor="import-password">{t.settings.passwordPrompt}</Label>
-                                    <Input id="import-password"
-                                        type="password"
-                                        autoComplete="current-password"
-                                        value={importPassword}
-                                        onChange={e => setImportPassword(e.target.value)}
-                                        onKeyDown={e => e.key === 'Enter' && handleImport()}
-                                    />
-                                </>
-                            )}
-                            <div className="grid grid-cols-2 gap-2">
-                                <Button variant="ghost" onClick={() => { setShowImport(false); setImportFile(null); setImportPassword(''); }}>{t.common.cancel}</Button>
-                                <Button onClick={handleImport} disabled={!importFile || busy}>{busy ? t.settings.importing : t.settings.importButton}</Button>
-                            </div>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            <IdentityTransferPanel openExport={hash === '#identity-transfer'} />
 
             {/* Language */}
             <Card className="animate-fade-in stagger-3">

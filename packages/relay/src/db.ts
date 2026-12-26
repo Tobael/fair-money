@@ -221,6 +221,17 @@ export class RelayDatabase {
 
     // ─── Maintenance ───
 
+    expireDisposable(groupId?: string): void {
+        const expired = this.db.prepare(`
+            SELECT disposable.group_id AS groupId
+            FROM disposable_namespaces AS disposable
+            JOIN namespace_activity AS activity ON activity.group_id = disposable.group_id
+            WHERE activity.last_seen <= datetime('now', '-5 minutes')
+            ${groupId === undefined ? '' : 'AND disposable.group_id = ?'}
+        `).all(...(groupId === undefined ? [] : [groupId])) as { groupId: string }[];
+        for (const row of expired) this.consumeGroup(row.groupId);
+    }
+
     pruneEmptyNamespaces(): void {
         this.db.prepare(`DELETE FROM relay_groups WHERE group_id IN (
             SELECT group_id FROM namespace_activity WHERE last_seen < datetime('now', '-1 day')

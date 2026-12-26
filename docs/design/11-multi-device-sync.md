@@ -4,6 +4,14 @@ If you started the trip on your phone, you can continue with the same identity a
 
 ## Transfer your identity and groups
 
+### From a computer to a phone
+
+1. On the computer, open **Settings → Account Transfer → Transfer to phone via QR code** and select **Show QR code**. Keep the screen private. Anyone with the code can import your identity.
+2. Scan the code with the phone camera. If you use the installed app, copy the complete link into **Receive a transfer** there before importing. A browser tab can have separate storage.
+3. Check that you created the code, then choose **Import identity and groups** within five minutes. The transfer uses the sender’s preferred relay. Both devices need a connection for their respective steps. The computer can go offline once the code appears.
+
+### With a file
+
 1. On the device that has your groups, open **Settings** and select **Export identity and groups**.
 2. Set a password and save the encrypted identity file. Transfer it securely to your other device.
 3. On the receiving device, choose the identity import option during onboarding or in **Settings**. Select the file and enter its password.

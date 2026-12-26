@@ -24,9 +24,9 @@ On mobile devices, onboarding recommends installing before creating an identity 
 
 ## Devices
 
-Users can inspect and revoke devices and enroll new devices through password-encrypted identity transfer. Device enrollment requires both the owning root identity signature and a device possession signature. Revocation is an operation and takes effect for peers that receive it. All devices use ML-DSA-65 and an independent ML-KEM-768 credential.
+Users can inspect and revoke devices and enroll new devices through an encrypted file or QR transfer. Device enrollment requires both the owning root identity signature and a device possession signature. Revocation is an operation and takes effect for peers that receive it. All devices use ML-DSA-65 and an independent ML-KEM-768 credential.
 
-A QR device handoff must never embed the complete identity-transfer package. The package grows with group access material and exposes root and group secrets to cameras and screenshots. A future QR flow must contain only a compact, single-use locator and decryption key for a short-lived, end-to-end encrypted relay handoff. Until that flow exists, password-encrypted file export/import is the supported transfer path.
+The QR code carries a short-lived link. Its browser-local fragment contains a fresh locator, relay capability and decryption key. The sender encrypts the version 4 snapshot with a fresh AES-GCM key and authenticates the handoff version, expiry and part count. The relay receives ciphertext only. The phone consumes the parts and validates the whole snapshot before replacing any local data. The code grants access to the identity, so keep it private. Transfers larger than 24 parts of 60 KiB each require a file.
 
 ## Identity loss
 

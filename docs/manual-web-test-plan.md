@@ -65,7 +65,8 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 
 ## Identity and device transfer
 
-1. Export the password-encrypted identity-transfer file from device A; confirm no full identity package is offered as a QR code.
+1. On A, enter seven characters and verify that the transfer panel shows one missing character and disables export. Enter the eighth character and save the encrypted file.
+   Test QR transfer separately with a disposable profile. Scan the code, confirm import and check that all groups appear. Try the same link again and verify it fails. Check expiry after five minutes and cancel an import into an existing profile. Keep codes and links out of screenshots and logs.
 2. Disconnect the relay and import it into a clean device B profile. Confirm all transferred groups and expenses appear immediately, and B has a distinct device public key.
 3. Add and correct expenses on both A and B offline. Reconnect the relay, wait for synchronization, and confirm both sessions converge after reload.
 4. Use a separate pair of test profiles for steps 4 and 5 so the original devices can continue with step 6. Disconnect the relay on A and revoke B. Confirm the revocation is saved without reporting a relay failure. Reconnect both devices and wait for synchronization.

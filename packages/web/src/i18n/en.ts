@@ -290,6 +290,25 @@ export interface Translations {
         importButton: string;
         passwordPrompt: string;
         passwordMinLength: string;
+        passwordMissing: string;
+        passwordOneMissing: string;
+        passwordReady: string;
+        qrButton: string;
+        qrHint: string;
+        qrCreate: string;
+        qrPreparing: string;
+        qrUntil: string;
+        qrExpired: string;
+        qrHide: string;
+        qrFailed: string;
+        qrTooLarge: string;
+        qrReceive: string;
+        qrPaste: string;
+        qrOpen: string;
+        qrConfirm: string;
+        qrBrowser: string;
+        qrCopy: string;
+        qrInvalid: string;
         exporting: string;
         importing: string;
         exportSuccess: string;
@@ -635,7 +654,26 @@ const en: Translations = {
         exportButton: 'Export identity and groups',
         importButton: 'Import identity and groups',
         passwordPrompt: 'Backup password',
-        passwordMinLength: 'Password must be at least 12 characters',
+        passwordMinLength: 'Use at least 8 characters. Longer passwords offer better protection.',
+        passwordMissing: '{count} more characters needed.',
+        passwordOneMissing: 'One more character needed.',
+        passwordReady: 'Minimum length reached. Longer passwords offer better protection.',
+        qrButton: 'Transfer to phone via QR code',
+        qrHint: 'Scan with your phone camera. Anyone who sees this one-time code can import your identity. Keep it private.',
+        qrCreate: 'Show QR code',
+        qrPreparing: 'Preparing transfer…',
+        qrUntil: 'Single use. Expires at',
+        qrExpired: 'Code expired. Create a new one.',
+        qrHide: 'Hide code',
+        qrFailed: 'Could not prepare the transfer. Check the relay connection or use a file.',
+        qrTooLarge: 'Too much data for a QR transfer. Use the encrypted file instead.',
+        qrReceive: 'Receive a transfer',
+        qrPaste: 'Paste the complete transfer link',
+        qrOpen: 'Open transfer',
+        qrConfirm: 'Only import a code you created on your own device. This copies your identity and groups to this browser or app.',
+        qrBrowser: 'Using the installed app? Copy the link and paste it there under Receive a transfer.',
+        qrCopy: 'Copy transfer link',
+        qrInvalid: 'The transfer is invalid, expired, used or unavailable. Create a new code and try again.',
         exporting: 'Encrypting…',
         importing: 'Decrypting…',
         exportSuccess: 'Identity exported successfully!',

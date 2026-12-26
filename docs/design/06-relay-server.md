@@ -45,7 +45,7 @@ This bootstrap rule does not prove that a new namespace belongs to Fair Money. A
 
 The implemented v3 WebSocket boundary requires a 32-byte base64url group capability on every publish, read, and subscription message. The first valid authenticated use binds the group UUID to `SHA-256(capability)`; this permits read-before-republication bootstrap while later requests with another capability fail closed. Relay persistence deduplicates by `(group_id, operation_id)` and returns bounded pages ordered by an opaque integer cursor. It stores neither Lamport clocks nor sender public keys. A capability protects an existing namespace from unauthorized access; it does not authorize consumption of an operator's storage by a newly invented namespace.
 
-Disposable handoff namespaces must be explicitly created with a disposable publish. Their capability can atomically fetch and delete the encrypted blob once. Namespace type is set on creation, so a group capability cannot mark an ordinary namespace disposable. A consumed namespace rejects another consumption unless explicitly recreated.
+A disposable publish stores one encrypted part in a dedicated namespace and returns a storage acknowledgement. Only the consume request can read it. Consumption deletes the part atomically. The relay rejects expired parts after five minutes and sweeps abandoned transfers every minute, independently of group retention. A failed transfer requires a new code. A malicious relay can still withhold, replay or retain ciphertext.
 
 The relay opens `relay-v3.db` and uses the WebSocket route `/ws/v3`.
 

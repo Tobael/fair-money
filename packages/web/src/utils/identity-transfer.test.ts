@@ -38,7 +38,10 @@ async function phone() {
 }
 
 describe('identity snapshot transfer across sessions', () => {
-    it('requires strong passwords for new exports', async () => {
+    it('requires eight characters for new exports', async () => {
+        await expect(encryptIdentity('{}', '1234567')).rejects.toThrow('PASSWORD_TOO_SHORT');
+        const encrypted = await encryptIdentity('{}', 'abcdefgh');
+        expect(await decryptIdentity(encrypted, 'abcdefgh')).toBe('{}');
         await expect(encryptIdentity('{}', '123456')).rejects.toThrow('PASSWORD_TOO_SHORT');
     });
 

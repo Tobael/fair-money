@@ -7,6 +7,7 @@ import {
     groupAccessFromInviteV3, parseInviteV3, synchronizeGroupV3, createRelayForAccess, relayNamespaceId, type GroupId,
     InMemoryOperationStorageV3, type GroupAccessV3, type IdentityDirectoryRecord, type IdentitySyncStorage, type SignedOperationV3,
     generateKeyPair, signOperationV3, exchangeEncryptedSet,
+    publishIdentityHandoff, consumeIdentityHandoff, parseIdentityHandoff,
 } from '@fair-money/core';
 import { startRelay } from '../server.js';
 
@@ -29,6 +30,30 @@ class DeviceStore extends InMemoryOperationStorageV3 implements IdentitySyncStor
 }
 
 describe('identity discovery through the real relay', () => {
+    it('transfers multiple encrypted parts once through an admission-protected relay', async () => {
+        vi.stubGlobal('WebSocket', WebSocket);
+        const relay = startRelay({ port: 0, dbPath: ':memory:', admissionDifficultyBits: 8 });
+        try {
+            await new Promise(resolve => setTimeout(resolve, 50));
+            const url = `ws://127.0.0.1:${relay.address().port}/ws/v3`;
+            const snapshot = JSON.stringify({ history: '€'.repeat(45_000) });
+            const { fragment, expires } = await publishIdentityHandoff(snapshot, url);
+            expect(fragment.length).toBeLessThan(300);
+            expect(parseIdentityHandoff(fragment).parts).toBe(3);
+            expect(await consumeIdentityHandoff(fragment)).toBe(snapshot);
+            await expect(consumeIdentityHandoff(fragment)).rejects.toThrow();
+            expect(() => parseIdentityHandoff(fragment.replace(String(expires), '1'))).toThrow();
+            expect(() => parseIdentityHandoff(fragment.replace('parts=3', 'parts=999'))).toThrow();
+
+            const next = await publishIdentityHandoff(snapshot, url);
+            const modified = next.fragment.replace(String(next.expires), String(next.expires - 1));
+            await expect(consumeIdentityHandoff(modified)).rejects.toThrow();
+        } finally {
+            vi.unstubAllGlobals();
+            await relay.close();
+        }
+    });
+
     it.each([400, 2400])('synchronizes %i expenses including a poisoned branch in one attempt', async (count) => {
         vi.stubGlobal('WebSocket', WebSocket);
         const relay = startRelay({ port: 0, dbPath: ':memory:', admissionDifficultyBits: 0, maxUploadBytesPerIpPerMinute: 64 * 1024 * 1024 });

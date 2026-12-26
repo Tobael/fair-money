@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
 import { WebSocket } from 'ws';
 import { startRelay as createRelay, type RelayServer } from '../server.js';
 
@@ -134,10 +135,41 @@ describe('protocol v3 relay', () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws); send(ws, { type: 'PUBLISH_OPERATION', groupId: id, capability, operationId: operationId(), encryptedOperation: encrypted('root') });
         await new Promise((resolve) => setTimeout(resolve, 30)); const response = waitForMessage<{ code: string }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability: wrongCapability, cursor: 0 }); expect((await response).code).toBe('UNAUTHORIZED'); ws.close();
     });
+    it('rejects expired transfers without pruning ordinary history', async () => {
+        const dbPath = join(tmpdir(), `relay-${randomUUID()}.db`);
+        const server = startTestRelay({ port: 0, dbPath });
+        const ws = new WebSocket(await wsAddress(server));
+        try {
+            await waitForOpen(ws);
+            const id = groupId();
+            const regular = groupId();
+            const operation = { capability, operationId: operationId(), encryptedOperation: encrypted('opaque') };
+            send(ws, { type: 'PUBLISH_OPERATION', groupId: regular, ...operation });
+            const stored = waitForMessage<{ type: string }>(ws);
+            send(ws, { type: 'PUBLISH_DISPOSABLE', groupId: id, ...operation });
+            expect((await stored).type).toBe('DISPOSABLE_STORED');
+            const db = new Database(dbPath);
+            try {
+                db.exec("UPDATE namespace_activity SET last_seen = datetime('now', '-5 minutes')");
+                const rejected = waitForMessage<{ code: string }>(ws);
+                send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability });
+                expect((await rejected).code).toBe('UNAUTHORIZED');
+                expect(db.prepare('SELECT group_id FROM operations').all()).toEqual([{ group_id: regular }]);
+            } finally { db.close(); }
+        } finally {
+            ws.close();
+            await server.close();
+        }
+    });
+
     it('atomically consumes a disposable namespace and rejects replay', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws); const op = operationId();
+        const stored = waitForMessage<{ type: string }>(ws);
         send(ws, { type: 'PUBLISH_DISPOSABLE', groupId: id, capability, operationId: op, encryptedOperation: encrypted('transfer') });
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        expect((await stored).type).toBe('DISPOSABLE_STORED');
+        const read = waitForMessage<{ code: string }>(ws);
+        send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0 });
+        expect((await read).code).toBe('UNAUTHORIZED');
         const rejected = waitForMessage<{ code: string }>(ws); send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability: wrongCapability });
         expect((await rejected).code).toBe('UNAUTHORIZED');
         const consumed = waitForMessage<{ type: string; operations: Array<{ operationId: string }> }>(ws); send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability });

@@ -65,7 +65,8 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 
 ## Identität und Geräteübertragung
 
-1. Exportiere auf A die passwortgeschützte Datei. Die vollständige Identität darf nicht als QR-Code angeboten werden.
+1. Gib auf A sieben Zeichen ein. Prüfe, ob im Bereich Datenübertragung ein fehlendes Zeichen angezeigt wird und der Export gesperrt ist. Gib das achte Zeichen ein und speichere die verschlüsselte Datei.
+   Teste die QR-Übertragung getrennt in einem Testprofil. Scanne den Code, bestätige den Import und prüfe alle Gruppen. Der zweite Abruf muss scheitern. Prüfe den Ablauf nach fünf Minuten und brich den Import in ein bestehendes Profil ab. Halte Codes und Links aus Bildschirmfotos und Protokollen heraus.
 2. Trenne das Relay und importiere in ein leeres Profil B. Gruppen und Ausgaben müssen sofort erscheinen. B braucht einen eigenen öffentlichen Geräteschlüssel.
 3. Trage auf beiden Geräten offline Ausgaben und Korrekturen ein. Verbinde das Relay, warte den Abgleich ab, lade neu und vergleiche die Daten.
 4. Nutze für Schritte 4 und 5 ein separates Profilpaar, damit die ursprünglichen Geräte ab Schritt 6 einsatzbereit sind. Trenne A vom Relay und widerrufe B. Prüfe die lokale Speicherung ohne Relay-Fehlermeldung. Verbinde beide Geräte erneut.

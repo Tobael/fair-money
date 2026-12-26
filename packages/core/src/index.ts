@@ -34,4 +34,5 @@ export type {
     RelayTransportOptions,
 } from "./sync/index.js";
 export * from "./protocol-v3/index.js";
+export { publishIdentityHandoff, consumeIdentityHandoff, parseIdentityHandoff } from './sync/identity-handoff.js';
 export { exchangeEncryptedSet, createRelayForAccess } from './sync/encrypted-set.js';

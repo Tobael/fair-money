@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { Footer } from '../components/Footer';
@@ -82,6 +82,9 @@ export function Onboarding() {
                             </Button>
                             <p className="text-sm text-muted">{t.pwa.existingIdentityHint}</p>
                             <Button ref={importButton} variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4 shrink-0" />{t.settings.importButton}</Button>
+                            <Button asChild variant="ghost" className="w-full">
+                                <Link to="/transfer">{t.settings.qrReceive}</Link>
+                            </Button>
                             {!inviteLink && guidance}
                         </CardContent>
                     </Card>

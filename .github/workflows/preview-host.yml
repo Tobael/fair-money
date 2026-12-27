@@ -45,30 +45,39 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Inspect production prerequisites
+      - name: Prepare the isolated v3 configuration and storage
         env:
           USERNAME: ${{ secrets.SSH_USER }}
           HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
           DEPLOY_ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
           set -euo pipefail
-          test -n "$DEPLOY_ENV_FILE"
-          if grep -q '^FAIR_MONEY_DOMAIN=' <<< "$DEPLOY_ENV_FILE"; then echo 'Canonical domain settings'; else echo 'Legacy domain settings'; fi
-          ssh -o ConnectTimeout=20 "$USERNAME@$HOSTNAME_PREVIEW" 'bash -s' <<'REMOTE'
+          target="$USERNAME@$HOSTNAME_PREVIEW"
+          umask 077
+          config="$(mktemp)"
+          trap 'rm -f "$config"' EXIT
+          sed -e 's/^SPLITLEDGER_/FAIR_MONEY_/' -e 's/^MAX_CONNECTIONS_PER_IP=50$/MAX_CONNECTIONS_PER_IP=10/' \
+            -e 's/^WS_IDLE_TIMEOUT_MS=300000$/WS_IDLE_TIMEOUT_MS=60000/' <<< "$DEPLOY_ENV_FILE" > "$config"
+          for key in FAIR_MONEY_DOMAIN FAIR_MONEY_RELAY_DOMAIN RELAY_ADMIN_TOKEN; do
+            grep -q "^$key=." "$config"
+          done
+          awk 'index($0, "RELAY_ADMIN_TOKEN=") == 1 && length(substr($0, 19)) >= 32 { found=1 } END { exit !found }' "$config"
+          docker compose --env-file "$config" config --quiet
+          ssh "$target" 'umask 077; install -d -m 700 ~/fair-money; test ! -e ~/fair-money/.env; cat > ~/fair-money/.env' < "$config"
+          ssh "$target" 'bash -s' <<'REMOTE'
             set -euo pipefail
-            docker network inspect external_network --format '{{.Name}}'
-            docker inspect traefik --format '{{.State.Status}}'
-            docker inspect fair-money-web fair-money-relay --format '{{.Name}} {{.State.Status}} {{index .Config.Labels "com.docker.compose.project"}}'
-            docker inspect fair-money-relay --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Source}}{{end}}{{end}}'
-            for folder in "$HOME/splitledger" "$HOME/fair-money" /docker-compose-services/fair-money-data; do
-              if test -d "$folder"; then stat -c '%n %u:%g' "$folder"; fi
-            done
-            test -s "$HOME/splitledger/.env"
-            grep -q '^FAIR_MONEY_DOMAIN=' "$HOME/splitledger/.env"
+            test "$(stat -c %a ~/fair-money/.env)" = 600
+            test "$(docker inspect fair-money-relay --format '{{index .Config.Labels "com.docker.compose.project"}}')" = splitledger
             docker exec fair-money-relay test -s /app/data/relay.db
-            docker exec fair-money-web wget -q -O /dev/null http://127.0.0.1/
-            df -h "$HOME" /docker-compose-services
-            docker inspect fm-preview-main-docs-1 fm-preview-protocol-v3-cutover-gateway-1 --format '{{.Name}} {{.State.Health.Status}}'
+            image="$(docker inspect fair-money-relay --format '{{.Image}}')"
+            docker run --rm --network none --read-only --user 0:0 --cap-drop ALL --cap-add CHOWN \
+              -v /docker-compose-services/fair-money-data:/app/data --entrypoint /bin/sh "$image" -eu -c '
+                test -z "$(ls -A /app/data)"
+                chown 1000:1000 /app/data
+              '
+            test "$(stat -c %u:%g /docker-compose-services/fair-money-data)" = 1000:1000
+            echo "v3 directory ready"
+            docker inspect fair-money-web fair-money-relay --format '{{.Name}} {{.State.Status}}'
           REMOTE
       - name: Disconnect WireGuard
         if: always()

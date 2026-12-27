@@ -163,6 +163,7 @@ export interface Translations {
         remainingPayment: string;
         markAsPaid: string;
         settlementDescription: string;
+        manage: string;
         deleteGroup: string;
         confirmDelete: string;
         accessDeniedTitle: string;
@@ -531,6 +532,7 @@ const en: Translations = {
         remainingPayment: 'Remaining on this payment',
         markAsPaid: 'Record payment',
         settlementDescription: 'Settlement',
+        manage: 'Manage group',
         deleteGroup: 'Delete Group',
         confirmDelete: 'Are you sure you want to delete this group? This cannot be undone.',
         accessDeniedTitle: 'Access Denied',

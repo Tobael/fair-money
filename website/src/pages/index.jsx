@@ -17,6 +17,38 @@ function Path({number, to, title, children}) {
   );
 }
 
+function Comparison() {
+  return (
+    <section className={styles.comparison} aria-labelledby="comparison-title">
+      <div>
+        <h2 id="comparison-title">
+          <Translate id="home.compare.title">What makes Fair Money different?</Translate>
+        </h2>
+        <p>
+          <Translate id="home.compare.pitch">Mia pays €120 for a cabin. Your group sees who paid and what everyone owes. The server that passes the entry along sees encrypted data. Even the amount stays private.</Translate>
+        </p>
+        <Link to="/guide/#comparison">
+          <Translate id="home.compare.more">Compare the apps in detail</Translate>
+        </Link>
+      </div>
+      <dl>
+        <div>
+          <dt>Splitwise Pro</dt>
+          <dd><Translate id="home.compare.splitwise">Scan a receipt and assign individual items. With Fair Money, you enter the amount and divide it by shares, percentages or exact amounts on your device.</Translate></dd>
+        </div>
+        <div>
+          <dt>Splid</dt>
+          <dd><Translate id="home.compare.splid">Both apps work offline. Splid can convert currencies automatically. Fair Money keeps your euro and franc balances separate, so you can settle each in its original currency.</Translate></dd>
+        </div>
+        <div>
+          <dt>Tricount</dt>
+          <dd><Translate id="home.compare.tricount">Send payment requests and reminders with Tricount. In Fair Money, you choose how to pay and record the transfer in your group’s encrypted history.</Translate></dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 export default function Home() {
   const description = translate({
     id: 'home.description',
@@ -51,6 +83,7 @@ export default function Home() {
           </div>
           <SecurityFlow/>
         </div>
+        <Comparison/>
         <div className={styles.paths}>
           <Path number="01" to="/flows/01-group-creation/" title={<Translate id="home.start">No sign-up queue</Translate>}>
             <Translate id="home.invite">Add a friend by name and include them in the first bill. If they join next week, their share is already there.</Translate>

@@ -28,9 +28,9 @@ Im Dashboard bleiben archivierte Gruppen in der Summe. Die Archivwahl gilt nur f
 
 ## Teilen und importieren
 
-Öffne **Weitere Aktionen** unter den Ausgaben. Unter **Abrechnung teilen und exportieren** findest du die Vorschau, die PDF und die CSV. Die PDF zeigt je Person Zahlungen in Grün und Anteile in Rot. Beide Dateien sind unverschlüsselt. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-backup.md).
+Öffne **Gruppenverwaltung** unter den Ausgaben. Im Tab **Export** findest du die Vorschau, die PDF und die CSV. Die PDF zeigt je Person Zahlungen in Grün und Anteile in Rot. Beide Dateien sind unverschlüsselt. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-backup.md).
 
-1. Wähle **Ausgaben importieren** und öffne eine Splitwise-CSV oder eine Excel-Tabelle (.xlsx) beziehungsweise UTF-8-CSV aus einer anderen App. Die Datei darf bis zu 2 MB, 100 Personen und 1.000 Buchungen enthalten.
+1. Wähle **Import** und öffne eine Splitwise-CSV oder eine Excel-Tabelle (.xlsx) beziehungsweise UTF-8-CSV aus einer anderen App. Die Datei darf bis zu 2 MB, 100 Personen und 1.000 Buchungen enthalten.
 2. Für Tabellen wählst du Blatt, Kopfzeile, Beschreibung, Betrag und Währung. Bei einer Zahler-Spalte ordnest du die Anteile je Person zu oder wählst ausdrücklich eine Gleichverteilung. Ohne Zahler-Spalte nutzt die App die Nettobeträge wie bei Splitwise. Ordne jede Person einem eigenen Platz zu.
 3. Vergleiche Beträge und Zahler mit dem Original. Die App unterstützt einen Zahler je Buchung. Uneindeutige oder unausgeglichene Zeilen bleiben gesperrt. Mögliche Dubletten sind abgewählt.
 4. Bestätige nur die gewünschten Zeilen. Die lokale Speicherung erfolgt gemeinsam. Die Gruppe synchronisiert die signierten Einträge. Als Zahlung erkannte Zeilen werden als importierte Buchungen ausgewiesen und zählen nur zu den Salden. Bei Fehlern entferne den Eintrag und importiere die geprüfte Zeile erneut.

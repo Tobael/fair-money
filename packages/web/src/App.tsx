@@ -94,6 +94,7 @@ function AppRoutes() {
         <Route path="/join/:token?" element={<JoinGroup />} />
         <Route path="/invite/:token?" element={<JoinGroup />} />
         <Route path="/group/:id" element={<GroupDetail />} />
+        <Route path="/group/:id/manage" element={<GroupDetail manage />} />
         <Route path="/group/:id/expense" element={<AddExpense />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/impressum" element={<Impressum />} />

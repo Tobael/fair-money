@@ -27,6 +27,22 @@ Follow this journey through the guides in order.
 4. [Work offline and sync](flows/04-synchronization.md) — understand when updates reach other members and what to do when history is missing.
 5. [Use multiple devices](design/11-multi-device-sync.md) — move your identity and groups to another device.
 
+## What makes Fair Money different? {#comparison}
+
+You pay for the cabin in euros, dinner in Swiss francs and settle up at home. Which app fits your group depends on how you want to split bills and what you want to share.
+
+| Situation | Other apps | Fair Money |
+| --- | --- | --- |
+| **Dinner** | [Splitwise Pro](https://www.splitwise.com/pro) scans receipts and lets you assign individual items. | Enter €60 and split it into €15, €20 and €25. The app checks that the shares add up. |
+| **Travel with multiple currencies** | [Splid](https://splid.app/german/) works offline and can convert currencies automatically. | You can also record expenses offline. Euros and francs stay separate, so Jo might owe Mia €40 and Sam CHF 20. |
+| **Getting paid back** | [Tricount](https://tricount.com/) offers payment requests and reminders. | Jo sends €40 through a banking app or pays cash. Record the payment to see the updated balance. |
+
+### What can the server see?
+
+[Splitwise’s privacy statement](https://www.splitwise.com/privacy) lists group names, descriptions and amounts among the data you can provide to its service. In Fair Money, Mia’s device encrypts **“Cabin · €120”** before sending it. The server, called a relay, sees ciphertext, identifiers and sync timing. Anyone with the full invitation link can read available entries. [See how encryption works](security.mdx).
+
+You can [run your own relay](relay-self-hosting.md). If it loses its copy, a member with the full history can republish the encrypted entries. A malicious relay can delay, omit, replay or reorder ciphertext even when it cannot forge valid operations.
+
 ## Follow the design
 
 The same journey explains the design choices. Participants need stable IDs so expenses can include people before they join. Offline members need an immutable, signed operation history that supports concurrent changes. Encryption allows a relay to exchange updates without reading them.

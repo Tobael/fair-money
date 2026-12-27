@@ -25,6 +25,22 @@ Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und be
 4. [Offline arbeiten und synchronisieren](flows/04-synchronization.md), auch wenn ein Teil des Verlaufs fehlt.
 5. [Mehrere Geräte nutzen](design/11-multi-device-sync.md) und die eigene Identität mit allen Gruppen übertragen.
 
+## Was unterscheidet Fair Money von anderen Apps? {#comparison}
+
+Ihr bezahlt die Hütte in Euro, das Abendessen in Franken und erstattet euch die Kosten zu Hause. Welche App passt zu euch? Das hängt davon ab, wie ihr rechnen und welche Daten ihr weitergeben möchtet.
+
+| Situation | Andere Apps | Fair Money |
+| --- | --- | --- |
+| **Restaurantrechnung** | Mit [Splitwise Pro](https://www.splitwise.com/pro) kannst du den Beleg scannen und einzelne Gerichte zuordnen. | Du gibst 60 € ein und verteilst sie zum Beispiel mit 15 €, 20 € und 25 €. Die App prüft die Summe. |
+| **Reise mit mehreren Währungen** | [Splid](https://splid.app/german/) kann Beträge automatisch umrechnen und funktioniert offline. | Ihr könnt ebenfalls offline buchen. Euro und Franken bleiben getrennt. Ihr seht beispielsweise, dass Jo Mia 40 € und Sam 20 CHF schuldet. |
+| **Geld zurückbekommen** | [Tricount](https://tricount.com/) bietet Zahlungsanfragen und Erinnerungen. | Jo überweist 40 € mit der eigenen Bank-App oder zahlt bar. Ihr tragt die Zahlung ein und seht sofort den neuen Saldo. |
+
+### Was erfährt der Server?
+
+[Splitwise nennt in seiner Datenschutzerklärung](https://www.splitwise.com/privacy) unter anderem Gruppennamen, Beschreibungen und Beträge als Daten, die ihr dem Dienst übermitteln könnt. Bei Fair Money verschlüsselt Mias Gerät den Eintrag **„Hütte · 120 €“** vor dem Versand. Der Server, das sogenannte Relay, sieht verschlüsselte Daten, Kennungen und den Zeitpunkt des Abgleichs. Wer den vollständigen Einladungslink besitzt, kann verfügbare Einträge lesen. [So funktioniert die Verschlüsselung](security.mdx).
+
+Ihr könnt das Relay [selbst betreiben](relay-self-hosting.md). Geht seine Kopie verloren, kann ein Mitglied mit vollständigem Verlauf die verschlüsselten Einträge erneut bereitstellen. Ein böswilliges Relay kann Daten verzögern, weglassen, wiederholen oder umsortieren. Gültige Einträge kann es ohne die passenden Schlüssel nicht fälschen.
+
 ## Wie die App funktioniert
 
 Feste Teilnehmer-IDs ermöglichen Ausgaben vor dem Beitritt. Ein unveränderlicher, signierter Verlauf erlaubt gleichzeitige Änderungen. Die Verschlüsselung schützt die Inhalte beim Austausch über das Relay.

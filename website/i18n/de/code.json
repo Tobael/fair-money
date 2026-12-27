@@ -408,5 +408,23 @@
   },
   "home.relay": {
     "message": "Nutzt das gemeinsame Relay oder betreibt ein eigenes. In beiden Fällen verschlüsseln eure Geräte die Einträge vor dem Versand."
+  },
+  "home.compare.title": {
+    "message": "Was unterscheidet Fair Money von anderen Apps?"
+  },
+  "home.compare.pitch": {
+    "message": "Mia zahlt 120 € für die Hütte. Eure Gruppe sieht, wer bezahlt hat und wie viel jeder schuldet. Der Server leitet den verschlüsselten Eintrag weiter. Selbst der Betrag bleibt für ihn verborgen."
+  },
+  "home.compare.more": {
+    "message": "Die Apps im Detail vergleichen"
+  },
+  "home.compare.splitwise": {
+    "message": "Mit Splitwise Pro kannst du einen Beleg scannen und einzelne Posten zuordnen. In Fair Money gibst du den Betrag ein und teilst ihn direkt auf deinem Gerät nach Anteilen, Prozenten oder festen Beträgen auf."
+  },
+  "home.compare.splid": {
+    "message": "Beide Apps funktionieren offline. Splid kann Währungen automatisch umrechnen. Fair Money führt Euro und Franken getrennt, damit ihr in der jeweiligen Währung abrechnen könnt."
+  },
+  "home.compare.tricount": {
+    "message": "Tricount verschickt Zahlungsanfragen und Erinnerungen. Bei Fair Money entscheidet ihr selbst, wie ihr bezahlt, und haltet die Zahlung im verschlüsselten Gruppenverlauf fest."
   }
 }

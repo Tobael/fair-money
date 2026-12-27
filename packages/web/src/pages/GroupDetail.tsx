@@ -7,13 +7,13 @@ import {
     type GroupStateV3,
     hasOpenBalance,
 } from '@fair-money/core';
-import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Settings2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { SettlementPanel } from '../components/SettlementPanel';
-import { GroupExchange } from '../components/GroupExchange';
+import { GroupManagement } from '../components/GroupManagement';
 import { ExpenseList } from '../components/ExpenseList';
 import { InviteCopy } from '../components/InviteCopy';
 import { ConfirmationAction } from '../components/ConfirmationAction';
@@ -21,7 +21,7 @@ import { Alert } from '@/components/ui/alert';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl } from '../platform/BrowserPwa';
 
-export function GroupDetail() {
+export function GroupDetail({ manage = false }: { manage?: boolean }) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const location = useLocation();
@@ -42,7 +42,7 @@ export function GroupDetail() {
     const handleDeleteGroup = async () => {
         try {
             await deleteGroup(groupId);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch {
             console.error('Failed to delete group');
         }
@@ -93,11 +93,13 @@ export function GroupDetail() {
             <strong>{t.groupDetail.waitingForMemberTitle}</strong>
             <p>{t.groupDetail.waitingForMemberText}</p>
         </Alert>}
-        <ProtocolV3GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
+        {manage
+            ? <GroupManagement key={state.groupId} group={state} onDelete={handleDeleteGroup} />
+            : <ProtocolV3GroupDetail key={state.groupId} state={state} />}
     </>;
 }
 
-function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDelete: () => Promise<void> }) {
+function ProtocolV3GroupDetail({ state }: { state: GroupStateV3 }) {
     const { t, locale } = useI18n();
     const {
         identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
@@ -280,10 +282,11 @@ function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDel
                 <SettlementPanel state={state} myId={myParticipant?.participantId} />
             </div>
             <ExpenseList group={state} />
-            <GroupExchange key={state.groupId} group={state} isCreator={isCreator} />
-            <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
-                <Button variant="ghost" className="w-full text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
-            </ConfirmationAction>
+            <Button asChild variant="ghost" size="sm">
+                <Link to={`/group/${groupId}/manage`}>
+                    <Settings2 className="size-4" />{t.groupDetail.manage}
+                </Link>
+            </Button>
         </div>
     );
 }

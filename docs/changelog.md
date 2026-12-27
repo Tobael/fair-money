@@ -7,9 +7,11 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
-The category picker suggests previously used names and accepts new ones. **More actions** groups the history, export and import controls. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.
+The home page and guide compare Fair Money with Splitwise Pro, Splid and Tricount through examples of splitting bills, handling currencies and recording payments.
 
-Open **More actions → Group history** below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
+The category picker suggests previously used names and accepts new ones. **Manage group** has tabs for export, import, history and local deletion. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.
+
+Open **Manage group → History** below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
 
 Mobile installation reminders now offer the native install button when available and show instructions directly otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
 

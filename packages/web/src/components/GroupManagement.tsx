@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Download, Ellipsis, Share2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, Share2, Trash2, Upload } from 'lucide-react';
 import type { GroupStateV3 } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
@@ -15,6 +15,9 @@ import { Input, Select, Textarea } from './ui/input';
 import { Button } from './ui/button';
 import type { Sheet } from '../platform/BrowserSpreadsheet';
 import { TableMapping } from './TableMapping';
+import { Link } from 'react-router-dom';
+import * as Tabs from '@radix-ui/react-tabs';
+import { Card, CardContent } from './ui/card';
 import { GroupHistory } from './GroupHistory';
 import { ConfirmationAction } from './ConfirmationAction';
 
@@ -44,8 +47,7 @@ function SharePanel({ group }: { group: GroupStateV3 }) {
         catch { setMessage(text.csvFailed); }
     };
     return (
-        <details>
-            <summary className="cursor-pointer py-2 text-sm text-muted">{text.shareTitle}</summary>
+        <>
             <p className="my-3">{text.csvNotice}</p>
             <Label htmlFor="preview">{text.previewLabel}</Label>
             <Textarea id="preview" readOnly value={preview} />
@@ -57,7 +59,7 @@ function SharePanel({ group }: { group: GroupStateV3 }) {
                 <Button variant="secondary" onClick={download}><Download className="size-4" />{text.downloadCsv}</Button>
             </div>
             {message && <p role="status">{message}</p>}
-        </details>
+        </>
     );
 }
 
@@ -127,8 +129,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
     };
 
     return (
-        <details>
-            <summary className="cursor-pointer py-2 text-sm text-muted">{text.splitwise}</summary>
+        <>
             <p className="my-3">{text.csvHelp}</p>
             <Label htmlFor="csv-file">{text.csvFile}</Label>
             <Input id="csv-file" ref={fileInput} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="w-full" disabled={busy}
@@ -192,23 +193,61 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
                 </>}
             </fieldset>}
             {message && <p role="status" className="mt-3">{message}</p>}
-        </details>
+        </>
     );
 }
 
-export function GroupExchange({ group, isCreator }: { group: GroupStateV3; isCreator: boolean }) {
-    const { locale } = useI18n();
+export function GroupManagement({ group, onDelete }: { group: GroupStateV3; onDelete: () => Promise<void> }) {
+    const { t, locale } = useI18n();
+    const { identity } = useApp();
+    const isCreator = group.participants[group.creatorParticipantId]?.claimedRootPublicKey === identity?.rootKeyPair.publicKey;
+    const tabs = [
+        ['export', 'Export'],
+        ['import', 'Import'],
+        ['history', locale === 'de' ? 'Verlauf' : 'History'],
+        ['delete', locale === 'de' ? 'Löschen' : 'Delete'],
+    ];
     return (
-        <details className="text-sm text-muted">
-            <summary className="cursor-pointer py-2">
-                <Ellipsis className="mr-2 inline size-4" aria-hidden="true" />
-                {locale === 'de' ? 'Weitere Aktionen' : 'More actions'}
-            </summary>
-            <div className="mt-2 space-y-3 pl-3 text-ink">
-                <SharePanel group={group} />
-                <ImportPanel group={group} isCreator={isCreator} />
-                <GroupHistory group={group} />
-            </div>
-        </details>
+        <div className="mx-auto max-w-3xl space-y-4">
+            <Button asChild variant="ghost" size="sm">
+                <Link to={`/group/${group.groupId}`}>
+                    <ArrowLeft className="size-4" />{t.addExpense.backTo} {group.groupName}
+                </Link>
+            </Button>
+            <h1 className="text-2xl font-bold text-ink">{t.groupDetail.manage}</h1>
+            <Card>
+                <CardContent className="text-sm">
+                    <Tabs.Root defaultValue="export">
+                        <Tabs.List aria-label={t.groupDetail.manage} className="grid grid-cols-4 rounded-lg bg-sage p-1">
+                            {tabs.map(([value, label]) => (
+                                <Tabs.Trigger key={value} value={value}
+                                    className="min-h-11 rounded-md px-1 text-xs font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-pine data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm sm:text-sm">
+                                    {label}
+                                </Tabs.Trigger>
+                            ))}
+                        </Tabs.List>
+                        <Tabs.Content value="export" className="mt-5">
+                            <h2 className="font-semibold">{t.groupDetail.shareTitle}</h2>
+                            <SharePanel group={group} />
+                        </Tabs.Content>
+                        <Tabs.Content value="import" className="mt-5">
+                            <h2 className="font-semibold">{t.groupDetail.splitwise}</h2>
+                            <ImportPanel group={group} isCreator={isCreator} />
+                        </Tabs.Content>
+                        <Tabs.Content value="history" className="mt-5">
+                            <GroupHistory group={group} />
+                        </Tabs.Content>
+                        <Tabs.Content value="delete" className="mt-5 space-y-4">
+                            <p>{locale === 'de'
+                                ? 'Die Gruppe und ihr Verlauf werden auf diesem Gerät gelöscht. Andere Mitglieder behalten ihre Kopien.'
+                                : 'The group and its history will be removed from this device. Other members keep their copies.'}</p>
+                            <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
+                                <Button variant="destructive"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
+                            </ConfirmationAction>
+                        </Tabs.Content>
+                    </Tabs.Root>
+                </CardContent>
+            </Card>
+        </div>
     );
 }

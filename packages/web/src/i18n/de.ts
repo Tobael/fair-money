@@ -165,6 +165,7 @@ const de: Translations = {
         remainingPayment: 'Rest dieser Zahlung',
         markAsPaid: 'Zahlung eintragen',
         settlementDescription: 'Ausgleich',
+        manage: 'Gruppenverwaltung',
         deleteGroup: 'Gruppe löschen',
         confirmDelete: 'Möchtest du diese Gruppe wirklich löschen? Dies kann nicht rückgängig gemacht werden.',
         accessDeniedTitle: 'Zugriff verweigert',

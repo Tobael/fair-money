@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GitBranch, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { GroupStateV3, SignedOperationV3 } from '@fair-money/core';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
@@ -155,30 +155,18 @@ function HistoryGraph({ group, operations }: { group: GroupStateV3; operations: 
 export function GroupHistory({ group }: { group: GroupStateV3 }) {
     const { locale } = useI18n();
     const { getGroupHistory, lastUpdate } = useApp();
-    const [open, setOpen] = useState(false);
     const [operations, setOperations] = useState<SignedOperationV3[] | null>();
     useEffect(() => {
-        if (!open) return;
         let active = true;
         getGroupHistory(group.groupId).then(
             result => { if (active) setOperations(result); },
             () => { if (active) setOperations(null); },
         );
         return () => { active = false; };
-    }, [open, getGroupHistory, group.groupId, lastUpdate]);
+    }, [getGroupHistory, group.groupId, lastUpdate]);
 
     const de = locale === 'de';
-    return (
-        <details onToggle={event => setOpen(event.currentTarget.open)} className="text-muted">
-            <summary className="cursor-pointer py-2 text-sm">
-                <GitBranch className="mr-1 inline size-4" aria-hidden="true" />
-                {de ? 'Gruppenverlauf' : 'Group history'} · {group.operationCount}
-            </summary>
-            {open && <div className="mt-2 text-ink">
-                {operations ? <HistoryGraph group={group} operations={operations} />
-                    : operations === null ? (de ? 'Verlauf konnte nicht geladen werden.' : 'Could not load history.')
-                    : (de ? 'Verlauf wird geladen …' : 'Loading history …')}
-            </div>}
-        </details>
-    );
+    if (operations === null) return <p role="alert">{de ? 'Verlauf konnte nicht geladen werden.' : 'Could not load history.'}</p>;
+    if (!operations) return <p role="status">{de ? 'Verlauf wird geladen …' : 'Loading history …'}</p>;
+    return <HistoryGraph group={group} operations={operations} />;
 }

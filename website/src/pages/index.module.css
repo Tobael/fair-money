@@ -72,3 +72,32 @@
 @media (min-width: 821px) {
   :global(html[lang='de']) .copy h1 { font-size: min(5.3vw, 4.45rem); }
 }
+
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  max-width: 1180px;
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+  border-top: 1px solid var(--rule);
+}
+.comparison h2 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.comparison p, .comparison dd { color: var(--muted); }
+.comparison a { color: var(--accent); font-weight: 650; }
+.comparison dl, .comparison dd { margin: 0; }
+.comparison dl > div {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.comparison dl > div:first-child { padding-top: 0; }
+.comparison dl > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.comparison dt { color: var(--ink); margin-bottom: .15rem; }
+@media (max-width: 820px) {
+  .comparison { grid-template-columns: 1fr; max-width: 540px; gap: 1.5rem; }
+}

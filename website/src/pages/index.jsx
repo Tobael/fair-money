@@ -2,6 +2,7 @@ import React from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import Translate, {translate} from '@docusaurus/Translate';
+import FeatureComparison from '../components/FeatureComparison';
 import SecurityFlow from '../components/SecurityFlow';
 import styles from './index.module.css';
 
@@ -20,31 +21,16 @@ function Path({number, to, title, children}) {
 function Comparison() {
   return (
     <section className={styles.comparison} aria-labelledby="comparison-title">
-      <div>
-        <h2 id="comparison-title">
-          <Translate id="home.compare.title">What makes Fair Money different?</Translate>
-        </h2>
-        <p>
-          <Translate id="home.compare.pitch">Mia pays €120 for a cabin. Your group sees who paid and what everyone owes. The server that passes the entry along sees encrypted data. Even the amount stays private.</Translate>
-        </p>
-        <Link to="/guide/#comparison">
-          <Translate id="home.compare.more">Compare the apps in detail</Translate>
-        </Link>
-      </div>
-      <dl>
-        <div>
-          <dt>Splitwise Pro</dt>
-          <dd><Translate id="home.compare.splitwise">Scan a receipt and assign individual items. With Fair Money, you enter the amount and divide it by shares, percentages or exact amounts on your device.</Translate></dd>
-        </div>
-        <div>
-          <dt>Splid</dt>
-          <dd><Translate id="home.compare.splid">Both apps work offline. Splid can convert currencies automatically. Fair Money keeps your euro and franc balances separate, so you can settle each in its original currency.</Translate></dd>
-        </div>
-        <div>
-          <dt>Tricount</dt>
-          <dd><Translate id="home.compare.tricount">Send payment requests and reminders with Tricount. In Fair Money, you choose how to pay and record the transfer in your group’s encrypted history.</Translate></dd>
-        </div>
-      </dl>
+      <h2 id="comparison-title">
+        <Translate id="home.compare.title">What makes Fair Money different?</Translate>
+      </h2>
+      <p>
+        <Translate id="home.compare.pitch">Your group holds the keys. Your devices keep the history. You can even run the server that syncs your expenses.</Translate>
+      </p>
+      <FeatureComparison/>
+      <Link to="/guide/#comparison">
+        <Translate id="home.compare.more">How the features compare and where the data comes from</Translate>
+      </Link>
     </section>
   );
 }

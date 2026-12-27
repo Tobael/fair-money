@@ -7,7 +7,7 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
-The home page and guide compare Fair Money with Splitwise Pro, Splid and Tricount through examples of splitting bills, handling currencies and recording payments.
+The home page and guide compare Fair Money, Splitwise Pro, Splid and Tricount in a feature table with links to the product documentation.
 
 The category picker suggests previously used names and accepts new ones. **Manage group** has tabs for export, import, history and local deletion. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.
 

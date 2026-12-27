@@ -7,6 +7,7 @@ sidebar_label: Start here
 description: Learn how to share expenses with Fair Money, understand its design, and operate or develop it.
 ---
 
+import FeatureComparison from '@site/src/components/FeatureComparison';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 # Fair Money documentation
@@ -29,13 +30,16 @@ Follow this journey through the guides in order.
 
 ## What makes Fair Money different? {#comparison}
 
-You pay for the cabin in euros, dinner in Swiss francs and settle up at home. Which app fits your group depends on how you want to split bills and what you want to share.
+Fair Money gives you control over your expenses. Start right away, keep the history on your devices and run your own server if you wish.
 
-| Situation | Other apps | Fair Money |
-| --- | --- | --- |
-| **Dinner** | [Splitwise Pro](https://www.splitwise.com/pro) scans receipts and lets you assign individual items. | Enter €60 and split it into €15, €20 and €25. The app checks that the shares add up. |
-| **Travel with multiple currencies** | [Splid](https://splid.app/german/) works offline and can convert currencies automatically. | You can also record expenses offline. Euros and francs stay separate, so Jo might owe Mia €40 and Sam CHF 20. |
-| **Getting paid back** | [Tricount](https://tricount.com/) offers payment requests and reminders. | Jo sends €40 through a banking app or pays cash. Record the payment to see the updated balance. |
+<FeatureComparison/>
+
+**Reading the comparison.** A check means the feature is documented. A cross means the app does not offer it. A question mark means the linked sources do not establish support.
+
+- **Fair Money** encrypts entries on your devices. You only need a name to start. Each currency has its own balance. You enter receipts and payments yourself. [Expenses and settlements](flows/03-adding-expense.md) · [Synchronization](flows/04-synchronization.md)
+- **Splitwise Pro** offers receipt scanning and currency conversion. Splitwise’s privacy statement requires an account. [Pro features](https://www.splitwise.com/pro) · [Splitwise](https://www.splitwise.com/) · [Privacy](https://www.splitwise.com/privacy)
+- **Splid** works offline without signing up. It converts currencies and exports PDF statements. [Splid](https://splid.app/german/) · [App Store](https://apps.apple.com/us/app/splid-split-group-bills/id991473495)
+- **Tricount** offers payment requests. Its terms describe access without a login, offline use and multiple currencies. [Tricount](https://tricount.com/) · [Terms](https://www.tricount.com/documents/terms-conditions) · [Currency conversion](https://help.tricount.com/articles/how-can-i-manage-my-tricounts-and-expenses)
 
 ### What can the server see?
 

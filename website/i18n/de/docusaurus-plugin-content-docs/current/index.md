@@ -7,6 +7,7 @@ sidebar_label: Einstieg
 description: Teile Ausgaben, lerne die Technik kennen oder betreibe und entwickle Fair Money selbst.
 ---
 
+import FeatureComparison from '@site/src/components/FeatureComparison';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 # Dokumentation zu Fair Money
@@ -27,13 +28,16 @@ Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und be
 
 ## Was unterscheidet Fair Money von anderen Apps? {#comparison}
 
-Ihr bezahlt die Hütte in Euro, das Abendessen in Franken und erstattet euch die Kosten zu Hause. Welche App passt zu euch? Das hängt davon ab, wie ihr rechnen und welche Daten ihr weitergeben möchtet.
+Fair Money gibt euch die Kontrolle über eure Ausgaben. Ihr könnt direkt loslegen, den Verlauf auf euren Geräten behalten und den Server selbst betreiben.
 
-| Situation | Andere Apps | Fair Money |
-| --- | --- | --- |
-| **Restaurantrechnung** | Mit [Splitwise Pro](https://www.splitwise.com/pro) kannst du den Beleg scannen und einzelne Gerichte zuordnen. | Du gibst 60 € ein und verteilst sie zum Beispiel mit 15 €, 20 € und 25 €. Die App prüft die Summe. |
-| **Reise mit mehreren Währungen** | [Splid](https://splid.app/german/) kann Beträge automatisch umrechnen und funktioniert offline. | Ihr könnt ebenfalls offline buchen. Euro und Franken bleiben getrennt. Ihr seht beispielsweise, dass Jo Mia 40 € und Sam 20 CHF schuldet. |
-| **Geld zurückbekommen** | [Tricount](https://tricount.com/) bietet Zahlungsanfragen und Erinnerungen. | Jo überweist 40 € mit der eigenen Bank-App oder zahlt bar. Ihr tragt die Zahlung ein und seht sofort den neuen Saldo. |
+<FeatureComparison/>
+
+**So liest du den Vergleich.** Ein Häkchen steht für eine belegte Funktion. Ein Kreuz bedeutet, dass die App die Funktion nicht anbietet. Ein Fragezeichen steht für fehlende oder uneindeutige Angaben in den verlinkten Quellen.
+
+- **Fair Money** verschlüsselt die Einträge auf euren Geräten. Für eine neue Gruppe reicht ein Name. Die App führt je Währung einen eigenen Saldo. Ihr erfasst Belege und Zahlungen selbst. [Ausgaben und Ausgleich](flows/03-adding-expense.md) · [Synchronisierung](flows/04-synchronization.md)
+- **Splitwise Pro** bietet Belegscan und Währungsumrechnung. Splitwise verlangt laut Datenschutzerklärung ein Konto. [Pro-Funktionen](https://www.splitwise.com/pro) · [Splitwise](https://www.splitwise.com/) · [Datenschutz](https://www.splitwise.com/privacy)
+- **Splid** funktioniert ohne Anmeldung und offline. Die App rechnet Beträge um und exportiert Abrechnungen als PDF. [Splid](https://splid.app/german/) · [App Store](https://apps.apple.com/us/app/splid-split-group-bills/id991473495)
+- **Tricount** unterstützt Zahlungsanfragen. Die Nutzungsbedingungen beschreiben den Einstieg ohne Login, Offline-Nutzung und mehrere Währungen. [Tricount](https://tricount.com/) · [Nutzungsbedingungen](https://www.tricount.com/documents/terms-conditions) · [Währungsumrechnung](https://help.tricount.com/articles/how-can-i-manage-my-tricounts-and-expenses)
 
 ### Was erfährt der Server?
 

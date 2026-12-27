@@ -5,6 +5,7 @@
  *   PBKDF2 (600k iterations, SHA-256) for AES-256-GCM
  */
 
+const MAX_BACKUP_BYTES = 128 * 1024 * 1024;
 const PBKDF2_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
@@ -75,12 +76,15 @@ export async function encryptIdentity(identityJson: string, password: string): P
         ct: toBase64(ciphertext),
     };
 
-    return JSON.stringify(envelope, null, 2);
+    const file = JSON.stringify(envelope, null, 2);
+    if (file.length > MAX_BACKUP_BYTES) throw new Error('BACKUP_TOO_LARGE');
+    return file;
 }
 
 // ─── Import ───
 
 export async function decryptIdentity(fileContent: string, password: string): Promise<string> {
+    if (fileContent.length > MAX_BACKUP_BYTES) throw new Error('BACKUP_TOO_LARGE');
     let envelope: { v?: number; s?: unknown; iv?: unknown; ct?: unknown } | null;
     try {
         envelope = JSON.parse(fileContent);
@@ -94,6 +98,9 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
         throw new Error('INVALID_FILE');
     }
 
+    if (envelope.s.length !== 24 || envelope.iv.length !== 16 || envelope.ct.length > MAX_BACKUP_BYTES) {
+        throw new Error('INVALID_FILE');
+    }
     let salt, iv, ciphertext;
     try {
         salt = new Uint8Array(fromBase64(envelope.s));
@@ -120,8 +127,9 @@ export async function decryptIdentity(fileContent: string, password: string): Pr
     }
 }
 
-export function identityImportErrorKey(error: unknown): 'wrongPassword' | 'retiredBackup' | 'importError' {
+export function identityImportErrorKey(error: unknown): 'backupTooLarge' | 'wrongPassword' | 'retiredBackup' | 'importError' {
     if (error instanceof Error) {
+        if (error.message === 'BACKUP_TOO_LARGE') return 'backupTooLarge';
         if (error.message === 'WRONG_PASSWORD') return 'wrongPassword';
         if (error.message === 'RETIRED_BACKUP') return 'retiredBackup';
     }
@@ -129,6 +137,7 @@ export function identityImportErrorKey(error: unknown): 'wrongPassword' | 'retir
 }
 
 export function readFileAsText(file: File): Promise<string> {
+    if (file.size > MAX_BACKUP_BYTES) return Promise.reject(new Error('BACKUP_TOO_LARGE'));
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result as string);

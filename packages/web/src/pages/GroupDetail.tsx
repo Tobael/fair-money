@@ -43,8 +43,8 @@ export function GroupDetail() {
         try {
             await deleteGroup(groupId);
             navigate('/dashboard');
-        } catch (error) {
-            console.error('Failed to delete group', error);
+        } catch {
+            console.error('Failed to delete group');
         }
     };
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 import { WebSocket } from 'ws';
+import { RelayDatabase } from '../db.js';
 import { startRelay as createRelay, type RelayServer } from '../server.js';
 
 const capability = 'A'.repeat(43);
@@ -90,6 +91,37 @@ describe('protocol v3 relay', () => {
         expect((await pong).type).toBe('PONG');
         ws.close();
     });
+    it('rejects malformed encodings before allocating a namespace and rejects binary frames', async () => {
+        const ws = new WebSocket(wsUrl);
+        await waitForOpen(ws);
+        const invalid = waitForMessage<{ code: string }>(ws);
+        send(ws, { type: 'PUBLISH_OPERATION', groupId: groupId(), capability, operationId: operationId(), encryptedOperation: 'AA' });
+        expect((await invalid).code).toBe('INVALID_PARAMS');
+        const closed = waitForClose(ws);
+        ws.send(Buffer.from('{}'));
+        expect((await closed).code).toBe(1003);
+    });
+
+    it('keeps operation counts consistent across duplicate writes and cleanup', () => {
+        const db = new RelayDatabase(':memory:');
+        const id = groupId();
+        const op = operationId();
+        try {
+            db.registerGroup(id, capability);
+            db.storeOperation(id, op, Buffer.from('one'));
+            db.storeOperation(id, op, Buffer.from('one'));
+            expect(db.getOperationCount(id)).toBe(1);
+            db.consumeGroup(id);
+            expect(db.getOperationCount(id)).toBe(0);
+            db.registerGroup(id, capability);
+            db.storeOperation(id, op, Buffer.from('two'));
+            db.deleteNamespace(id);
+            expect(db.getOperationCount(id)).toBe(0);
+        } finally {
+            db.close();
+        }
+    });
+
     it('registers an empty group on first capability use and rejects a different capability', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws);
         const registered = waitForMessage<{ type: string; operations: unknown[] }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0 });

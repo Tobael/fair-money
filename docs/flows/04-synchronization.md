@@ -7,6 +7,7 @@ After the group history has reached your device, you can continue recording expe
 | Situation | What to do |
 |---|---|
 | You're offline or the relay is unavailable | Continue using groups whose history is stored on your device. Fair Money retries the updates when connectivity returns. |
+| Sync is incomplete | The relay advertised records that were missing or failed validation. Fair Money keeps valid records and retries the missing ones. Bring a member with the missing history online. |
 | Another device has yet to show an expense | Bring both devices online and allow synchronization to finish. |
 | A group is waiting for history | Ask a member who has the missing history to come online. Fair Money can then retrieve it. |
 | The relay has lost its copy or been replaced | A connected member with a sufficiently complete local history can republish the encrypted operations. |

@@ -158,10 +158,20 @@ describe('PWA installation promotion', () => {
         events.dispatchEvent(event);
         expect(event.defaultPrevented).toBe(false);
         expect(installation.getStatus()).toBe('embedded');
-        installation.continueHere();
+        installation.dismiss();
         expect(notify).toHaveBeenCalledOnce();
         expect(installation.getStatus()).toBe('hidden');
         expect(new BrowserInstallation(events, () => true, platform, true).getStatus()).toBe('hidden');
+    });
+
+    it('keeps a dismissed reminder hidden when the browser later offers installation', () => {
+        const events = new EventTarget();
+        const installation = new BrowserInstallation(events, () => false, 'android');
+        installation.dismiss();
+        events.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }));
+        expect(installation.getStatus()).toBe('hidden');
+        events.dispatchEvent(new Event('appinstalled'));
+        expect(installation.getStatus()).toBe('hidden');
     });
 
     it('retains the available prompt until a user initiates installation', async () => {

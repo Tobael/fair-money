@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 const indicators = {
     online: { icon: CloudCheck, colors: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
     syncing: { icon: RefreshCw, colors: 'border-amber-300 bg-amber-100 text-amber-900' },
+    incomplete: { icon: CloudOff, colors: 'border-amber-300 bg-amber-100 text-amber-900' },
     relayOffline: { icon: CloudOff, colors: 'border-amber-300 bg-amber-100 text-amber-900' },
     deviceOffline: { icon: WifiOff, colors: 'border-rule bg-sage text-ink' },
 };
@@ -14,6 +15,7 @@ export function ConnectionStatus({ online }: { online: boolean }) {
     const { t } = useI18n();
     const state = !online ? 'deviceOffline'
         : syncStatus === 'connected' ? 'online'
+        : syncStatus === 'incomplete' ? 'incomplete'
         : syncStatus === 'disconnected' ? 'relayOffline'
         : 'syncing';
     const { icon: Icon, colors } = indicators[state];

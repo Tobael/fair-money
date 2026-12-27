@@ -81,7 +81,12 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     // WebSocket server on same HTTP server
     const connectionsByIp = new Map<string, number>();
     let activeConnections = 0;
+    const wsOptions = {
+        maxFragments: 1024,
+        maxBufferedChunks: 4096,
+    };
     const wss = new WebSocketServer({
+        ...wsOptions,
         server: httpServer,
         maxPayload: config.maxWsMessageSizeBytes,
         verifyClient(info, done) {
@@ -143,9 +148,15 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
                 client.close(1000, 'Server shutting down');
             }
             wss.close();
+            // A peer that ignores the close handshake must not delay shutdown indefinitely.
+            const deadline = setTimeout(() => {
+                for (const client of wss.clients) client.terminate();
+                httpServer.closeAllConnections();
+            }, 2000);
             await new Promise<void>((resolve, reject) => {
                 httpServer.close((err) => (err ? reject(err) : resolve()));
             });
+            clearTimeout(deadline);
             db.close();
         },
     };

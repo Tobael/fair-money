@@ -1,4 +1,4 @@
-import { exchangeEncryptedSet } from '../sync/encrypted-set.js';
+import { IncompleteRelaySyncError, exchangeEncryptedSet } from '../sync/encrypted-set.js';
 import type { Transport } from '../sync/transport.js';
 import type { GroupServiceV3 } from './group-service.js';
 import { rotationAncestorsV3, rotationChainV3, rotationDescendantsV3 } from './rotation-policy.js';
@@ -54,6 +54,10 @@ export async function synchronizeGroupV3(service: GroupServiceV3, access: GroupA
         async accept(records) {
             if (!records.length) return;
             const result = await service.acceptRemoteOperations(access.groupId, records);
+            const retained = new Set((await service.getOperations(access.groupId)).map(op => op.operationId));
+            if (!result.waitingForHistory && records.some(record => !retained.has(record.operationId))) {
+                throw new IncompleteRelaySyncError();
+            }
             state = result.state;
             waitingForHistory = result.waitingForHistory;
         },

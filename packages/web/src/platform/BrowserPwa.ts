@@ -73,7 +73,7 @@ export class BrowserInstallation {
     private promptEvent: AppInstallPrompt | null = null;
     private installed = false;
     private readonly embedded: boolean;
-    private warningDismissed = false;
+    private dismissed = false;
     private readonly subscribers = new Set<() => void>();
     private readonly standalone: () => boolean;
 
@@ -97,14 +97,14 @@ export class BrowserInstallation {
     }
 
     getStatus = (): InstallationStatus => {
-        if (!this.platform || this.standalone()) return 'hidden';
-        if (this.embedded) return this.warningDismissed ? 'hidden' : 'embedded';
+        if (this.dismissed || !this.platform || this.standalone()) return 'hidden';
+        if (this.embedded) return 'embedded';
         if (this.installed) return 'installed';
         return this.promptEvent ? 'prompt' : 'manual';
     };
 
-    continueHere = (): void => {
-        this.warningDismissed = true;
+    dismiss = (): void => {
+        this.dismissed = true;
         this.notify();
     };
 

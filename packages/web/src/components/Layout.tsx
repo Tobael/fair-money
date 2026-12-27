@@ -24,10 +24,10 @@ export function Layout({ children }: { children: ReactNode }) {
             {persistenceWarning}
         </Alert>
     ) : null;
-    const relayUnavailable = syncStatus === 'disconnected' || syncStatus === 'reconnecting';
+    const relayUnavailable = syncStatus === 'incomplete' || syncStatus === 'disconnected' || syncStatus === 'reconnecting';
     const connectionWarning = !online || relayUnavailable ? (
         <Alert role="status">
-            {!online ? t.connection.offline : t.connection.relayUnavailable}
+            {!online ? t.connection.offline : syncStatus === 'incomplete' ? t.connection.incompleteWarning : t.connection.relayUnavailable}
         </Alert>
     ) : null;
 

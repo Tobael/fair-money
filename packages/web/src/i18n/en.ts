@@ -248,6 +248,8 @@ export interface Translations {
         recovery: string;
         title: string;
         installedTitle: string;
+        installSteps: string;
+        dismiss: string;
         installNow: string;
         installBenefits: string;
         launchInstalled: string;
@@ -316,6 +318,7 @@ export interface Translations {
         renameSuccess: string;
         importWarning: string;
         retiredBackup: string;
+        backupTooLarge: string;
         importError: string;
         wrongPassword: string;
         authorizedDevices: string;
@@ -352,6 +355,8 @@ export interface Translations {
     connection: {
         online: string;
         syncing: string;
+        incomplete: string;
+        incompleteWarning: string;
         relayOffline: string;
         deviceOffline: string;
         offline: string;
@@ -613,6 +618,8 @@ const en: Translations = {
         recovery: "Open this page in the browser or installed app that needs updating. The server version is shown below.",
         title: 'Install Fair Money — recommended',
         installedTitle: 'Fair Money is installed',
+        installSteps: 'How to install',
+        dismiss: 'Hide installation reminder',
         installNow: 'Install now',
         installBenefits: 'Open Fair Money from your Home Screen, even offline.',
         launchInstalled: 'Open Fair Money using its new app icon.',
@@ -681,6 +688,7 @@ const en: Translations = {
         renameSuccess: 'Name updated successfully!',
         importWarning: 'This will replace your current identity. Make sure you have a backup.',
         retiredBackup: 'This backup belongs to the retired protocol. Create a new identity or import a protocol v3 backup.',
+        backupTooLarge: 'This backup exceeds the 128 MiB file limit.',
         importError: 'Failed to import identity',
         wrongPassword: 'Wrong password',
         authorizedDevices: 'Authorized Devices',
@@ -717,6 +725,8 @@ const en: Translations = {
     connection: {
         online: 'Online',
         syncing: 'Syncing',
+        incomplete: 'Incomplete',
+        incompleteWarning: 'Sync is incomplete. The relay returned missing or invalid records. Another member with the missing history may need to come online.',
         relayOffline: 'Relay offline',
         deviceOffline: 'Offline',
         offline: 'You are offline. Changes remain saved on this device and will synchronize when a connection returns.',

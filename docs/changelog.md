@@ -5,6 +5,12 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
+## December 27, 2026 — candidate
+
+Mobile installation reminders now offer the native install button when available and expandable instructions otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
+
+The v3 notice can be dismissed for the current browser profile. Stale tabs cannot write after identity replacement or deletion. Backup files are limited to 128 MiB. Sync now reports missing or invalid advertised records and retries them. The relay limits WebSocket fragmentation, rejects malformed encodings and tracks operation totals without counting every row on each write.
+
 ## December 26, 2026 — v1.1.0 candidate
 
 New file exports accept passwords from eight characters and show live feedback in the transfer panel. A one-time QR code transfers the encrypted snapshot to a phone through the relay.

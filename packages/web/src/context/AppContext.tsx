@@ -16,7 +16,7 @@ import {
     InMemoryOperationStorageV3,
     groupAccessMatches,
     createGroupAccessV3,
-    IdentitySyncService,
+    IncompleteRelaySyncError, IdentitySyncService,
     projectIdentityDirectory,
     synchronizeGroupV3,
     type GroupStateV3,
@@ -50,7 +50,7 @@ interface GroupSummary {
     waitingForHistory?: boolean;
 }
 
-type SyncStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
+type SyncStatus = 'incomplete' | 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
 export type InviteLink = { url: string; capabilityId: string };
 type InviteTarget = { scope: 'targeted'; participantId: string } | { scope: 'any-unclaimed-slot-reusable' };
@@ -157,7 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setSyncStatus('connected');
             return result;
         } catch (error) {
-            setSyncStatus('disconnected');
+            setSyncStatus(error instanceof IncompleteRelaySyncError ? 'incomplete' : 'disconnected');
             throw error;
         }
     }, [groupServiceV3]);
@@ -257,10 +257,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 syncAgain.current = false;
                 setSyncStatus('connecting');
                 try {
+                    await operationStorageV3.assertCurrentSession();
                     const result = await identitySyncService.synchronize();
                     if (transferInProgress.current) return;
                     setGroupsWaitingForHistory(new Set([...result.waitingForHistory] as GroupId[]));
-                    setSyncStatus(result.errors.size ? 'disconnected' : 'connected');
+                    const incomplete = [...result.errors.values()].some(error => error instanceof IncompleteRelaySyncError);
+                    setSyncStatus(incomplete ? 'incomplete' : result.errors.size ? 'disconnected' : 'connected');
                     await refreshGroups();
                 } catch {
                     setSyncStatus('disconnected');
@@ -274,39 +276,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
             activeSyncs.current.delete(pending);
             fullSync.current = null;
         }
-    }, [identitySyncService, refreshGroups]);
+    }, [identitySyncService, refreshGroups, operationStorageV3]);
 
     const createGroup = useCallback(async (name: string) => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
 
-        try {
-            const state = await groupServiceV3.createGroup({
-                groupName: name,
-                creatorDisplayName: identity.displayName,
-                creator: identity.rootKeyPair,
-                rotationCoordinatorDevicePublicKey: identity.device.deviceKeyPair.publicKey,
-            });
-            const groupId = state.groupId as GroupId;
-            await groupServiceV3.authorizeDevice(
-                groupId,
-                identity.rootKeyPair,
-                identity.device.deviceKeyPair,
-                identity.device.deviceName,
-                deviceKeyAgreementPublicKey(identity.device),
-            );
-            const access = createGroupAccessV3(groupId, preferredRelayUrl);
-            await operationStorageV3.storeGroupAccess(access);
-            await identitySyncService?.shareGroup(groupId);
-            void synchronizeIdentityV3();
+        const state = await groupServiceV3.createGroup({
+            groupName: name,
+            creatorDisplayName: identity.displayName,
+            creator: identity.rootKeyPair,
+            rotationCoordinatorDevicePublicKey: identity.device.deviceKeyPair.publicKey,
+        });
+        const groupId = state.groupId as GroupId;
+        await groupServiceV3.authorizeDevice(
+            groupId,
+            identity.rootKeyPair,
+            identity.device.deviceKeyPair,
+            identity.device.deviceName,
+            deviceKeyAgreementPublicKey(identity.device),
+        );
+        const access = createGroupAccessV3(groupId, preferredRelayUrl);
+        await operationStorageV3.storeGroupAccess(access);
+        await identitySyncService?.shareGroup(groupId);
+        void synchronizeIdentityV3();
 
-            await refreshGroups();
+        await refreshGroups();
 
-            return groupId;
-        } catch (e) {
-            console.error('Failed to create group', e);
-            throw e;
-        }
+        return groupId;
     }, [identity, preferredRelayUrl, refreshGroups, groupServiceV3, operationStorageV3, identitySyncService, synchronizeIdentityV3]);
 
 
@@ -365,7 +362,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const exportIdentityBackup = useCallback(async () => {
         if (!identity) throw new Error('Identity not ready');
         if (await identitySyncService?.isRevoked()) throw new Error('Current device is revoked');
-        return exportIdentitySnapshot(identity, operationStorageV3);
+        await operationStorageV3.assertCurrentSession();
+        const snapshot = await exportIdentitySnapshot(identity, operationStorageV3);
+        await operationStorageV3.assertCurrentSession();
+        return snapshot;
     }, [identity, operationStorageV3, identitySyncService]);
 
     const updateIdentity = useCallback(async (updated: IdentityState) => {

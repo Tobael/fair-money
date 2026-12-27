@@ -35,4 +35,4 @@ export type {
 } from "./sync/index.js";
 export * from "./protocol-v3/index.js";
 export { publishIdentityHandoff, consumeIdentityHandoff, parseIdentityHandoff } from './sync/identity-handoff.js';
-export { exchangeEncryptedSet, createRelayForAccess } from './sync/encrypted-set.js';
+export { IncompleteRelaySyncError, exchangeEncryptedSet, createRelayForAccess } from './sync/encrypted-set.js';

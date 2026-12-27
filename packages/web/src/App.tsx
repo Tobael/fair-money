@@ -1,4 +1,4 @@
-import { lazy, useLayoutEffect, Suspense, type ReactNode } from 'react';
+import { lazy, useState, useLayoutEffect, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { I18nProvider, useI18n } from './i18n';
@@ -6,7 +6,9 @@ import { applicationRouteChanged } from './platform/BrowserPwa';
 import { Layout } from './components/Layout';
 import { Footer } from './components/Footer';
 import { Alert } from './components/ui/alert';
-import { Loader2 } from 'lucide-react';
+import { browserPreferences, savePreference } from './platform/BrowserPreferences';
+import { Button } from './components/ui/button';
+import { X, Loader2 } from 'lucide-react';
 
 const Onboarding = lazy(() => import('./pages/Onboarding').then(({ Onboarding }) => ({ default: Onboarding })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard }) => ({ default: Dashboard })));
@@ -28,8 +30,22 @@ const PublicLayout = ({ children }: { children: ReactNode }) => (
 
 function CutoverNotice() {
   const { locale } = useI18n();
+  const key = 'fair-money:cutover-v3-dismissed';
+  const [dismissed, setDismissed] = useState(() => {
+    try { return browserPreferences.getItem(key) === 'true'; }
+    catch { return false; }
+  });
+  if (dismissed) return null;
   return (
     <Alert role="status">
+      <Button type="button" className="float-right" variant="ghost" size="icon"
+        aria-label={locale === 'de' ? 'Hinweis schließen' : 'Dismiss protocol notice'}
+        onClick={() => {
+          savePreference(browserPreferences, key, 'true');
+          setDismissed(true);
+        }}>
+        <X aria-hidden="true" />
+      </Button>
       <strong>{locale === 'de' ? 'Fair Money verwendet jetzt Protokoll v3.' : 'Fair Money now uses protocol v3.'}</strong>{' '}
       {locale === 'de'
         ? 'Bisherige Identitäten, Gruppen und Einladungen gehören zum abgelösten Protokoll. Erstelle eine neue Identität oder importiere eine v3-Sicherung.'

@@ -22,6 +22,12 @@ export function createRelayForAccess(access: GroupAccessV3): Transport {
     return new RelayTransport({ url: url.toString(), groupCapabilities: { [relayNamespaceId(access)]: access.relayGroupCapability } });
 }
 
+export class IncompleteRelaySyncError extends Error {
+    constructor() {
+        super('Relay returned missing or invalid records');
+    }
+}
+
 /** Fetch, validate/merge, republish the durable set, then perform a read barrier. */
 export async function exchangeEncryptedSet<T>(options: {
     access: GroupAccessV3;
@@ -36,20 +42,29 @@ export async function exchangeEncryptedSet<T>(options: {
     const transport = options.transport ?? createRelayForAccess(access);
     const groupId = relayNamespaceId(access) as GroupId;
     const cipher = createRecordCipher(access);
-    const decode = (entries: TransportEntry[]) => {
+    let incomplete = false;
+    async function receive(ids: Set<string>, known: Set<string>) {
+        const requested = new Set([...ids].filter(id => !known.has(id)));
+        const entries = await transport.getOperationsByIds(groupId, [...requested]);
         const records: T[] = [];
         for (const entry of entries) {
+            if (!requested.has(entry.operationId)) {
+                incomplete = true;
+                continue;
+            }
             try {
-                records.push(options.parse(
-                    JSON.parse(new TextDecoder().decode(cipher.decrypt(decodeBase64(entry.encryptedOperation), entry.operationId))),
-                    entry.operationId,
-                ));
+                const bytes = cipher.decrypt(decodeBase64(entry.encryptedOperation), entry.operationId);
+                const record = options.parse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), entry.operationId);
+                if (options.id(record) !== entry.operationId) throw new Error('Record ID mismatch');
+                records.push(record);
+                requested.delete(entry.operationId);
             } catch {
-                // An untrusted relay may supply malformed or unauthentic records.
+                incomplete = true;
             }
         }
-        return records;
-    };
+        await options.accept(records);
+        if (requested.size) incomplete = true;
+    }
     const envelope = (record: T): TransportEntry => ({
         operationId: options.id(record),
         encryptedOperation: encodeBase64(cipher.encrypt(new TextEncoder().encode(JSON.stringify(record)), options.id(record))),
@@ -66,16 +81,16 @@ export async function exchangeEncryptedSet<T>(options: {
         const known = await (options.known ?? options.local)();
         const knownIds = new Set(known.map(options.id));
         const remoteIds = new Set(await transport.getOperationIds(groupId));
-        const received = decode(await transport.getOperationsByIds(groupId, [...remoteIds].filter(id => !knownIds.has(id))));
-        await options.accept(received);
+        await receive(remoteIds, knownIds);
         const missing = (await options.local()).filter(record => !remoteIds.has(options.id(record)));
         await publish(missing);
         if (missing.length) {
             const barrier = new Set(await transport.getOperationIds(groupId));
             if (missing.some(record => !barrier.has(options.id(record)))) throw new Error('Relay did not retain published records');
             const acceptedIds = new Set((await (options.known ?? options.local)()).map(options.id));
-            await options.accept(decode(await transport.getOperationsByIds(groupId, [...barrier].filter(id => !acceptedIds.has(id)))));
+            await receive(barrier, acceptedIds);
         }
+        if (incomplete) throw new IncompleteRelaySyncError();
     } finally {
         await transport.disconnectAll();
     }

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, signIdentityDirectoryRecord, type GroupId } from '@fair-money/core';
 import { IndexedDbOperationStorageV3 } from '../storage/IndexedDbOperationStorageV3';
 import { exportIdentitySnapshot, importIdentitySnapshot } from './identity-transfer';
-import { decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';
+import { readFileAsText, decryptIdentity, encryptIdentity, identityImportErrorKey } from './identity-export';
 
 const stores: IndexedDbOperationStorageV3[] = [];
 const names: string[] = [];
@@ -38,6 +38,10 @@ async function phone() {
 }
 
 describe('identity snapshot transfer across sessions', () => {
+    it('rejects oversized backups before reading the file', async () => {
+        await expect(readFileAsText({ size: 128 * 1024 * 1024 + 1 } as File)).rejects.toThrow('BACKUP_TOO_LARGE');
+    });
+
     it('requires eight characters for new exports', async () => {
         await expect(encryptIdentity('{}', '1234567')).rejects.toThrow('PASSWORD_TOO_SHORT');
         const encrypted = await encryptIdentity('{}', 'abcdefgh');

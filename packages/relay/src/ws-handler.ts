@@ -100,12 +100,17 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
     return function handleConnection(ws: WebSocket, _req: IncomingMessage, sourceIp = 'unknown'): void {
         let idle = setTimeout(() => ws.terminate(), Math.min(config.wsIdleTimeoutMs, 10_000));
         const reset = () => { clearTimeout(idle); idle = setTimeout(() => ws.terminate(), config.wsIdleTimeoutMs); };
-        ws.on('message', (raw) => {
+        ws.on('message', (raw, binary) => {
             if (!messageLimiter.consume(sourceIp)) { ws.close(1008, 'Message rate exceeded'); return; }
+            if (binary) { ws.close(1003, 'Text messages required'); return; }
             try {
                 const parsed = clientMessageSchema.safeParse(JSON.parse(raw.toString()));
                 if (!parsed.success) { error(ws, 'INVALID_PARAMS', 'Invalid message'); return; }
                 const msg = parsed.data;
+                if ('encryptedOperation' in msg && Buffer.from(msg.encryptedOperation, 'base64').toString('base64') !== msg.encryptedOperation) {
+                    error(ws, 'INVALID_PARAMS', 'Invalid base64 encoding');
+                    return;
+                }
                 if (msg.type === 'PING') { send(ws, { type: 'PONG' }); return; }
                 if ((msg.type === 'GET_OPERATIONS' || msg.type === 'CONSUME_OPERATIONS') && !readLimiter.consume(sourceIp)) {
                     send(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: 'Read rate exceeded', groupId: msg.groupId,
@@ -164,7 +169,8 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                 if (msg.type === 'SUBSCRIBE') { rooms.subscribe(msg.groupId, ws); return; }
                 if (msg.type === 'PUBLISH_OPERATION' || msg.type === 'PUBLISH_DISPOSABLE') {
                     const bytes = Buffer.from(msg.encryptedOperation, 'base64');
-                    if (disposable && db.getOperationCount(msg.groupId) > 0 && !db.hasOperation(msg.groupId, msg.operationId)) {
+                    const existing = db.hasOperation(msg.groupId, msg.operationId);
+                    if (disposable && db.getOperationCount(msg.groupId) > 0 && !existing) {
                         reject('GROUP_FULL', 'Disposable namespace contains a record'); return;
                     }
                     if (!bytes.length || bytes.length > config.maxOperationSizeBytes) { reject('OPERATION_SIZE', 'Invalid operation size'); return; }
@@ -175,18 +181,18 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                             operationId: msg.operationId, retryAfterMs: (publishAllowed ? uploadLimiter : publishLimiter).retryAfterMs(sourceIp) });
                         return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId) && !dailyUploadLimiter.consume(sourceIp, bytes.length)) {
+                    if (!existing && !dailyUploadLimiter.consume(sourceIp, bytes.length)) {
                         reject('DAILY_UPLOAD_LIMIT', 'Daily upload limit exceeded'); return;
                     }
                     if (db.getOperationCount(msg.groupId) >= config.maxOperationsPerGroup
-                        && !db.hasOperation(msg.groupId, msg.operationId)) {
+                        && !existing) {
                         reject('GROUP_FULL', 'Group is full'); return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId)
+                    if (!existing
                         && db.getGroupStoredBytes(msg.groupId) + bytes.length > config.maxGroupStorageBytes) {
                         reject('GROUP_STORAGE_FULL', 'Group storage limit reached'); return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId)
+                    if (!existing
                         && db.getTotalStoredBytes() + bytes.length > config.maxTotalStorageBytes) {
                         reject('RELAY_STORAGE_FULL', 'Relay storage limit reached'); return;
                     }

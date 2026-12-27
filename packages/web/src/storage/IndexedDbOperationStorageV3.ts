@@ -27,6 +27,7 @@ const GROUP_ACCESS = 'groupAccess';
 const DIRECTORY_RECORDS = 'directoryRecords';
 const HIDDEN_GROUPS = 'hiddenGroups';
 const IDENTITY = 'identity';
+const SESSION = 'session';
 
 interface StoredOperationV3 {
     operationId: string;
@@ -52,6 +53,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 /** Protocol v3 browser operation store. Open a separate database from retired protocols. */
 export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAccessStorageV3, IdentityStore {
     private readonly databaseName: string;
+    private session?: string | null;
     private connection?: Promise<IDBDatabase>;
 
     constructor(databaseName = DATABASE_NAME) {
@@ -89,6 +91,27 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
         });
     }
 
+    async assertCurrentSession(): Promise<void> {
+        const transaction = (await this.database).transaction(IDENTITY, 'readonly');
+        const generation = await requestResult(transaction.objectStore(IDENTITY).get(SESSION)) ?? null;
+        if (generation !== this.session) throw new Error('Identity changed. Reload the application.');
+    }
+
+    // Bind this instance to the identity loaded by its tab. Check the generation
+    // inside the same transaction as the write, including background sync writes.
+    private async writeTransaction(stores: string | string[]): Promise<IDBTransaction> {
+        const expected = this.session;
+        const database = await this.database;
+        const transaction = database.transaction([...new Set([IDENTITY, ...[stores].flat()])], 'readwrite');
+        const current = await requestResult(transaction.objectStore(IDENTITY).get(SESSION)) ?? null;
+        if ((expected !== undefined && expected !== current) || (this.session !== undefined && this.session !== current)) {
+            transaction.abort();
+            throw new Error('Identity changed. Reload the application.');
+        }
+        this.session = current;
+        return transaction;
+    }
+
     async putOperation(operation: SignedOperationV3): Promise<void> {
         await this.putOperations([operation]);
     }
@@ -96,7 +119,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
     async putOperations(operations: readonly SignedOperationV3[]): Promise<void> {
         if (!operations.length) return;
         const parsed = operations.map(operation => signedOperationV3Schema.parse(operation));
-        const transaction = (await this.database).transaction(OPERATIONS, 'readwrite');
+        const transaction = await this.writeTransaction(OPERATIONS);
         const done = transactionDone(transaction);
         const store = transaction.objectStore(OPERATIONS);
         try {
@@ -125,7 +148,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
             throw new Error('Group changed since preview');
         }
         const additions = appendBatchV3({ history, actor }, changes);
-        const transaction = (await this.database).transaction(OPERATIONS, 'readwrite');
+        const transaction = await this.writeTransaction(OPERATIONS);
         const done = transactionDone(transaction);
         const store = transaction.objectStore(OPERATIONS);
         try {
@@ -182,14 +205,16 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
         });
         const parsedIdentity = identity ? this.validateIdentity(identity) : identity;
         const parsedDirectoryRecords = directoryRecords.map((record) => parseIdentityDirectoryRecord(record, record.ownerRootPublicKey, record.directoryId));
-        const transaction = (await this.database).transaction([OPERATIONS, GROUP_ACCESS, DIRECTORY_RECORDS, HIDDEN_GROUPS, IDENTITY], 'readwrite');
+        const transaction = await this.writeTransaction([OPERATIONS, GROUP_ACCESS, DIRECTORY_RECORDS, HIDDEN_GROUPS, IDENTITY]);
         const done = transactionDone(transaction);
+        const nextSession = crypto.randomUUID();
         const operationsStore = transaction.objectStore(OPERATIONS);
         const accessStore = transaction.objectStore(GROUP_ACCESS);
         operationsStore.clear();
         accessStore.clear();
         if (parsedIdentity === null) transaction.objectStore(IDENTITY).clear();
         else if (parsedIdentity) transaction.objectStore(IDENTITY).put(parsedIdentity, 'current');
+        transaction.objectStore(IDENTITY).put(nextSession, SESSION);
         transaction.objectStore(DIRECTORY_RECORDS).clear();
         transaction.objectStore(HIDDEN_GROUPS).clear();
         for (const record of parsedDirectoryRecords) transaction.objectStore(DIRECTORY_RECORDS).put(record);
@@ -200,11 +225,12 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
             }
         }
         await done;
+        this.session = nextSession;
     }
 
     // Compound keys keep presentation preferences separate from deletion markers.
     async setArchived(groupId: string, archived: boolean): Promise<void> {
-        const transaction = (await this.database).transaction(HIDDEN_GROUPS, 'readwrite');
+        const transaction = await this.writeTransaction(HIDDEN_GROUPS);
         const store = transaction.objectStore(HIDDEN_GROUPS);
         const key = ['archive', groupId];
         if (archived) store.put(true, key);
@@ -220,7 +246,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
     }
 
     async deleteGroup(groupId: string): Promise<void> {
-        const transaction = (await this.database).transaction([OPERATIONS, GROUP_ACCESS, HIDDEN_GROUPS], 'readwrite');
+        const transaction = await this.writeTransaction([OPERATIONS, GROUP_ACCESS, HIDDEN_GROUPS]);
         transaction.objectStore(HIDDEN_GROUPS).delete(['archive', groupId]);
         transaction.objectStore(HIDDEN_GROUPS).put(true, groupId);
         const store = transaction.objectStore(OPERATIONS);
@@ -232,7 +258,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
 
     async storeGroupAccess(access: GroupAccessV3): Promise<void> {
         const parsed = groupAccessV3Schema.parse(access);
-        const transaction = (await this.database).transaction(GROUP_ACCESS, 'readwrite');
+        const transaction = await this.writeTransaction(GROUP_ACCESS);
         const store = transaction.objectStore(GROUP_ACCESS);
         const existing = await requestResult(store.get(parsed.groupId)) as GroupAccessV3 | undefined;
         if (existing && !groupAccessMatches(existing, parsed)) {
@@ -249,7 +275,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
     async commitKeyRotation(previous: GroupAccessV3, expectedIds: string[], additions: SignedOperationV3[], next: GroupAccessV3): Promise<void> {
         const parsed = groupAccessV3Schema.parse(next);
         if (parsed.groupId !== previous.groupId) throw new Error('Rotation group mismatch');
-        const transaction = (await this.database).transaction([GROUP_ACCESS, OPERATIONS, HIDDEN_GROUPS], 'readwrite');
+        const transaction = await this.writeTransaction([GROUP_ACCESS, OPERATIONS, HIDDEN_GROUPS]);
         const done = transactionDone(transaction);
         const accesses = transaction.objectStore(GROUP_ACCESS);
         const operations = transaction.objectStore(OPERATIONS);
@@ -285,7 +311,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
     }
 
     async deleteGroupAccess(groupId: string): Promise<void> {
-        const transaction = (await this.database).transaction(GROUP_ACCESS, 'readwrite');
+        const transaction = await this.writeTransaction(GROUP_ACCESS);
         transaction.objectStore(GROUP_ACCESS).delete(groupId);
         await transactionDone(transaction);
     }
@@ -299,13 +325,18 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
 
     async loadIdentity(): Promise<StoredIdentity | null> {
         const transaction = (await this.database).transaction(IDENTITY, 'readonly');
-        const stored = await requestResult(transaction.objectStore(IDENTITY).get('current')) as StoredIdentity | undefined;
+        const store = transaction.objectStore(IDENTITY);
+        const [stored, generation] = await Promise.all([
+            requestResult(store.get('current')) as Promise<StoredIdentity | undefined>,
+            requestResult(store.get(SESSION)),
+        ]);
+        if (this.session === undefined) this.session = generation ?? null;
         return stored ? this.validateIdentity(stored) : null;
     }
 
     /** Check writes before onboarding. The probe exists only inside this transaction. */
     async checkWritable(): Promise<void> {
-        const transaction = (await this.database).transaction(IDENTITY, 'readwrite');
+        const transaction = await this.writeTransaction(IDENTITY);
         const store = transaction.objectStore(IDENTITY);
         store.put(true, 'write-probe');
         const read = store.get('write-probe');
@@ -316,10 +347,16 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
 
     async saveIdentity(identity: StoredIdentity): Promise<void> {
         const parsed = this.validateIdentity(identity);
-        const transaction = (await this.database).transaction(IDENTITY, 'readwrite');
+        const transaction = await this.writeTransaction(IDENTITY);
         const done = transactionDone(transaction);
-        transaction.objectStore(IDENTITY).put(parsed, 'current');
+        const store = transaction.objectStore(IDENTITY);
+        const previous = await requestResult(store.get('current')) as StoredIdentity | undefined;
+        const changed = previous?.device.deviceKeyPair.publicKey !== parsed.device.deviceKeyPair.publicKey;
+        const nextSession = changed ? crypto.randomUUID() : this.session;
+        if (changed) store.put(nextSession, SESSION);
+        store.put(parsed, 'current');
         await done;
+        this.session = nextSession;
     }
 
     async getDirectoryRecords(directoryId: string): Promise<IdentityDirectoryRecord[]> {
@@ -330,7 +367,7 @@ export class IndexedDbOperationStorageV3 implements OperationStorageV3, GroupAcc
 
     async putDirectoryRecords(records: IdentityDirectoryRecord[]): Promise<void> {
         const parsed = records.map((record) => parseIdentityDirectoryRecord(record, record.ownerRootPublicKey, record.directoryId));
-        const transaction = (await this.database).transaction(DIRECTORY_RECORDS, 'readwrite');
+        const transaction = await this.writeTransaction(DIRECTORY_RECORDS);
         const done = transactionDone(transaction);
         for (const record of parsed) transaction.objectStore(DIRECTORY_RECORDS).put(record);
         await done;

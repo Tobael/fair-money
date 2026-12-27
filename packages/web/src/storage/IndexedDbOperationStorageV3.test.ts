@@ -146,6 +146,9 @@ describe('IndexedDbOperationStorageV3', () => {
         expect(await reopened.loadIdentity()).toEqual({ root, device });
         await storage.replaceGroups([], [], null);
         expect(await reopened.loadIdentity()).toBeNull();
+        await expect(reopened.saveIdentity({ root, device })).rejects.toThrow('Identity changed');
+        await expect(reopened.storeGroupAccess(root.directoryAccess)).rejects.toThrow('Identity changed');
+        expect(await storage.loadIdentity()).toBeNull();
     });
 
     it('rejects malformed operations before writing', async () => {

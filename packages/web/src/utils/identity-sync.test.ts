@@ -261,10 +261,29 @@ describe('automatic identity group discovery', () => {
         });
         await d.sourceSync.synchronize(d.relay.transport);
         const result = await d.targetSync.synchronize(d.relay.transport);
-        expect(result.errors.has(first.state.groupId)).toBe(false);
+        expect(result.errors.has(first.state.groupId)).toBe(true);
         const target = new GroupServiceV3(d.target);
         expect(Object.values((await target.getGroupState(first.state.groupId))!.expenses)).toHaveLength(1);
         expect(await d.target.getOperation(invalidId)).toBeNull();
+    });
+
+    it('reports an advertised but missing revocation and retries on the next sync', async () => {
+        const d = await devices();
+        await d.targetSync.synchronize(d.relay.transport);
+        await d.sourceSync.synchronize(d.relay.transport);
+        await d.sourceSync.revokeDevice(d.browser.device.deviceKeyPair.publicKey);
+        await d.sourceSync.synchronize(d.relay.transport);
+        const id = d.identity.directoryAccess.groupId;
+        const partial = (access: GroupAccessV3) => ({
+            ...d.relay.transport(access),
+            getOperationsByIds: async () => [],
+        });
+        const result = await d.targetSync.synchronize(partial);
+        expect(result.errors.has(id)).toBe(true);
+        expect(result.revoked).toBe(false);
+        const retry = await d.targetSync.synchronize(d.relay.transport);
+        expect(retry.errors.size).toBe(0);
+        expect(retry.revoked).toBe(true);
     });
 
     it('rejects forged and cross-identity directory records without replacing local access', async () => {
@@ -276,7 +295,7 @@ describe('automatic identity group discovery', () => {
         expect(() => parseIdentityDirectoryRecord(own, d.identity.rootKeyPair.publicKey, d.identity.directoryAccess.groupId)).toThrow();
         await exchangeEncryptedSet({ access: d.identity.directoryAccess, transport: d.relay.transport(d.identity.directoryAccess), local: async () => [forged], id: (record) => record.recordId, parse: (value) => value as typeof forged, accept: async () => {} });
         const result = await d.sourceSync.synchronize(d.relay.transport);
-        expect(result.errors.has(d.identity.directoryAccess.groupId)).toBe(false);
+        expect(result.errors.has(d.identity.directoryAccess.groupId)).toBe(true);
         expect(await d.sourceSync.isRevoked()).toBe(false);
         const directory = projectIdentityDirectory(await d.sourceSync.records());
         expect(directory.devices.get(d.identity.device.deviceKeyPair.publicKey)).toBe('Phone');

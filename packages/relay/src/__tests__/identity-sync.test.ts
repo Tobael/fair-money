@@ -6,7 +6,7 @@ import {
     createDeviceIdentity, deviceKeyAgreementPublicKey, createGroupAccessV3, createRootIdentity, GroupServiceV3, IdentitySyncService,
     groupAccessFromInviteV3, parseInviteV3, synchronizeGroupV3, createRelayForAccess, relayNamespaceId, type GroupId,
     InMemoryOperationStorageV3, type GroupAccessV3, type IdentityDirectoryRecord, type IdentitySyncStorage, type SignedOperationV3,
-    generateKeyPair, signOperationV3, exchangeEncryptedSet,
+    generateKeyPair, signOperationV3, exchangeEncryptedSet, IncompleteRelaySyncError,
     publishIdentityHandoff, consumeIdentityHandoff, parseIdentityHandoff,
 } from '@fair-money/core';
 import { startRelay } from '../server.js';
@@ -83,9 +83,8 @@ describe('identity discovery through the real relay', () => {
             const storage = new InMemoryOperationStorageV3();
             const persisted = vi.spyOn(storage, 'putOperations');
             const receiver = new GroupServiceV3(storage);
-            const result = await synchronizeGroupV3(receiver, access);
-            expect(result.waitingForHistory).toBe(false);
-            expect(Object.keys(result.state!.expenses)).toHaveLength(count);
+            await expect(synchronizeGroupV3(receiver, access)).rejects.toBeInstanceOf(IncompleteRelaySyncError);
+            expect(Object.keys((await receiver.getGroupState(access.groupId))!.expenses)).toHaveLength(count);
             expect(persisted).toHaveBeenCalledTimes(1);
             expect(await storage.getOperation(poisoned.operationId)).toBeNull();
             expect(await storage.getOperation(descendant.operationId)).toBeNull();

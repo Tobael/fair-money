@@ -24,13 +24,7 @@ function Comparison() {
       <h2 id="comparison-title">
         <Translate id="home.compare.title">What makes Fair Money different?</Translate>
       </h2>
-      <p>
-        <Translate id="home.compare.pitch">Your group holds the keys. Your devices keep the history. You can even run the server that syncs your expenses.</Translate>
-      </p>
       <FeatureComparison/>
-      <Link to="/guide/#comparison">
-        <Translate id="home.compare.more">How the features compare and where the data comes from</Translate>
-      </Link>
     </section>
   );
 }

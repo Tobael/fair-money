@@ -11,7 +11,8 @@ const features = [
   ['Start without registering', 'Ohne Anmeldung starten', 'ynyy'],
   ['Record expenses offline', 'Ausgaben offline erfassen', 'yyyy'],
   ['Export a PDF statement', 'Abrechnung als PDF exportieren', 'y?y?'],
-  ['Automatic currency conversion', 'Währungen automatisch umrechnen', 'nyyy'],
+  ['Separate balances by currency', 'Getrennte Salden je Währung', 'yy?n'],
+  ['Automatic currency conversion', 'Automatische Währungsumrechnung', 'nyyy'],
   ['Scan receipts', 'Belege scannen', 'ny??'],
   ['Send payment requests', 'Zahlungen anfordern', 'n??y'],
 ];
@@ -22,8 +23,19 @@ export default function FeatureComparison() {
   const labels = de
     ? {y: 'Ja', n: 'Nein', '?': 'Nicht belegt'}
     : {y: 'Yes', n: 'No', '?': 'Unconfirmed'};
-  const marks = {y: '✓', n: '×', '?': '?'};
-  const mark = code => <span className={styles.mark} data-value={code}>{marks[code]}</span>;
+  const marks = {y: '✓', n: '×', '?': '–'};
+  const sources = [
+    'https://github.com/Tobael/fair-money',
+    'https://www.splitwise.com/pro',
+    'https://splid.app/german/',
+    'https://tricount.com/',
+  ];
+  const unknown = de ? 'In den Herstellerangaben nicht belegt.' : 'Unconfirmed in product documentation.';
+  const tips = {
+    'Separate balances by currency': de ? 'Euro und Franken bleiben getrennt.' : 'Euros and francs stay separate.',
+    'Automatic currency conversion': de ? 'Die App rechnet Beträge in eine gemeinsame Währung um.' : 'The app converts amounts into a common currency.',
+    'Restore the server from a member’s device': de ? 'Ein vollständiger Verlauf genügt, um ein leeres Relay erneut zu befüllen.' : 'One complete history can repopulate an empty relay.',
+  };
 
   return (
     <div className={styles.matrix}>
@@ -31,10 +43,9 @@ export default function FeatureComparison() {
         <thead>
           <tr>
             <th scope="col">{de ? 'Funktion' : 'Feature'}</th>
-            <th scope="col">Fair Money</th>
-            <th scope="col">Splitwise Pro</th>
-            <th scope="col">Splid</th>
-            <th scope="col">Tricount</th>
+            {['Fair Money', 'Splitwise Pro', 'Splid', 'Tricount'].map((name, index) => (
+              <th key={name} scope="col"><a href={sources[index]}>{name}</a></th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -42,18 +53,24 @@ export default function FeatureComparison() {
             <tr key={english}>
               <th scope="row">{de ? german : english}</th>
               {[...values].map((code, index) => (
-                <td key={index} aria-label={labels[code]}>{mark(code)}</td>
+                <td key={index}>
+                  <span className={styles.mark} data-value={code} aria-label={labels[code]} role="img">
+                    {marks[code]}
+                  </span>
+                  {code === '?' || tips[english] ? (
+                    <sup className={styles.help}>
+                      <button type="button" aria-label={code === '?' ? unknown : tips[english]}
+                        onClick={event => event.currentTarget.focus()}
+                        onKeyDown={event => { if (event.key === 'Escape') event.currentTarget.blur(); }}>?</button>
+                      <span role="tooltip">{code === '?' ? unknown : tips[english]}</span>
+                    </sup>
+                  ) : null}
+                </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-      <div className={styles.legend}>
-        {Object.keys(labels).map(code => (
-          <span key={code}>{mark(code)} {labels[code]}</span>
-        ))}
-        <small>{de ? 'Stand Dezember 2026' : 'December 2026'}</small>
-      </div>
     </div>
   );
 }

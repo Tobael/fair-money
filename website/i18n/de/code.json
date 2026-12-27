@@ -411,11 +411,5 @@
   },
   "home.compare.title": {
     "message": "Was unterscheidet Fair Money von anderen Apps?"
-  },
-  "home.compare.pitch": {
-    "message": "Ihr habt die Schlüssel. Eure Geräte speichern den Verlauf. Und wenn ihr wollt, betreibt ihr sogar den Server für den Abgleich selbst."
-  },
-  "home.compare.more": {
-    "message": "Zum Vergleich mit Quellen"
   }
 }

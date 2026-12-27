@@ -12,7 +12,7 @@ const features = [
   ['Record expenses offline', 'Ausgaben offline erfassen', 'yyyy'],
   ['Export a PDF statement', 'Abrechnung als PDF exportieren', 'y?y?'],
   ['Separate balances by currency', 'Getrennte Salden je Währung', 'yy?n'],
-  ['Automatic currency conversion', 'Automatische Währungsumrechnung', 'nyyy'],
+  ['Automatic currency conversion', 'Automatische Währungsumrechnung', 'yyyy'],
   ['Scan receipts', 'Belege scannen', 'ny??'],
   ['Send payment requests', 'Zahlungen anfordern', 'n??y'],
 ];
@@ -33,7 +33,7 @@ export default function FeatureComparison() {
   const unknown = de ? 'In den Herstellerangaben nicht belegt.' : 'Unconfirmed in product documentation.';
   const tips = {
     'Separate balances by currency': de ? 'Euro und Franken bleiben getrennt.' : 'Euros and francs stay separate.',
-    'Automatic currency conversion': de ? 'Die App rechnet Beträge in eine gemeinsame Währung um.' : 'The app converts amounts into a common currency.',
+    'Automatic currency conversion': de ? 'Fair Money zeigt den Gegenwert zum EZB-Tageskurs. Die Buchung bleibt in der Originalwährung.' : 'Fair Money shows the equivalent at the daily ECB rate. Entries keep their original currency.',
     'Restore the server from a member’s device': de ? 'Ein vollständiger Verlauf genügt, um ein leeres Relay erneut zu befüllen.' : 'One complete history can repopulate an empty relay.',
   };
 
@@ -52,7 +52,7 @@ export default function FeatureComparison() {
           {features.map(([english, german, values]) => (
             <tr key={english}>
               <th scope="row">{de ? german : english}</th>
-              {[...values].map((code, index) => (
+              {values.split('').map((code, index) => (
                 <td key={index}>
                   <span className={styles.mark} data-value={code} aria-label={labels[code]} role="img">
                     {marks[code]}

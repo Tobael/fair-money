@@ -11,6 +11,7 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
+import { CurrencyConversion } from './CurrencyConversion';
 import { ConfirmationAction } from './ConfirmationAction';
 
 function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
@@ -102,6 +103,13 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: s
                             ))}
                         </section>
                 ))}
+                {currencies.length > 0 && <CurrencyConversion rows={Object.values(state.participants)
+                    .map(person => ({
+                        id: person.participantId, label: person.displayName,
+                        amounts: currencies.map(({ currency }) => ({
+                            currency, amount: BigInt(state.balances[currency][person.participantId] ?? 0),
+                        })).filter(item => item.amount !== 0n),
+                    })).filter(row => row.amounts.length > 0)} />}
                 {busy && <p role="status">{text.settling}</p>}
                 {failed && <Alert>{text.settlementFailed}</Alert>}
                 {payments.length > 0 && (

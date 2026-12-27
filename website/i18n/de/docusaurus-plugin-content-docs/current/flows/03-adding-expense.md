@@ -10,7 +10,13 @@ Du kannst alle eingetragenen Personen berücksichtigen, auch vor ihrem Beitritt.
 
 Bei 120 Euro für drei Personen ergeben gleiche Anteile je 40 Euro. Mit den Anteilen 2, 1 und 1 entfallen 60, 30 und 30 Euro auf die drei Personen. Bei Prozenten muss die Summe 100 ergeben. Für Beträge und Prozente verteilt die App den Rest automatisch auf noch unbearbeitete Felder. Bei der Verteilung nach Gewichten erhalten die größten Bruchteile zuerst eine zusätzliche Einheit. Bei Gleichstand zählt die Reihenfolge der Personen.
 
-Die Anzeige berücksichtigt die Nachkommastellen der Währung. Es findet keine Umrechnung statt. Gespeichert werden die endgültigen Beträge. Beim Bearbeiten oder Wiederholen erscheinen sie deshalb als individuelle Beträge.
+Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speichert die genauen Anteile in der Originalwährung. Beim Bearbeiten oder Wiederholen erscheinen dieselben Beträge.
+
+## Währungsumrechnung mit Tageskursen
+
+Wähle unter **Umrechnung in** eine Währung. Die App zeigt den ungefähren Gegenwert beim Erfassen einer Ausgabe, bei den Gruppensalden und in deiner Übersicht. Das Datum neben dem Ergebnis zeigt den Stand der letzten verfügbaren [EZB-Referenzkurse](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html). An Wochenenden und Feiertagen kann der Kurs älter sein. Dein Gerät lädt die öffentliche Kurstabelle über [Frankfurter](https://frankfurter.dev/), ohne Beträge oder Gruppendaten zu senden. Offline nutzt die App die letzte gespeicherte Tabelle. Fehlt ein Kurs, zeigt sie für die betroffene Summe einen Hinweis.
+
+Die Umrechnung dient der Orientierung. Ausgaben, Anteile und Zahlungen bleiben in ihrer Originalwährung. Dein Browser merkt sich die gewählte Anzeigewährung.
 
 ## Suchen und bearbeiten
 

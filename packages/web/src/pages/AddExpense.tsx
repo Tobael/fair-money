@@ -6,6 +6,7 @@ import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3, type Expens
 import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';
+import { CurrencyConversion } from '../components/CurrencyConversion';
 import { CategoryInput } from '../components/CategoryInput';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -158,6 +159,9 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                             </Select>
                         </div>
                     </div>
+                    {total > 0 && total <= MAX_AMOUNT_MINOR_UNITS_V3 && <CurrencyConversion rows={[
+                        { label: labels.amountLabel, amounts: [{ currency, amount: BigInt(total) }] },
+                    ]} />}
                     {total > MAX_AMOUNT_MINOR_UNITS_V3 && <Alert>{locale === 'de' ? 'Der Betrag überschreitet das Limit.' : 'The amount exceeds the limit.'} {formatMoney(BigInt(MAX_AMOUNT_MINOR_UNITS_V3), currency, locale)}</Alert>}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>

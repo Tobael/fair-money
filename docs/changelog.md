@@ -7,6 +7,8 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
+The expense form, group balances and dashboard now show approximate conversions using the latest available ECB reference rates. The browser caches the table for offline use. The feature comparison now keeps its checkmarks visible after React hydration.
+
 The home page and guide compare Fair Money, Splitwise Pro, Splid and Tricount in a feature table with links to the product documentation.
 
 The category picker suggests previously used names and accepts new ones. **Manage group** has tabs for export, import, history and local deletion. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.

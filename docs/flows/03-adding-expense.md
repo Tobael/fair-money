@@ -10,7 +10,13 @@ With participants in the group, record what each person paid and how the cost sh
 
 Splitting EUR 120 equally among three people gives EUR 40 each. Shares of 2, 1 and 1 allocate EUR 60, 30 and 30. Percentages must add up to 100. For amounts and percentages the form distributes the remainder among untouched fields. Weighted splits award leftover minor units to the largest fractions first, using participant order for ties.
 
-The form uses the currency’s decimal precision. No conversion takes place. The group stores final amounts, so editing or repeating an expense opens the exact individual amounts.
+The form uses the currency’s decimal precision. The group stores the exact shares in the original currency, so editing or repeating an expense opens the same amounts.
+
+## Daily currency conversion
+
+Choose **Convert to** when entering an expense, viewing group balances or checking your dashboard. The approximate value uses the latest available [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), with the publication date shown beside the result. Weekends and holidays can mean an earlier date. Your device downloads the public rate table from [Frankfurter](https://frankfurter.dev/) without sending group data or amounts. The last saved table works offline. If a rate is missing, the app leaves the affected total blank.
+
+The conversion is for reference. Expenses, shares and payments stay in their original currencies. The display currency is saved in this browser.
 
 ## Search and edit
 

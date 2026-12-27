@@ -15,7 +15,7 @@ Add friends by name before they join. Use the shared relay or host your own. If 
 - **Move your data.** Review Splitwise, Excel and CSV imports, export PDF or CSV and transfer your identity and history using an encrypted backup.
 - **Work offline.** Devices keep a local, signed, tamper-evident operation history and exchange encrypted updates through a [self-hostable relay](docs/relay-self-hosting.md).
 
-The 1.1.0 candidate uses protocol v3. The planned January 1, 2027 cutover requires new identities and groups. See the [changelog](docs/changelog.md) for the current status.
+Fair Money 1.1.0 uses protocol v3. The December 27, 2026 cutover requires new identities and groups. You can also import an existing v3 backup. See the [changelog](docs/changelog.md) for the current status.
 
 Keep devices [up to date](https://money.betz.coffee/docs/flows/04-synchronization/). Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
 

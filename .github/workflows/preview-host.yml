@@ -1,16 +1,26 @@
 name: Install branch previews
 on:
   workflow_dispatch:
-  push:
-    branches: [protocol-v3-cutover]
-    paths: [.github/workflows/preview-host.yml, scripts/previews/**]
+  workflow_run:
+    workflows: [ci, deploy]
+    types: [completed]
+  delete:
+  pull_request_target:
+    types: [closed]
 permissions:
   contents: read
   actions: read
 concurrency: fair-money-preview-host
 jobs:
   install:
-    if: github.ref == 'refs/heads/protocol-v3-cutover' || github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       ((github.event.workflow_run.name == 'ci' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch != 'main') ||
+        (github.event.workflow_run.name == 'deploy' && github.event.workflow_run.head_branch == 'main')))
     runs-on: ubuntu-latest
     steps:
       - name: Connect WireGuard
@@ -44,40 +54,39 @@ jobs:
       - name: Check out the trusted preview installer
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: refs/heads/main
           persist-credentials: false
-      - name: Prepare the isolated v3 configuration and storage
+      - name: Reconcile verified branch heads
         env:
           USERNAME: ${{ secrets.SSH_USER }}
           HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
-          DEPLOY_ENV_FILE: ${{ secrets.ENV_FILE }}
         run: |
           set -euo pipefail
           target="$USERNAME@$HOSTNAME_PREVIEW"
-          umask 077
-          config="$(mktemp)"
-          trap 'rm -f "$config"' EXIT
-          sed -e 's/^SPLITLEDGER_/FAIR_MONEY_/' -e 's/^MAX_CONNECTIONS_PER_IP=50$/MAX_CONNECTIONS_PER_IP=10/' \
-            -e 's/^WS_IDLE_TIMEOUT_MS=300000$/WS_IDLE_TIMEOUT_MS=60000/' <<< "$DEPLOY_ENV_FILE" > "$config"
-          for key in FAIR_MONEY_DOMAIN FAIR_MONEY_RELAY_DOMAIN RELAY_ADMIN_TOKEN; do
-            grep -q "^$key=." "$config"
-          done
-          awk 'index($0, "RELAY_ADMIN_TOKEN=") == 1 && length(substr($0, 19)) >= 32 { found=1 } END { exit !found }' "$config"
-          docker compose --env-file "$config" config --quiet
-          ssh "$target" 'umask 077; install -d -m 700 ~/fair-money; test ! -e ~/fair-money/.env; cat > ~/fair-money/.env' < "$config"
-          ssh "$target" 'bash -s' <<'REMOTE'
+          ssh -o ConnectTimeout=20 "$target" 'install -d -m 700 ~/.local/share/fair-money-previews'
+          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.gateway,Dockerfile.docs,docs.conf,hosted.config.cjs} \
+            "$target:.local/share/fair-money-previews/"
+          ssh -o ServerAliveInterval=20 "$target" 'bash -s' <<'REMOTE'
             set -euo pipefail
-            test "$(stat -c %a ~/fair-money/.env)" = 600
-            test "$(docker inspect fair-money-relay --format '{{index .Config.Labels "com.docker.compose.project"}}')" = splitledger
-            docker exec fair-money-relay test -s /app/data/relay.db
-            image="$(docker inspect fair-money-relay --format '{{.Image}}')"
-            docker run --rm --network none --read-only --user 0:0 --cap-drop ALL --cap-add CHOWN \
-              -v /docker-compose-services/fair-money-data:/app/data --entrypoint /bin/sh "$image" -eu -c '
-                test -z "$(ls -A /app/data)"
-                chown 1000:1000 /app/data
-              '
-            test "$(stat -c %u:%g /docker-compose-services/fair-money-data)" = 1000:1000
-            echo "v3 directory ready"
-            docker inspect fair-money-web fair-money-relay --format '{{.Name}} {{.State.Status}}'
+            cd ~/.local/share/fair-money-previews
+            flock -w 900 preview.lock python3 -B reconcile.py
+            docker inspect fm-preview-main-docs-1 --format '{{.Name}} {{.State.Health.Status}}'
+            for path in /docs/ /docs/de/; do
+              docker exec fm-preview-main-docs-1 wget -q -O /dev/null "http://127.0.0.1:8080$path"
+            done
+            if ! test -e deployed/protocol-v3-cutover; then
+              test -z "$(docker ps -aq --filter label=com.docker.compose.project=fm-preview-protocol-v3-cutover)"
+              test -z "$(docker volume ls -q --filter label=com.docker.compose.project=fm-preview-protocol-v3-cutover)"
+              echo 'Cutover preview and relay volume removed'
+            fi
+            if systemctl --user is-enabled fair-money-previews.timer >/dev/null 2>&1; then
+              systemctl --user disable --now fair-money-previews.timer
+            fi
+            entry='*/5 * * * * cd "$HOME/.local/share/fair-money-previews" && flock -n preview.lock python3 -B reconcile.py 2>&1 | logger -t fair-money-previews'
+            current="$(crontab -l 2>/dev/null || true)"
+            if grep -Fxq "$entry" <<< "$current"; then
+              awk -v entry="$entry" '$0 != entry' <<< "$current" | crontab -
+            fi
           REMOTE
       - name: Disconnect WireGuard
         if: always()

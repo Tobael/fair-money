@@ -51,6 +51,6 @@ Start with the [design principles](design/00-overview.md) to explore the archite
 
 ## Project status
 
-The [1.1.0 candidate](changelog.md) uses protocol v3. The planned January 1, 2027 cutover requires a new identity and new groups. If you already have a v3 backup, you can import it.
+With [Fair Money 1.1.0](changelog.md), protocol v3 takes effect on December 27, 2026. Create a new identity and new groups. If you already have a v3 backup, you can import it.
 
 Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. The cryptographic protocol still requires external review. [See how Fair Money protects a shared expense](security.mdx) or read the [changelog](changelog.md).

@@ -5,7 +5,9 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-## December 27, 2026 — 1.1.0 candidate
+## December 27, 2026 — Fair Money 1.1.0
+
+**Protocol v3** replaces the previous test version. Create a new identity and groups or import a v3 backup. Earlier invitations and backups belong to the retired protocol. The app uses a separate IndexedDB database and the relay has its own new database. [Cutover](https://github.com/Tobael/fair-money/issues/1) · [Changes](https://github.com/Tobael/fair-money/pull/2)
 
 - **Receipt splits** — Choose participants for an item or a selection. Split equally, by amount, by percentage or by shares. The app reads the item column separately.
 - **Self-hosting** — The guide explains public access requirements and uses Docker Compose as an example.
@@ -26,7 +28,7 @@ Both invitation types now allow direct entry. This candidate uses authenticated 
 
 ## December 23, 2026 — Protocol v3 candidate
 
-Target cutover is January 1, 2027. The candidate establishes ML-DSA-65 signing, independent ML-KEM-768 device credentials, mandatory possession proofs and direct membership through invitations, authenticated relay envelopes, confirmed inventory synchronization and encrypted identity snapshots. Implementation and release status are tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2). See the [candidate verification record](manual-web-test-results.md).
+The initial target was January 1, 2027. The candidate establishes ML-DSA-65 signing, independent ML-KEM-768 device credentials, mandatory possession proofs and direct membership through invitations, authenticated relay envelopes, confirmed inventory synchronization and encrypted identity snapshots. Implementation and release status are tracked in [issue #1](https://github.com/Tobael/fair-money/issues/1) and [PR #2](https://github.com/Tobael/fair-money/pull/2). See the [candidate verification record](manual-web-test-results.md).
 
 The web app now validates data without dynamic JavaScript compilation. The web container removes the invalid IPv6 WebSocket source from its content security policy.
 

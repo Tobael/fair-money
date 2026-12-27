@@ -1,6 +1,6 @@
 # Protocol v3 candidate verification
 
-Candidate [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), prepared December 23, 2026. Target cutover January 1, 2027. Follow [issue #1](https://github.com/Tobael/fair-money/issues/1) and [draft PR #2](https://github.com/Tobael/fair-money/pull/2).
+Candidate [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60780329ff65e48fb153be6dba), prepared December 23, 2026. The original target was January 1, 2027. Follow [issue #1](https://github.com/Tobael/fair-money/issues/1) and [PR #2](https://github.com/Tobael/fair-money/pull/2).
 
 ## Automated verification for the December 23 build
 
@@ -15,7 +15,7 @@ Candidate [e3e9dfa](https://github.com/Tobael/fair-money/commit/e3e9dfaa8437bf60
 | Web and relay container smoke tests | Passed |
 | [GitHub CI](https://github.com/Tobael/fair-money/actions/runs/51284289086) and [documentation CI](https://github.com/Tobael/fair-money/actions/runs/51284289026) | Passed |
 
-## Physical device verification
+## Physical device verification for the December 23 build
 
 Run the [manual test plan](manual-web-test-plan.md) on the candidate deployment. Record web and relay commit, hardware, OS, browser or messenger version, test date, result, and sanitized evidence. None of the physical-device checks for this candidate have been recorded yet.
 
@@ -32,4 +32,4 @@ Run the [manual test plan](manual-web-test-plan.md) on the candidate deployment.
 
 ## Release readiness
 
-External cryptographic and protocol review, privacy/legal review and verification of operator retention and subprocessors remain outstanding. Physical-device validation and deployment preparation are tracked in issue #1. The candidate is pending cutover approval.
+External cryptographic and protocol review, privacy/legal review and verification of operator retention and subprocessors remain outstanding. Physical-device validation and deployment preparation are tracked in issue #1. The project owner authorized the cutover on December 27. The [release checklist](https://github.com/Tobael/fair-money/issues/1) records representative installed PWA tests. The [December 27 CI](https://github.com/Tobael/fair-money/actions/runs/52162651851) passed 290 tests for the application build.

@@ -56,6 +56,8 @@ The project publishes a preview for each branch after successful push CI. Each p
 
 Open `https://<branch-name>-money.betz.coffee/` for the app and `/docs/` for the guide. Branch names that cannot be DNS labels use a slug with a hash suffix. Use test identities and verify invitations, WebSockets, relay health and both language versions.
 
+The workflow on `main` checks the current branch head before publishing. Production uses the protected `.env` in the project directory on the server. The first v3 deployment archives the previous installation and the stopped SQLite database.
+
 ## Build and preview the documentation
 
 The Docusaurus website reads the existing `docs/` Markdown and protocol fixtures directly. Keep each topic in that source directory and add new pages to `website/sidebars.js`.

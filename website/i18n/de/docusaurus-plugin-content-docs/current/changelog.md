@@ -5,7 +5,9 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
-## 27. Dezember 2026 – Kandidat für 1.1.0
+## 27. Dezember 2026 – Fair Money 1.1.0
+
+**Protokoll v3** ersetzt die bisherige Testversion. Lege eine neue Identität und neue Gruppen an oder importiere eine v3-Sicherung. Frühere Einladungen und Sicherungen gehören zum abgelösten Protokoll. Die App verwendet eine eigene IndexedDB und das Relay eine separate Datenbank. [Umstellung](https://github.com/Tobael/fair-money/issues/1) · [Änderungen](https://github.com/Tobael/fair-money/pull/2)
 
 - **Aufteilung vom Beleg** – Wähle die Beteiligten pro Position oder für mehrere markierte Positionen aus. Die Aufteilung unterstützt gleiche Beträge, feste Beträge, Prozente und Anteile. Die App liest die Artikelspalte separat.
 - **Relay-Betrieb** – Die Anleitung erklärt die Anforderungen an den öffentlichen Zugang und zeigt Docker Compose als Beispiel.
@@ -26,7 +28,7 @@ Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwen
 
 ## 23. Dezember 2026 – Protokoll-v3-Kandidat
 
-Die Umstellung ist für den 1. Januar 2027 geplant. Der Kandidat führt ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, obligatorische Besitznachweise und direkten Beitritt per Einladung, authentifizierte Relay-Daten, bestätigten Inventarabgleich und verschlüsselte Identitätssicherungen ein. Änderungen und Freigabe stehen in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [Entwurfs-PR #2](https://github.com/Tobael/fair-money/pull/2). Die [Prüfergebnisse](manual-web-test-results.md) dokumentieren den Kandidatenstand.
+Ursprünglich war die Umstellung für den 1. Januar 2027 geplant. Der Kandidat führt ML-DSA-65-Signaturen, unabhängige ML-KEM-768-Geräteschlüssel, obligatorische Besitznachweise und direkten Beitritt per Einladung, authentifizierte Relay-Daten, bestätigten Inventarabgleich und verschlüsselte Identitätssicherungen ein. Änderungen und Freigabe stehen in [Issue #1](https://github.com/Tobael/fair-money/issues/1) und [PR #2](https://github.com/Tobael/fair-money/pull/2). Die [Prüfergebnisse](manual-web-test-results.md) dokumentieren den Kandidatenstand.
 
 Die Web-App validiert Daten jetzt ohne dynamische JavaScript-Kompilierung. Der Webcontainer entfernt die ungültige IPv6-WebSocket-Quelle aus seiner Content Security Policy.
 

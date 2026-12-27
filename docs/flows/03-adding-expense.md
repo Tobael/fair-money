@@ -16,15 +16,15 @@ The form uses the currency’s decimal precision. The group stores the exact sha
 
 When adding an expense, choose **Take receipt photo** or **Choose image**. Photograph the receipt straight on in even light. Include the price column and the total. The image can be up to 15 MB.
 
-1. Compare the printed total with the sum of the items. Correct prices, add missing rows or remove duplicates. Use **±** to change the sign of a credit.
-2. Select the items you want. Assign them individually or use **Assign selection** to assign them together. Fair Money splits the remaining selected items equally.
+1. Compare the printed total with the item sum. Tap a price to correct it. Open the arrow on a row to edit its name, change the sign with **±** or remove the row.
+2. Select one or more items and choose **Split**. Tap the participants and choose **Equal**, **Custom**, **Percent** or **Shares**. You can also split a single item from its row. Items without an assignment are shared equally among everyone.
 3. **Apply selection** copies the subtotal and calculated shares to the form. **Apply total** uses the printed amount. Check the currency, date and split before saving.
 
 ### How recognition works
 
 Fair Money adjusts local contrast to make text in shadows easier to read. A web worker runs [Tesseract.js](https://github.com/naptha/tesseract.js) with the WebAssembly build of Tesseract. The app includes English and German language models.
 
-Optical character recognition (OCR) returns the text and the position of each line. Fair Money looks for amounts and labels such as **Total**. When it detects a separate price column, it reads that column again and checks individual amounts. This helps distinguish unit prices from line totals.
+Optical character recognition (OCR) returns the text and the position of each line. Fair Money looks for amounts and labels such as **Total**. When it detects a separate price column, it reads names and prices separately and checks individual amounts. This helps distinguish unit prices from line totals.
 
 Folds, faint print and closely spaced numbers can lead to missing or incorrect prices. When the app detects a price column, each item includes a crop of the original photo. Check the prices even when the totals agree.
 

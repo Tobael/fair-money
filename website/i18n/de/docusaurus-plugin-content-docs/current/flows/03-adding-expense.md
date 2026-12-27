@@ -16,15 +16,15 @@ Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speich
 
 Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Fotografiere den Beleg möglichst gerade und bei gleichmäßigem Licht. Die Preisspalte und der Zahlbetrag sollten vollständig zu sehen sein. Das Bild darf bis zu 15 MB groß sein.
 
-1. Vergleiche nach dem Scan den Zahlbetrag mit der Summe der Positionen. Korrigiere Preise, ergänze fehlende Zeilen oder entferne doppelte Einträge. Mit **±** wechselst du das Vorzeichen einer Gutschrift.
-2. Markiere die gewünschten Positionen. Weise sie einzeln oder über **Auswahl zuweisen** gemeinsam einer Person zu. Die übrigen markierten Positionen teilt Fair Money gleichmäßig auf.
+1. Vergleiche den Zahlbetrag mit der Summe der Positionen. Tippe auf einen Preis, um ihn zu korrigieren. Über den Pfeil in der Zeile kannst du den Namen ändern, mit **±** das Vorzeichen wechseln oder die Zeile entfernen.
+2. Markiere eine oder mehrere Positionen und wähle **Aufteilen**. Tippe auf die Namen der Beteiligten und wähle **Gleichmäßig**, **Beträge**, **Prozent** oder **Anteile**. Unter dem Pfeil kannst du auch eine einzelne Position aufteilen. Ohne eigene Zuordnung teilen sich alle die Kosten gleichmäßig.
 3. **Auswahl übernehmen** trägt die Teilsumme und die berechneten Anteile ein. Mit **Gesamtbetrag übernehmen** verwendest du den Zahlbetrag. Prüfe Währung, Datum und Aufteilung vor dem Speichern.
 
 ### So funktioniert die Erkennung
 
 Fair Money erhöht den Kontrast im Bild, damit die Schrift auch bei Schatten besser sichtbar ist. Ein Web Worker liest den Text mit [Tesseract.js](https://github.com/naptha/tesseract.js) und der WebAssembly-Version von Tesseract. Die App liefert die Sprachmodelle für Deutsch und Englisch mit.
 
-Die Texterkennung (OCR) liefert Text und die Position der Zeilen im Bild. Fair Money sucht nach Beträgen und Begriffen wie **Zu bezahlen**. Erkennt die App eine getrennte Preisspalte, liest sie diese zusätzlich aus und prüft einzelne Beträge erneut. So lassen sich etwa Stückpreise und Zeilensummen besser unterscheiden.
+Die Texterkennung (OCR) liefert Text und die Position der Zeilen im Bild. Fair Money sucht nach Beträgen und Begriffen wie **Zu bezahlen**. Erkennt die App eine getrennte Preisspalte, liest sie Artikel und Preise getrennt und prüft einzelne Beträge erneut. So lassen sich etwa Stückpreise und Zeilensummen besser unterscheiden.
 
 Knicke, schwacher Druck und eng stehende Zahlen können zu fehlenden oder falschen Preisen führen. Bei erkannter Preisspalte siehst du den Bildausschnitt neben der jeweiligen Position. Auch bei passender Gesamtsumme lohnt sich der Blick auf die Einzelpreise.
 

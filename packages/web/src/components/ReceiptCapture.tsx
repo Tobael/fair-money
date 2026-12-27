@@ -85,39 +85,46 @@ export function ReceiptCapture({ currency, members, onApply }: {
                     <Upload className="size-4" />{de ? 'Bild wählen' : 'Choose image'}
                 </Button>
             </div>
-            {busy && <div className="flex items-center justify-between gap-2">
+            {busy && <div className="flex items-center justify-between gap-2 rounded-xl bg-sage px-3 py-2">
                 <div className="flex-1">
-                    <p role="status">{de ? 'Beleg wird lokal gelesen' : 'Reading receipt on this device'} · {progress} %</p>
-                    <progress className="h-2 w-full accent-forest" aria-label={de ? 'Scanfortschritt' : 'Scan progress'}
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold">
+                        <span role="status">{de ? 'Beleg wird lokal gelesen' : 'Reading receipt on this device'}</span>
+                        <span className="tabular-nums">{progress} %</span>
+                    </div>
+                    <progress className="receipt-progress" aria-label={de ? 'Scanfortschritt' : 'Scan progress'}
                         value={progress} max={100} />
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={clear}>{t.common.cancel}</Button>
             </div>}
             {failed && <Alert>{de ? 'Beleg nicht lesbar. Wähle ein scharfes Foto bis 15 MB oder trage die Daten manuell ein.'
                 : 'Could not read the receipt. Try a clear photo up to 15 MB or enter the details manually.'}</Alert>}
-            {receipt && <section className="space-y-2 rounded-lg border border-rule bg-sage p-3">
-                <p role="status" className="font-semibold">{de ? 'Erkannte Angaben prüfen' : 'Review detected details'}</p>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                    {receipt.description && <><dt>{t.addExpense.descriptionLabel}</dt><dd className="break-words">{receipt.description}</dd></>}
-                    {receipt.date && <><dt>{t.addExpense.date}</dt><dd>{receipt.date}</dd></>}
-                    <dt className="self-center">{de ? 'Gesamtbetrag' : 'Total'}</dt>
-                    <dd className="flex items-center gap-2">
-                        <Input aria-label={de ? 'Gesamtbetrag' : 'Total'} inputMode="decimal" maxLength={14}
-                            value={receipt.amount ?? ''} onChange={event => setReceipt({ ...receipt, amount: event.target.value })} />
-                        {receipt.currency ?? currency}
-                    </dd>
-                </dl>
-                {!receipt.amount && <p>{de ? 'Kein eindeutiger Gesamtbetrag. Bitte manuell eingeben.' : 'No clear total. Enter it manually.'}</p>}
-                {receipt.amount && !receipt.currency && <p>{de ? 'Währung prüfen' : 'Check the currency'}</p>}
+            {receipt && <section className="overflow-hidden rounded-xl border border-rule bg-white">
+                <div className="bg-sage px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                        <p role="status" className="font-semibold">{de ? 'Erkannte Angaben prüfen' : 'Review detected details'}</p>
+                        <Button type="button" size="sm" variant="ghost" onClick={clear}>
+                            <RotateCcw className="size-4" />{de ? 'Verwerfen' : 'Discard'}
+                        </Button>
+                    </div>
+                    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
+                        {receipt.description && <><dt>{t.addExpense.descriptionLabel}</dt><dd className="break-words">{receipt.description}</dd></>}
+                        {receipt.date && <><dt>{t.addExpense.date}</dt><dd>{receipt.date}</dd></>}
+                        <dt className="self-center">{de ? 'Gesamtbetrag' : 'Total'}</dt>
+                        <dd className="flex items-center justify-end gap-2">
+                            <Input className="h-10 max-w-32 text-right text-lg font-bold tabular-nums" aria-label={de ? 'Gesamtbetrag' : 'Total'} inputMode="decimal" maxLength={14}
+                                value={receipt.amount ?? ''} onChange={event => setReceipt({ ...receipt, amount: event.target.value })} />
+                            {receipt.currency ?? currency}
+                        </dd>
+                    </dl>
+                    {!receipt.amount && <p>{de ? 'Kein eindeutiger Gesamtbetrag. Bitte manuell eingeben.' : 'No clear total. Enter it manually.'}</p>}
+                    {receipt.amount && !receipt.currency && <p className="text-right text-xs text-muted">{de ? 'Währung prüfen' : 'Check the currency'}</p>}
+                </div>
                 {receipt.items && <ReceiptItems receipt={receipt} currency={currency} members={members} apply={apply} />}
-                <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" variant={receipt.items ? 'secondary' : 'default'}
+                <div className="p-3">
+                    <Button type="button" size="sm" className="w-full" variant={receipt.items ? 'ghost' : 'default'}
                         disabled={!!receipt.items && !(itemAmount(receipt.amount ?? '', precision(receipt.currency ?? currency)) > 0)}
                         onClick={() => apply(receipt)}>
                         {receipt.items ? (de ? 'Gesamtbetrag übernehmen' : 'Apply total') : (de ? 'Übernehmen' : 'Apply')}
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={clear}>
-                        <RotateCcw className="size-4" />{de ? 'Verwerfen' : 'Discard'}
                     </Button>
                 </div>
             </section>}

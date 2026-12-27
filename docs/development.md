@@ -52,13 +52,9 @@ The relay integration tests require local HTTP and WebSocket access. See the [te
 
 ## Branch previews
 
-The homelab checks the repository every five minutes. It publishes only the current head of a successful push and keeps the previous preview while CI is pending or fails. Merging or deleting the branch removes the app, documentation, network and disposable relay volume. A new push after a merge can start a fresh preview.
+The project publishes a preview for each branch after successful push CI. Each preview includes an app, relay and documentation in both languages. The previous version stays available until the update. Merging or deleting the branch removes the preview and its relay storage.
 
-For `protocol-v3-cutover`, the application uses `https://protocol-v3-cutover-money.betz.coffee/` and the documentation uses `https://protocol-v3-cutover-money.betz.coffee/docs/`. Branch names that cannot be DNS labels use a lowercase slug with a hash suffix. The main documentation is served at `https://money.betz.coffee/docs/`.
-
-The trusted installation workflow copies the files in `scripts/previews/` to the homelab and enables the user timer. Each preview has a private network for the web app and the relay, a separate SQLite volume, and an ingress gateway. The gateway exposes only `/ws/v3` and `/api/v3/health` on the relay. The documentation has its own container. Only the gateway and documentation connect to Traefik's ingress network. The production app and relay use their own deployment.
-
-The existing Cloudflare peer check and rate limits apply to these routes. Each preview uses a single-level hostname and serves both languages below `/docs/`. The origin uses Traefik's DNS challenge. Use disposable identities and groups. Verify the invitation page, relay health, WSS, English and German documentation, and branch cleanup after a merge.
+Open `https://<branch-name>-money.betz.coffee/` for the app and `/docs/` for the guide. Branch names that cannot be DNS labels use a slug with a hash suffix. Use test identities and verify invitations, WebSockets, relay health and both language versions.
 
 ## Build and preview the documentation
 

@@ -7,6 +7,8 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — 1.1.0 candidate
 
+- **Receipt splits** — Choose participants for an item or a selection. Split equally, by amount, by percentage or by shares. The app reads the item column separately.
+- **Self-hosting** — The guide explains public access requirements and uses Docker Compose as an example.
 - **[Receipt scanning](flows/03-adding-expense.md#scan-a-receipt)** — Scan English and German receipts locally, track progress, correct prices and assign selected items. [Scanning](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5) · [Items](https://github.com/Tobael/fair-money/commit/90a94250dbb859f17224dffd56ba0ed6c56f7589)
 - **Expenses and balances** — The category picker suggests existing names. Approximate conversions use the latest available ECB reference rates, cached for offline use. [Categories](https://github.com/Tobael/fair-money/commit/e47e6d98295ffdb2f4af76cb9f9d3c9730b074ce) · [Conversions](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768)
 - **Group management** — Export, import, history and local deletion have separate tabs. PDF statements show payments and shares by person. Map Excel or CSV columns and switch tabs without losing the import preview. [Group management](https://github.com/Tobael/fair-money/commit/5a66f201c3e998a948dc7e88e1ca29a13ec8346c)
@@ -20,7 +22,7 @@ New file exports accept passwords from eight characters and show live feedback i
 
 Loading an invitation connects directly to the group relay. The join screen shows the address only when the relay differs from your default. Both onboarding and invitations now use shorter instructions and clearer keyboard focus.
 
-Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The homelab hosts branch previews with their own web app, relay and documentation. A merge removes the preview.
+Both invitation types now allow direct entry. This candidate uses authenticated invitation formats 9 and 10 and requires fresh test groups. CI now runs for every branch push. The project hosts branch previews with their own web app, relay and documentation. A merge removes the preview.
 
 ## December 23, 2026 — Protocol v3 candidate
 

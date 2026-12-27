@@ -3,9 +3,10 @@ import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3, type ExpenseDataV3 } from '@fair-money/core';
-import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
+import { useExpenseSplit } from '../hooks/useExpenseSplit';
+import { ExpenseSplitFields } from '../components/ExpenseSplitFields';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
-import { ArrowLeft, Check, X } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { CurrencyConversion } from '../components/CurrencyConversion';
 import { ReceiptCapture } from '../components/ReceiptCapture';
 import { CategoryInput } from '../components/CategoryInput';
@@ -14,8 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-type Mode = 'equal' | 'custom' | 'percent' | 'shares';
 
 export function AddExpense() {
     const groupId = useParams().id as GroupId;
@@ -62,49 +61,11 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
     const digits = precision(currency);
     const [amount, setAmount] = useState(() => initial ? decimal(initial.amountMinorUnits, digits) : '');
     const [paidBy, setPaidBy] = useState(initial?.paidBy ?? mine ?? '');
-    const [mode, setMode] = useState<Mode>(initial ? 'custom' : 'equal');
-    const [excluded, setExcluded] = useState(() => new Set(initial ? ids.filter(id => !initial.splits[id]) : []));
-    const [values, setValues] = useState<Record<string, string>>(() => initial
-        ? Object.fromEntries(ids.map(id => [id, decimal(initial.splits[id] ?? 0, digits)])) : {});
-    const [manual, setManual] = useState(() => new Set<string>());
+    const split = useExpenseSplit(members, amount, currency, initial?.splits);
+    const { total, splits } = split;
     const [reason, setReason] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [failed, setFailed] = useState(false);
-    const eligible = ids.filter(id => !excluded.has(id));
-    const total = amountToMinorUnits(amount, digits);
-    const percent = mode === 'percent';
-    const inputs = mode === 'shares' ? Object.fromEntries(ids.map(id => [id, values[id] ?? '1']))
-        : initial && mode === 'custom' && !manual.size && Object.keys(values).length ? values
-            : rebalanceCustomSplits(ids, percent ? '100' : amount, excluded, manual, values, percent ? 2 : digits);
-    const parts = ids.map(id => excluded.has(id) ? 0 : amountToMinorUnits(inputs[id], mode === 'custom' ? digits : 2));
-    const validParts = parts.every(Number.isSafeInteger);
-    const sum = validParts ? parts.reduce((acc, n) => acc + n, 0) : NaN;
-    function preview() {
-        if (!(total > 0) || total > MAX_AMOUNT_MINOR_UNITS_V3 || !eligible.length) return null;
-        if (mode === 'equal') return equalParticipantSplits(ids, total, excluded);
-        if (mode === 'custom') return sum === total ? Object.fromEntries(ids.map((id, i) => [id, parts[i]])) : null;
-        return weightedSplits(ids, total, parts, percent);
-    }
-    const splits = preview();
-
-    function switchMode(next: Mode) {
-        if (next === mode) return;
-        setMode(next);
-        setManual(new Set());
-        setValues({});
-    }
-
-    function toggle(id: string) {
-        const next = new Set(excluded);
-        if (next.has(id)) next.delete(id);
-        else if (eligible.length > 1) next.add(id);
-        setExcluded(next);
-        const fixed = new Set(manual);
-        fixed.delete(id);
-        setManual(fixed);
-        if (!fixed.size && mode !== 'shares') setValues({});
-    }
-
     async function save() {
         if (!splits || !ids.includes(paidBy) || !description.trim() || !date || submitting) return;
         setSubmitting(true);
@@ -145,13 +106,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                     {!initial && <ReceiptCapture members={members} currency={currency} onApply={receipt => {
                         if (receipt.description) setDescription(receipt.description);
                         else if (!description && receipt.amount) setDescription(locale === 'de' ? 'Einkauf' : 'Purchase');
-                        if (receipt.splits) {
-                            const places = precision(receipt.currency ?? currency);
-                            setMode('custom');
-                            setExcluded(new Set(ids.filter(id => !receipt.splits?.[id])));
-                            setManual(new Set(ids));
-                            setValues(Object.fromEntries(ids.map(id => [id, decimal(receipt.splits?.[id] ?? 0, places)])));
-                        }
+                        if (receipt.splits) split.setSplits(receipt.splits, receipt.currency ?? currency);
                         if (receipt.date) setDate(receipt.date);
                         if (receipt.currency) setCurrency(receipt.currency);
                         if (receipt.amount) setAmount(receipt.amount);
@@ -192,35 +147,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                             {members.map(({ participantId, displayName }) => <option key={participantId} value={participantId}>{displayName}{mine === participantId ? ` (${t.common.you})` : ''}</option>)}
                         </Select>
                     </div>
-                    <fieldset className="space-y-2">
-                        <legend className="text-sm font-semibold">{labels.splitLabel}</legend>
-                        <div className="grid grid-cols-2 gap-1 rounded-lg bg-sage p-1 sm:grid-cols-4">
-                            {(['equal', 'custom', 'percent', 'shares'] as const).map(item => (
-                                <Button key={item} size="sm" variant={mode === item ? 'default' : 'ghost'} aria-pressed={mode === item}
-                                    onClick={() => switchMode(item)}>{labels[item]}</Button>
-                            ))}
-                        </div>
-                        <p className="text-xs text-muted">{mode === 'custom' || percent ? labels.customSplitHelp : labels.selectPeople}</p>
-                        {members.map(({ participantId: id, displayName }) => (
-                            <div key={id} className={`flex flex-wrap items-center gap-2 rounded-lg border border-rule p-2 text-sm ${excluded.has(id) ? '' : 'bg-sage/60'}`}>
-                                <Button variant="ghost" size="sm" className="min-w-20 flex-1 justify-start px-1" onClick={() => toggle(id)}
-                                    aria-pressed={!excluded.has(id)} disabled={!excluded.has(id) && eligible.length === 1}>
-                                    {excluded.has(id) ? <X className="size-4" /> : <Check className="size-4 text-emerald-700" />}
-                                    <span className="truncate">{displayName}</span>
-                                </Button>
-                                {mode !== 'equal' && <label className="flex items-center gap-1">
-                                    <Input className="w-24 text-right" inputMode="decimal" value={excluded.has(id) ? '0' : inputs[id]}
-                                        aria-label={displayName} maxLength={24} disabled={excluded.has(id)} onChange={event => {
-                                            setManual(new Set(manual).add(id));
-                                            setValues({ ...values, [id]: event.target.value });
-                                        }} />{percent && '%'}
-                                </label>}
-                                {splits && mode !== 'custom' && <strong>{formatMoney(BigInt(splits[id]), currency, locale)}</strong>}
-                            </div>
-                        ))}
-                        {amount && !splits && <Alert>{!(total > 0) || !validParts ? labels.invalidAmount : percent ? labels.percentHint
-                            : mode === 'custom' ? labels.splitMismatch(decimal(sum, digits), decimal(total, digits)) : labels.weightsHint}</Alert>}
-                    </fieldset>
+                    <ExpenseSplitFields split={split} />
                     {edit && <div><Label htmlFor="reason">{labels.reason}</Label><Input id="reason" value={reason} maxLength={500} onChange={event => setReason(event.target.value)} /></div>}
                     {failed && <Alert>{labels.saveFailed}</Alert>}
                     <div className="flex gap-2">

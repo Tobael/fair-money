@@ -1,6 +1,6 @@
 import type { Line, Page, PSM, Worker } from 'tesseract.js';
 import { parseReceipt, type ReceiptItem } from '../utils/receipt';
-import { receiptImage } from './receiptImage';
+import { receiptColumns, receiptImage } from './receiptImage';
 
 const maxBytes = 15 * 1024 * 1024;
 const maxPixels = 32_000_000;
@@ -31,7 +31,7 @@ export async function readReceipt(file: File, signal: AbortSignal, currency: str
     const worker = await createWorker('deu+eng', OEM.LSTM_ONLY, {
         logger: ({ status, progress: fraction }) => {
             if (signal.aborted || stage === 100) return;
-            if (status === 'recognizing text') progress(Math.round(stage + fraction * (stage === 25 ? 45 : stage === 70 ? 14 : 8)));
+            if (status === 'recognizing text') progress(Math.round(stage + fraction * (stage === 25 ? 35 : stage === 60 ? 10 : stage === 70 ? 14 : 8)));
             else if (!stage) progress(10 + Math.round(fraction * 14));
         },
         workerPath: '/ocr/worker.js',
@@ -50,25 +50,40 @@ export async function readReceipt(file: File, signal: AbortSignal, currency: str
         const result = await worker.recognize(image.page, {}, { text: true, blocks: true });
         signal.throwIfAborted();
         const receipt = parseReceipt(result.data.text, currency);
-        if (!image.prices) return receipt;
-        stage = 70;
-        const column = await worker.recognize(image.prices, {}, { text: true, blocks: true });
-        signal.throwIfAborted();
-        const prices = lines(column.data);
         const page = lines(result.data);
+        const header = page.find(line => /(?:artikel|items?|description|menge|summe in)/i.test(line.text));
         const end = page.find(line => /(?:zu bez[aä]hlen|kartenzahlung|grand total|gesamtbetrag|amount due)/i.test(line.text));
+        const top = header && (!end || header.bbox.y0 < end.bbox.y0) ? header.bbox.y0 : 0;
+        const bottom = end ? Math.min(image.page.height, end.bbox.y1 + (end.bbox.y1 - end.bbox.y0) * 2) : image.page.height;
+        const columns = receiptColumns(image, top, bottom);
+        if (!columns) return receipt;
+        stage = 60;
+        const column = await worker.recognize(columns.priceRegion, {}, { text: true, blocks: true });
+        signal.throwIfAborted();
+        const prices = lines(column.data, columns.priceOffset);
+        stage = 70;
+        const labels = await worker.recognize(columns.labels, {}, { text: true, blocks: true });
+        signal.throwIfAborted();
+        const descriptions = lines(labels.data, top);
+        if (header && receipt.description && /(?:leergut|artikel|summe|menge|^[-+]?\d)/i.test(receipt.description)) {
+            receipt.description = undefined;
+        }
         const total = end && prices.find(line => line.bbox.y1 >= end.bbox.y0 && /^[\dS]{1,8}[.,]\d{2}$/.test(line.text.trim()));
         const positions = prices.filter(line => !total || line.bbox.y0 < total.bbox.y0);
         if (total) {
             const { y0, y1 } = total.bbox;
             await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: '0123456789,.' });
-            const check = await readPrice(worker, signal, image.original, image.start, (y0 + y1) / 2, y1 - y0);
-            const value = check.match(/(\d{1,8})[.,](\d{2})/) ?? total.text.match(/(\d{1,8})[.,](\d{2})/);
+            const check = await readPrice(worker, signal, columns.original, columns.start, (y0 + y1) / 2, y1 - y0);
+            const printed = total.text.match(/(\d{1,8})[.,](\d{2})/);
+            const payment = prices.find(line => line.bbox.y0 >= y1 && line.bbox.y0 < y1 + (y1 - y0) * 2
+                && /^\d{1,8}[.,]\d{2}$/.test(line.text.trim()));
+            const confirmed = payment?.text.match(/(\d{1,8})[.,](\d{2})/);
+            const value = columns.priceOffset && confirmed ? confirmed : check.match(/(\d{1,8})[.,](\d{2})/) ?? printed;
             if (value) receipt.amount = value[1] + '.' + value[2];
             await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
         }
         stage = 84;
-        const items = await columnItems(positions, page, image, worker, signal, PSM.SINGLE_LINE, value => {
+        const items = await columnItems(positions, descriptions, page, columns, total?.bbox.y0, worker, signal, PSM.SINGLE_LINE, value => {
             stage = 100;
             progress(92 + Math.round(7 * value));
         });
@@ -91,13 +106,14 @@ async function readPrice(worker: Worker, signal: AbortSignal, image: HTMLCanvasE
     return result.data.text;
 }
 
-function lines(page: Page) {
-    return (page.blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines));
+function lines(page: Page, offset = 0) {
+    return (page.blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines))
+        .map(line => ({ ...line, bbox: { ...line.bbox, y0: line.bbox.y0 + offset, y1: line.bbox.y1 + offset } }));
 }
 
 async function columnItems(
-    prices: Line[], page: Line[], image: { original: HTMLCanvasElement; prices: HTMLCanvasElement; start: number },
-    worker: Worker, signal: AbortSignal, mode: PSM, progress: (fraction: number) => void,
+    prices: Line[], descriptions: Line[], page: Line[], image: NonNullable<ReturnType<typeof receiptColumns>>,
+    end: number | undefined, worker: Worker, signal: AbortSignal, mode: PSM, progress: (fraction: number) => void,
 ) {
     const { original, prices: pricesImage, start } = image;
     const items: ReceiptItem[] = [];
@@ -110,7 +126,7 @@ async function columnItems(
     const height = heights[Math.floor(heights.length / 2)];
     const width = Math.min(original.width - start, height * 6);
     if (height < 5 || height > 120 || width < 10) return items;
-    const centers = priceCenters(pricesImage, rows, height);
+    const centers = priceCenters(pricesImage, rows, height, end);
     const strip = document.createElement('canvas');
     strip.width = width + height;
     strip.height = height * 2 * centers.length;
@@ -137,18 +153,38 @@ async function columnItems(
         let value = match ?? fallback;
         if (centers.length <= 40 && (!match || (price && price.confidence < 85) || match[1].length > 1)) {
             const check = await readPrice(worker, signal, original, start, center, height);
-            value = check.match(/(-?\d{1,8})[.,](\d{2})/) ?? value;
+            const repeated = check.match(/(-?\d{1,8})[.,](\d{2})/);
+            if (repeated && (!match || !image.priceOffset || match[1].length < 2)) value = repeated;
         }
         let amount = value ? value[1].replace(/\s/g, '') + '.' + value[2] : '';
-        const row = page.find(line => center >= line.bbox.y0 && center <= line.bbox.y1);
-        const label = row?.text.replace(/\s{2,}.*$/s, '').trim() ?? '';
+        const label = itemLabel(descriptions, page, center, height);
         preview.width = width;
         preview.height = height;
         context.drawImage(original, start, center - height / 2, width, height, 0, 0, width, height);
-        if (amount && !amount.startsWith('-') && hasMinus(context, width, height)) amount = '-' + amount;
-        items.push({ label: label.slice(0, 100), amount, preview: preview.toDataURL('image/jpeg', 0.9) });
+        if (amount && !amount.startsWith('-') && hasMinus(context, width, height)
+            && (amount.indexOf('.') > 1 || /[-−]/.test(price?.text ?? ''))) amount = '-' + amount;
+        const uniqueLabel = label === items.at(-1)?.label ? '' : label;
+        const pricePreview = preview.toDataURL('image/jpeg', 0.9);
+        // Keep enough context to identify a weighed item printed above its price.
+        preview.width = start - image.left;
+        preview.height = height * 3;
+        context.drawImage(original, image.left, center - 2 * height, preview.width, preview.height,
+            0, 0, preview.width, preview.height);
+        items.push({ label: uniqueLabel.slice(0, 100), amount, preview: pricePreview, source: preview.toDataURL('image/jpeg', 0.9) });
     }
     return items;
+}
+
+function itemLabel(descriptions: Line[], page: Line[], center: number, height: number) {
+    const candidates = [...descriptions, ...page].flatMap(line => {
+        const y = (line.bbox.y0 + line.bbox.y1) / 2;
+        if (y < center - height * 1.7 || y > center + height * 0.35) return [];
+        const text = line.text.trim().replace(/\s{2,}.*$/s, '').replace(/^[\W\d]+[x×%]\s*/i, '').trim();
+        if (!/\p{L}{3}/u.test(text) || /\b(?:EUR|kg|pcs?|artikel|summe|bezahlen|zahlung)\b|\d\s*[x×]\s*\d+[.,]\d+/i.test(text)) return [];
+        const score = line.confidence + Math.min(20, text.length) - Math.abs(y - center + height * 0.35) / height * 60;
+        return [{ text, score }];
+    });
+    return candidates.sort((a, b) => b.score - a.score)[0]?.text ?? '';
 }
 
 // A separated minus sign is often dropped by the OCR engine.
@@ -169,7 +205,8 @@ function hasMinus(context: CanvasRenderingContext2D, width: number, height: numb
         if (!dark && left >= 0) {
             if (x - left >= height * 0.14) {
                 return x - left <= height * 0.5 && bottom - top < height * 0.2
-                    && top > height * 0.2 && bottom < height * 0.8;
+                    && top > height * 0.2 && bottom < height * 0.8 && left < width * 0.45
+                    && (height >= 35 || left < width * 0.36);
             }
             left = -1;
             top = height;
@@ -181,7 +218,7 @@ function hasMinus(context: CanvasRenderingContext2D, width: number, height: numb
 
 // A fold can cause the OCR engine to join two prices. Find individual baselines
 // in the densest part of the column, including rows with no recognized digits.
-function priceCenters(image: HTMLCanvasElement, rows: Line[], height: number) {
+function priceCenters(image: HTMLCanvasElement, rows: Line[], height: number, end?: number) {
     const centers = rows.map(row => Math.round((row.bbox.y0 + row.bbox.y1) / 2));
     const context = image.getContext('2d');
     if (!context) return centers.slice(0, 100);
@@ -189,7 +226,7 @@ function priceCenters(image: HTMLCanvasElement, rows: Line[], height: number) {
     const data = context.getImageData(0, 0, width, image.height).data;
     const band = Math.max(1, Math.round(height * 1.5));
     const top = Math.max(0, centers[0] - height);
-    const bottom = Math.min(image.height, centers[centers.length - 1] + Math.round(height * 0.55));
+    const bottom = Math.min(image.height, end ?? centers[centers.length - 1] + Math.round(height * 0.55));
     const columns = new Uint32Array(width);
     for (let y = top; y < bottom; y++) {
         for (let x = 0; x < width; x++) {
@@ -217,9 +254,9 @@ function priceCenters(image: HTMLCanvasElement, rows: Line[], height: number) {
     });
     const peaks: number[] = [];
     for (const { y, score } of scores.sort((a, b) => b.score - a.score)) {
-        if (score < band * radius * 0.225) break;
+        if (score < band * radius * (height < 35 ? 0.17 : 0.225)) break;
         if (peaks.every(other => Math.abs(y - other) > height * 0.72)) peaks.push(y);
     }
-    return peaks.length >= centers.length && peaks.length <= centers.length + 10
+    return peaks.length >= centers.length - 2 && peaks.length <= centers.length + 10
         ? peaks.sort((a, b) => a - b).slice(0, 100) : centers.slice(0, 100);
 }

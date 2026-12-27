@@ -7,6 +7,8 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 ## 27. Dezember 2026 – Kandidat für 1.1.0
 
+- **Aufteilung vom Beleg** – Wähle die Beteiligten pro Position oder für mehrere markierte Positionen aus. Die Aufteilung unterstützt gleiche Beträge, feste Beträge, Prozente und Anteile. Die App liest die Artikelspalte separat.
+- **Relay-Betrieb** – Die Anleitung erklärt die Anforderungen an den öffentlichen Zugang und zeigt Docker Compose als Beispiel.
 - **[Belege scannen](flows/03-adding-expense.md#beleg-scannen)** – Die App liest deutsche und englische Belege lokal. Du siehst den Fortschritt, prüfst die Preise und weist ausgewählte Positionen zu. [Scan](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5) · [Positionen](https://github.com/Tobael/fair-money/commit/90a94250dbb859f17224dffd56ba0ed6c56f7589)
 - **Ausgaben und Salden** – Die Kategorieauswahl schlägt vorhandene Namen vor. Die App zeigt ungefähre Gegenwerte mit den letzten verfügbaren EZB-Referenzkursen an und hält die Kurse offline bereit. [Kategorien](https://github.com/Tobael/fair-money/commit/e47e6d98295ffdb2f4af76cb9f9d3c9730b074ce) · [Umrechnung](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768)
 - **Gruppe verwalten** – Export, Import, Verlauf und lokales Löschen haben eigene Reiter. Die PDF zeigt Zahlungen und Anteile je Person. Beim Import aus Excel oder CSV kannst du die Spalten zuordnen. Ein Wechsel des Reiters erhält die Vorschau. [Gruppenverwaltung](https://github.com/Tobael/fair-money/commit/5a66f201c3e998a948dc7e88e1ca29a13ec8346c)
@@ -20,7 +22,7 @@ Dateiexporte erlauben Passwörter ab acht Zeichen und zeigen die fehlenden Zeich
 
 Beim Laden einer Einladung verbindet sich die App direkt mit dem Gruppen-Relay. Die Beitrittsseite zeigt die Adresse nur bei einem abweichenden Relay. Kürzere Hinweise und gezielte Tastaturfokussierung erleichtern den Einstieg und Beitritt.
 
-Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwendet die authentifizierten Formate 9 und 10 und benötigt neue Testgruppen. Die CI läuft bei jedem Push. Das Homelab stellt pro Branch eine eigene Web-App mit Relay und Dokumentation bereit. Beim Merge wird die Testumgebung entfernt.
+Beide Einladungsarten ermöglichen den direkten Beitritt. Dieser Kandidat verwendet die authentifizierten Formate 9 und 10 und benötigt neue Testgruppen. Die CI läuft bei jedem Push. Das Projekt stellt pro Branch eine eigene Web-App mit Relay und Dokumentation bereit. Beim Merge wird die Testumgebung entfernt.
 
 ## 23. Dezember 2026 – Protokoll-v3-Kandidat
 

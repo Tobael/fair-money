@@ -52,13 +52,9 @@ Relay-Integrationstests benötigen lokale HTTP- und WebSocket-Verbindungen. Weit
 
 ## Testumgebungen für Branches
 
-Das Homelab prüft das Repository alle fünf Minuten. Es veröffentlicht den aktuellen Stand nach erfolgreicher Push-CI. Bei laufender oder fehlgeschlagener CI bleibt die bisherige Version verfügbar. Beim Merge oder Löschen entfernt der Dienst Web-App, Dokumentation, Netzwerk und Relay-Volume. Ein neuer Push nach dem Merge kann eine neue Testumgebung starten.
+Das Projekt veröffentlicht nach erfolgreicher Push-CI eine Vorschau pro Branch. Sie enthält eine eigene App, ein Relay und die Dokumentation in beiden Sprachen. Bis zur Aktualisierung bleibt der bisherige Stand erreichbar. Beim Merge oder Löschen des Branches wird die Testumgebung einschließlich des Relay-Speichers entfernt.
 
-Für `protocol-v3-cutover` läuft die App unter `https://protocol-v3-cutover-money.betz.coffee/` und die Dokumentation unter `https://protocol-v3-cutover-money.betz.coffee/docs/`. Ungültige DNS-Namen erhalten eine Kurzform mit Hash. Die Dokumentation von `main` liegt unter `https://money.betz.coffee/docs/`.
-
-Der Installationsworkflow kopiert die Dateien aus `scripts/previews/` auf das Homelab und aktiviert den Timer. Jede Testumgebung hat ein privates Netzwerk für Web-App und Relay, ein eigenes SQLite-Volume und ein Gateway. Nur `/ws/v3` und `/api/v3/health` erreichen das Relay. Gateway und Dokumentationscontainer nutzen das Eingangsnetz von Traefik. Die Produktion hat eine eigene Bereitstellung.
-
-Die Cloudflare-Prüfung und die bestehenden Ratenlimits gelten auch hier. Die App und beide Sprachversionen der Dokumentation unter `/docs/` nutzen denselben Hostnamen. Traefik nutzt am Ursprungsserver die DNS-Challenge. Verwende Testidentitäten und prüfe Einladungen, Relay, WSS, beide Sprachen und die Bereinigung nach einem Merge.
+Die Vorschau liegt unter `https://<branch-name>-money.betz.coffee/`, die Dokumentation unter `/docs/`. Für ungeeignete DNS-Namen verwendet der Dienst eine Kurzform mit Hash. Nutze Testidentitäten und prüfe Einladungen, WebSockets, Relay-Status und beide Sprachfassungen.
 
 ## Dokumentation bauen und prüfen
 

@@ -6,6 +6,7 @@ export type ReceiptItem = {
     label: string;
     amount: string;
     preview?: string;
+    source?: string;
 };
 
 export type Receipt = {

@@ -5,6 +5,10 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
+## 27. Dezember 2026 – Kandidat
+
+Beim Belegscan siehst du den Fortschritt. Du kannst Preise korrigieren, markierte Positionen summieren und Gruppenmitgliedern zuweisen.
+
 ## 26. Dezember 2026 – Kandidat v1.1.0
 
 Dateiexporte erlauben Passwörter ab acht Zeichen und zeigen die fehlenden Zeichen direkt im Bereich Datenübertragung. Ein einmaliger QR-Code überträgt den verschlüsselten Snapshot über das Relay aufs Handy.

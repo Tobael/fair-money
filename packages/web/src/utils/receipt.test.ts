@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReceipt } from './receipt';
+import { itemAmount, parseReceipt } from './receipt';
 
 describe('receipt suggestions', () => {
     it('recognizes a merchant and total without using sales tax, tendered cash or change', () => {
@@ -19,5 +19,28 @@ describe('receipt suggestions', () => {
         expect(parseReceipt('31.02.2026\nGesamt 100,00 EUR', 'EUR').date).toBeUndefined();
         expect(parseReceipt('Subtotal 12.00\nRückgeld 5.00', 'EUR').amount).toBeUndefined();
         expect(parseReceipt('Total -10.00', 'EUR').amount).toBeUndefined();
+    });
+});
+
+describe('receipt items', () => {
+    it('counts returns, deposits and weighed goods once and skips unit prices and card payments', () => {
+        const receipt = parseReceipt(`VERKAUFSBELEG
+Menge Artikel Summe in €
+-1 x Leergut-Beleg -29,66 B
+2 x Gemüse 2,98 C
+2 St. x 1,49 EUR/St.
+1 x Sellerie lose
+0,654 kg x 1,69 EUR/kg 1,11 C
+Pfand 1,50 B
+ZU BEZAHLEN * 58,21
+Kartenzahlung EUR 58,21`, 'USD');
+        expect(receipt.amount).toBe('58.21');
+        expect(receipt.items?.map(item => itemAmount(item.amount, 2))).toEqual([-2966, 298, 111, 150]);
+        expect(receipt.items?.[2].label).toBe('1 x Sellerie lose');
+    });
+
+    it('accepts price-only rows and rejects excess precision', () => {
+        expect(parseReceipt('1,25\n1,25\nTotal 2,50', 'EUR').items).toHaveLength(2);
+        expect(itemAmount('1,234', 2)).toBeNaN();
     });
 });

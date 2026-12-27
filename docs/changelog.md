@@ -7,6 +7,8 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
+Receipt scans show progress and let you correct prices, sum selected items and assign them to group members.
+
 The documentation footer links to the legal notice and privacy policy. Both the app and documentation display the same German texts.
 
 New expenses can start from a receipt photo. Local English and German text recognition suggests the merchant, date, total and currency. Review the fields before applying them. The app discards the photo.

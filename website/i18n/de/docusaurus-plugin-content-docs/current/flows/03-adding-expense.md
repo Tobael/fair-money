@@ -16,6 +16,8 @@ Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speich
 
 Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Verwende ein scharfes Foto bis 15 MB. Die App liest deutsche und englische Belege auf deinem Gerät. Prüfe Händler, Datum, Gesamtbetrag und Währung vor dem Übernehmen. Fehlende Angaben kannst du ergänzen.
 
+Vergleiche nach dem Scan die Summe der Positionen mit dem Zahlbetrag. Korrigiere Preise, ergänze fehlende Positionen oder entferne überzählige Zeilen. Markiere die gewünschten Positionen und weise sie einzeln oder gemeinsam zu. Die übrigen markierten Positionen werden gleichmäßig verteilt. **Auswahl übernehmen** trägt die Teilsumme und die Anteile ein. Mit **Gesamtbetrag übernehmen** verwendest du den Zahlbetrag.
+
 Die App speichert das Foto nicht und sendet es nicht an den Server. Nur die bestätigten Ausgabendaten gelangen in den Gruppenverlauf. Nach dem ersten vollständigen Laden funktioniert die Erkennung auch offline.
 
 ## Währungsumrechnung mit Tageskursen

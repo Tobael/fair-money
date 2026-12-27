@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, RotateCcw, Upload } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { parseReceipt, type Receipt } from '../utils/receipt';
+import { itemAmount, type Receipt } from '../utils/receipt';
+import { ReceiptItems, type ReceiptMember } from './ReceiptItems';
 import { Button } from './ui/button';
 import { Alert } from './ui/alert';
+import { Input } from './ui/input';
+import { precision } from '../utils/money';
 
-export function ReceiptCapture({ currency, onApply }: {
+export function ReceiptCapture({ currency, members, onApply }: {
+    members: ReceiptMember[];
     currency: string;
     onApply: (receipt: Receipt) => void;
 }) {
@@ -14,6 +18,7 @@ export function ReceiptCapture({ currency, onApply }: {
     const camera = useRef<HTMLInputElement>(null);
     const picker = useRef<HTMLInputElement>(null);
     const active = useRef<AbortController | null>(null);
+    const [progress, setProgress] = useState(0);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
     const [receipt, setReceipt] = useState<Receipt>();
@@ -32,18 +37,18 @@ export function ReceiptCapture({ currency, onApply }: {
         clear();
         const controller = new AbortController();
         active.current = controller;
+        setProgress(0);
         setBusy(true);
         const deadline = window.setTimeout(() => {
             if (controller.signal.aborted) return;
             controller.abort();
             setBusy(false);
             setFailed(true);
-        }, 45000);
+        }, 90000);
         try {
             const { readReceipt } = await import('../platform/BrowserReceipt');
-            const text = await readReceipt(file, controller.signal);
+            const result = await readReceipt(file, controller.signal, currency, value => setProgress(old => Math.max(old, value)));
             if (controller.signal.aborted) return;
-            const result = parseReceipt(text, currency);
             if (Object.values(result).some(Boolean)) setReceipt(result);
             else setFailed(true);
         } catch {
@@ -55,6 +60,11 @@ export function ReceiptCapture({ currency, onApply }: {
                 setBusy(false);
             }
         }
+    }
+
+    function apply(value: Receipt) {
+        onApply(value);
+        clear();
     }
 
     const choose = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,7 +86,11 @@ export function ReceiptCapture({ currency, onApply }: {
                 </Button>
             </div>
             {busy && <div className="flex items-center justify-between gap-2">
-                <p role="status">{de ? 'Beleg wird lokal gelesen …' : 'Reading receipt on this device…'}</p>
+                <div className="flex-1">
+                    <p role="status">{de ? 'Beleg wird lokal gelesen' : 'Reading receipt on this device'} · {progress} %</p>
+                    <progress className="h-2 w-full accent-forest" aria-label={de ? 'Scanfortschritt' : 'Scan progress'}
+                        value={progress} max={100} />
+                </div>
                 <Button type="button" variant="ghost" size="sm" onClick={clear}>{t.common.cancel}</Button>
             </div>}
             {failed && <Alert>{de ? 'Beleg nicht lesbar. Wähle ein scharfes Foto bis 15 MB oder trage die Daten manuell ein.'
@@ -86,14 +100,21 @@ export function ReceiptCapture({ currency, onApply }: {
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                     {receipt.description && <><dt>{t.addExpense.descriptionLabel}</dt><dd className="break-words">{receipt.description}</dd></>}
                     {receipt.date && <><dt>{t.addExpense.date}</dt><dd>{receipt.date}</dd></>}
-                    {receipt.amount && <><dt>{t.addExpense.amountLabel}</dt><dd>{receipt.amount} {receipt.currency ?? currency}</dd></>}
-                    {!receipt.amount && receipt.currency && <><dt>{t.addExpense.currencyLabel}</dt><dd>{receipt.currency}</dd></>}
+                    <dt className="self-center">{de ? 'Gesamtbetrag' : 'Total'}</dt>
+                    <dd className="flex items-center gap-2">
+                        <Input aria-label={de ? 'Gesamtbetrag' : 'Total'} inputMode="decimal" maxLength={14}
+                            value={receipt.amount ?? ''} onChange={event => setReceipt({ ...receipt, amount: event.target.value })} />
+                        {receipt.currency ?? currency}
+                    </dd>
                 </dl>
                 {!receipt.amount && <p>{de ? 'Kein eindeutiger Gesamtbetrag. Bitte manuell eingeben.' : 'No clear total. Enter it manually.'}</p>}
                 {receipt.amount && !receipt.currency && <p>{de ? 'Währung prüfen' : 'Check the currency'}</p>}
+                {receipt.items && <ReceiptItems receipt={receipt} currency={currency} members={members} apply={apply} />}
                 <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" onClick={() => { onApply(receipt); clear(); }}>
-                        {de ? 'Übernehmen' : 'Apply'}
+                    <Button type="button" size="sm" variant={receipt.items ? 'secondary' : 'default'}
+                        disabled={!!receipt.items && !(itemAmount(receipt.amount ?? '', precision(receipt.currency ?? currency)) > 0)}
+                        onClick={() => apply(receipt)}>
+                        {receipt.items ? (de ? 'Gesamtbetrag übernehmen' : 'Apply total') : (de ? 'Übernehmen' : 'Apply')}
                     </Button>
                     <Button type="button" size="sm" variant="ghost" onClick={clear}>
                         <RotateCcw className="size-4" />{de ? 'Verwerfen' : 'Discard'}

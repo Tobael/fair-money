@@ -2,14 +2,22 @@ import { MAX_AMOUNT_MINOR_UNITS_V3 } from '@fair-money/core';
 import { amountToMinorUnits } from './expense-splits';
 import { currencies, precision } from './money';
 
+export type ReceiptItem = {
+    label: string;
+    amount: string;
+    preview?: string;
+};
+
 export type Receipt = {
+    items?: ReceiptItem[];
+    splits?: Record<string, number>;
     description?: string;
     date?: string;
     amount?: string;
     currency?: string;
 };
 
-const totalLabel = /\b(?:gesamt(?:betrag|summe|preis)?|endbetrag|summe|total(?: amount)?|grand total|amount due|balance due|zu zahlen|zahlbetrag|brutto)\b/i;
+const totalLabel = /\b(?:gesamt(?:betrag|summe|preis)?|endbetrag|summe|total(?: amount)?|grand total|amount due|balance due|zu (?:be)?zahlen|zahlbetrag|brutto)\b/i;
 const exclude = /\b(?:sub\s*total|zwischensumme|netto|mwst|vat|tax|steuer|change|rückgeld|gegeben|tendered|cash|tip|trinkgeld|discount|rabatt|ersparnis)\b/i;
 
 function findDate(lines: string[]) {
@@ -47,10 +55,10 @@ function findTotal(lines: string[], currency: string) {
     const candidates = new Set<string>();
     for (const [index, line] of lines.entries()) {
         if (!totalLabel.test(line) || exclude.test(line)) continue;
-        const tail = line.slice(line.search(totalLabel)).replace(totalLabel, '').replace(/^[\s:]+/, '');
+        const tail = line.slice(line.search(totalLabel)).replace(totalLabel, '').replace(/^[\s:*]+/, '');
         const value = tail || lines[index + 1] || '';
         if (exclude.test(value)) continue;
-        const match = value.match(/^(?:[A-Z]{3}|US\$|[€$£])?\s*(\d{1,3}(?:[., ]\d{3})+|\d+)(?:[.,](\d{1,3}))?(?:\s*(?:[A-Z]{3}|[€$£]))?\s*$/i);
+        const match = value.match(/^(?:[A-Z]{3}|US\$|[€$£])?\s*(\d{1,3}(?:[., ]\d{3})+|\d+)(?:[.,](\d{1,3}))?(?:\s*(?:[A-Z]{3}|[€$£]|[A-C]))?\s*$/i);
         if (!match || (!match[2] && /[.,]\d{3}$/.test(match[1]) && digits === 3)) continue;
         const number = match[1].replace(/[,. ]/g, '') + (match[2] ? '.' + match[2] : '');
         const amount = amountToMinorUnits(number, digits);
@@ -63,6 +71,37 @@ export function parseReceipt(text: string, fallbackCurrency: string): Receipt {
     const lines = text.slice(0, 32000).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const currency = findCurrency(text);
     const description = lines.slice(0, 4).find(line => line.length <= 100 && /\p{L}{3}/u.test(line)
-        && !totalLabel.test(line) && !exclude.test(line) && !/\d{2,}|www\.|@|https?:|\b(?:receipt|invoice|beleg|rechnung|kassenbon|datum|date|tel)\b/i.test(line));
-    return { description, date: findDate(lines), currency, amount: findTotal(lines, currency ?? fallbackCurrency) };
+        && !totalLabel.test(line) && !exclude.test(line) && !/^(?:[-+]?\d+\s*[x×]|menge|artikel|leergut)|verkaufsbeleg/i.test(line) && !/\d{2,}|www\.|@|https?:|\b(?:receipt|invoice|beleg|rechnung|kassenbon|datum|date|tel)\b/i.test(line));
+    const unit = currency ?? fallbackCurrency;
+    const items = parseItems(lines, precision(unit));
+    const amount = findTotal(lines, unit);
+    return { description, date: findDate(lines), currency, amount, ...(items.length ? { items } : {}) };
+}
+
+export function itemAmount(value: string, digits: number) {
+    const negative = value.trim().startsWith('-');
+    const minor = amountToMinorUnits(value.trim().replace(/^-/, ''), digits);
+    return minor <= MAX_AMOUNT_MINOR_UNITS_V3 ? (negative ? -minor : minor) : NaN;
+}
+
+function parseItems(lines: string[], digits: number) {
+    const items: ReceiptItem[] = [];
+    let pending = '';
+    for (const line of lines) {
+        if (totalLabel.test(line) && !/summe in/i.test(line)) break;
+        if (exclude.test(line) || /kartenzahlung|barzahlung|zahlung|payment|\b(?:datum|date|tel)\b/i.test(line)) continue;
+        const match = line.match(/(-?\s*\d{1,8}[.,]\s*\d{1,3})\s*(?:[€$£]|[A-Z]{3})?\s*[A-C]?$/i);
+        const label = (match ? line.slice(0, match.index) : line).trim();
+        const detail = /\d\s*(?:kg|st\.?|pcs?)?\s*[x×]\s*\d+[.,]\d+/i.test(line);
+        if (!match || detail && !/\d[.,]\d{2}\s*(?:[A-Z]{3}\/\w+\.?\s+|\s+)\d+[.,]\d{2}/i.test(line)) {
+            if (!detail && /\p{L}/u.test(label)) pending = label;
+            continue;
+        }
+        const amount = match[1].replace(/\s/g, '').replace(',', '.');
+        if (!itemAmount(amount, digits)) continue;
+        items.push({ label: (detail || !label ? pending : label).slice(0, 100), amount });
+        pending = '';
+        if (items.length >= 200) break;
+    }
+    return items;
 }

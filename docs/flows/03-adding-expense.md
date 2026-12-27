@@ -16,6 +16,8 @@ The form uses the currency’s decimal precision. The group stores the exact sha
 
 When adding an expense, choose **Take receipt photo** or **Choose image**. Use a clear photo up to 15 MB. The app reads English and German receipts on your device. Check the merchant, date, total and currency before applying the suggestions. Fill in any missing details.
 
+Watch the scan progress and compare the item sum with the printed total. Correct prices, add missing items or remove extra rows. Select the items to include and assign them individually or together. Unassigned items are split equally. **Apply selection** copies the subtotal and shares to the expense. **Apply total** uses the printed amount.
+
 The app neither stores the photo nor sends it to the server. Only the expense details you save enter group history. Recognition works offline after the app has finished loading its resources.
 
 ## Daily currency conversion

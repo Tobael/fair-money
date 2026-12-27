@@ -142,8 +142,16 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
             <Card>
                 <CardHeader><CardTitle className="text-xl normal-case">{edit ? t.groupDetail.editExpense : labels.title}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                    {!initial && <ReceiptCapture currency={currency} onApply={receipt => {
+                    {!initial && <ReceiptCapture members={members} currency={currency} onApply={receipt => {
                         if (receipt.description) setDescription(receipt.description);
+                        else if (!description && receipt.amount) setDescription(locale === 'de' ? 'Einkauf' : 'Purchase');
+                        if (receipt.splits) {
+                            const places = precision(receipt.currency ?? currency);
+                            setMode('custom');
+                            setExcluded(new Set(ids.filter(id => !receipt.splits?.[id])));
+                            setManual(new Set(ids));
+                            setValues(Object.fromEntries(ids.map(id => [id, decimal(receipt.splits?.[id] ?? 0, places)])));
+                        }
                         if (receipt.date) setDate(receipt.date);
                         if (receipt.currency) setCurrency(receipt.currency);
                         if (receipt.amount) setAmount(receipt.amount);

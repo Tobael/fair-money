@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Download, Share2, Upload } from 'lucide-react';
+import { Download, Ellipsis, Share2, Upload } from 'lucide-react';
 import type { GroupStateV3 } from '@fair-money/core';
 import { useI18n } from '../i18n';
 import { useApp } from '../context/AppContext';
@@ -13,7 +13,9 @@ import { Alert } from './ui/alert';
 import { Label } from './ui/label';
 import { Input, Select, Textarea } from './ui/input';
 import { Button } from './ui/button';
-import { Card, CardContent } from './ui/card';
+import type { Sheet } from '../platform/BrowserSpreadsheet';
+import { TableMapping } from './TableMapping';
+import { GroupHistory } from './GroupHistory';
 import { ConfirmationAction } from './ConfirmationAction';
 
 function SharePanel({ group }: { group: GroupStateV3 }) {
@@ -29,6 +31,13 @@ function SharePanel({ group }: { group: GroupStateV3 }) {
             if (!(error instanceof Error && error.name === 'AbortError')) setMessage(text.copyFailed);
         }
     };
+    const downloadPdf = async () => {
+        setMessage('');
+        try {
+            const { downloadStatementPdf } = await import('../utils/statementPdf');
+            await downloadStatementPdf(group, locale);
+        } catch { setMessage(text.csvFailed); }
+    };
     const download = () => {
         setMessage('');
         try { new BrowserFileDownload().download('fair-money.csv', statementCsv(group), 'text/csv;charset=utf-8'); }
@@ -36,12 +45,15 @@ function SharePanel({ group }: { group: GroupStateV3 }) {
     };
     return (
         <details>
-            <summary className="cursor-pointer font-semibold">{text.shareTitle}</summary>
+            <summary className="cursor-pointer py-2 text-sm text-muted">{text.shareTitle}</summary>
             <p className="my-3">{text.csvNotice}</p>
             <Label htmlFor="preview">{text.previewLabel}</Label>
             <Textarea id="preview" readOnly value={preview} />
             <div className="mt-2 flex flex-wrap gap-2">
                 <Button onClick={() => void share()}><Share2 className="size-4" />{text.share}</Button>
+                <Button variant="secondary" onClick={() => void downloadPdf()}>
+                    <Download className="size-4" />{locale === 'de' ? 'PDF herunterladen' : 'Download PDF'}
+                </Button>
                 <Button variant="secondary" onClick={download}><Download className="size-4" />{text.downloadCsv}</Button>
             </div>
             {message && <p role="status">{message}</p>}
@@ -55,6 +67,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
     const { t: { groupDetail: text }, locale } = useI18n();
     const { applyChanges } = useApp();
     const people = Object.values(group.participants).filter(person => person.status !== 'disabled');
+    const [sheets, setSheets] = useState<Sheet[]>();
     const [review, setReview] = useState<Review>();
     const [choices, setChoices] = useState(new Map<number, boolean>());
     const [message, setMessage] = useState('');
@@ -66,19 +79,31 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
     const newPeople = review?.data.names.flatMap((displayName, i) => review.newIds[i] === review.ids[i]
         ? [{ type: 'ParticipantSlotCreated' as const, displayName, participantId: review.ids[i] }] : []) ?? [];
     const name = (id: string) => group.participants[id]?.displayName ?? newPeople.find(person => person.participantId === id)?.displayName;
+    function prepare(data: SplitwiseData) {
+        const ids = data.names.map(column => {
+            const matches = people.filter(person => person.displayName.trim().toLowerCase() === column.toLowerCase());
+            return matches.length === 1 ? matches[0].participantId : '';
+        });
+        setReview({ data, ids, newIds: data.names.map(() => crypto.randomUUID()) });
+        setChoices(new Map());
+    }
+
     const load = async (file?: File) => {
         setReview(undefined);
-        setChoices(new Map());
+        setSheets(undefined);
         setMessage('');
         if (!file) return;
         setBusy(true);
         try {
-            const data = parseSplitwise(await readCsv(file));
-            const ids = data.names.map(column => {
-                const matches = people.filter(person => person.displayName.trim().toLowerCase() === column.toLowerCase());
-                return matches.length === 1 ? matches[0].participantId : '';
-            });
-            setReview({ data, ids, newIds: data.names.map(() => crypto.randomUUID()) });
+            if (!file.name.toLowerCase().endsWith('.xlsx')) {
+                const source = await readCsv(file);
+                try {
+                    prepare(parseSplitwise(source));
+                    return;
+                } catch { /* Other CSV layouts use the same column mapping as Excel. */ }
+            }
+            const { readSpreadsheet } = await import('../platform/BrowserSpreadsheet');
+            setSheets(await readSpreadsheet(file));
         } catch {
             if (fileInput.current) fileInput.current.value = '';
             setMessage(text.csvError);
@@ -89,11 +114,13 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
         setBusy(true);
         setMessage('');
         try {
-            await applyChanges(group, [...newPeople, ...selected.map(row => ({
+            const used = new Set(selected.flatMap(row => [row.expense!.paidBy, ...Object.keys(row.expense!.splits)]));
+            await applyChanges(group, [...newPeople.filter(person => used.has(person.participantId)), ...selected.map(row => ({
                 type: 'ExpenseCreated' as const, expenseId: crypto.randomUUID(), expense: row.expense!,
             }))]);
             setMessage(`${text.imported} · ${selected.length}`);
             setReview(undefined);
+            setSheets(undefined);
             if (fileInput.current) fileInput.current.value = '';
         } catch { setMessage(text.importFailed); }
         finally { setBusy(false); }
@@ -101,15 +128,19 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
 
     return (
         <details>
-            <summary className="cursor-pointer font-semibold">{text.splitwise}</summary>
+            <summary className="cursor-pointer py-2 text-sm text-muted">{text.splitwise}</summary>
             <p className="my-3">{text.csvHelp}</p>
             <Label htmlFor="csv-file">{text.csvFile}</Label>
-            <Input id="csv-file" ref={fileInput} type="file" accept=".csv,text/csv" className="w-full" disabled={busy}
+            <Input id="csv-file" ref={fileInput} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="w-full" disabled={busy}
                 onChange={event => void load(event.target.files?.[0])} />
+            {sheets && !review && <TableMapping sheets={sheets} people={people.map(person => person.displayName)} onReview={prepare} />}
+            {sheets && review && <Button variant="ghost" type="button" onClick={() => setReview(undefined)}>
+                {locale === 'de' ? 'Spalten ändern' : 'Change columns'}
+            </Button>}
             {review && <fieldset className="mt-3 space-y-3" disabled={busy}>
                 <legend>{text.mapping}</legend>
                 <label className="block space-y-1">
-                    <span>{locale === 'de' ? 'Zahlenformat der CSV-Datei' : 'CSV number format'}</span>
+                    <span>{locale === 'de' ? 'Zahlenformat' : 'Number format'}</span>
                     <Select value={review.data.numberFormat ?? ''} onChange={event => {
                         const numberFormat = event.target.value === 'de' ? 'de' : event.target.value === 'en' ? 'en' : undefined;
                         setReview({ ...review, data: { ...review.data, numberFormat } });
@@ -145,7 +176,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
                                 <span className="min-w-0 break-words">
                                     <strong>{index + 1} · {description}</strong>
                                     {expense && <>
-                                        <span className="block">{expense.expenseDate} · {expense.category} · {text.paidBy} {name(expense.paidBy)} · {formatMoney(BigInt(expense.amountMinorUnits), expense.currency, locale)}</span>
+                                        <span className="block">{[expense.expenseDate, expense.category, text.paidBy].filter(Boolean).join(' · ')} {name(expense.paidBy)} · {formatMoney(BigInt(expense.amountMinorUnits), expense.currency, locale)}</span>
                                         <span className="block text-xs">{Object.entries(expense.splits).filter(([, n]) => n).map(([id, n]) =>
                                             name(id) + ' ' + formatMoney(BigInt(n), expense.currency, locale)).join(' · ')}</span>
                                     </>}
@@ -166,12 +197,18 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
 }
 
 export function GroupExchange({ group, isCreator }: { group: GroupStateV3; isCreator: boolean }) {
+    const { locale } = useI18n();
     return (
-        <Card>
-            <CardContent className="space-y-4 text-sm">
+        <details className="text-sm text-muted">
+            <summary className="cursor-pointer py-2">
+                <Ellipsis className="mr-2 inline size-4" aria-hidden="true" />
+                {locale === 'de' ? 'Weitere Aktionen' : 'More actions'}
+            </summary>
+            <div className="mt-2 space-y-3 pl-3 text-ink">
                 <SharePanel group={group} />
                 <ImportPanel group={group} isCreator={isCreator} />
-            </CardContent>
-        </Card>
+                <GroupHistory group={group} />
+            </div>
+        </details>
     );
 }

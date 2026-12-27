@@ -1,9 +1,17 @@
 import { parse } from 'csv-parse/browser/esm/sync';
 import { expenseDataV3Schema, MAX_AMOUNT_MINOR_UNITS_V3, type ExpenseDataV3, type GroupStateV3 } from '@fair-money/core';
-import { amountToMinorUnits } from './expense-splits';
+import { amountToMinorUnits, equalParticipantSplits } from './expense-splits';
 import { currencies, precision } from './money';
 
-export type SplitwiseData = { names: string[]; rows: string[][]; german: boolean; numberFormat?: 'de' | 'en' };
+export type SplitwiseData = {
+    names: string[];
+    rows: string[][];
+    german: boolean;
+    numberFormat?: 'de' | 'en';
+    payers?: number[];
+    equal?: boolean;
+    optionalDate?: boolean;
+};
 export type RowIssue = 'ambiguous' | 'invalid' | 'duplicate' | 'unbalanced';
 export type ImportRow = { index: number; description: string; expense?: ExpenseDataV3; issue?: RowIssue };
 
@@ -73,19 +81,26 @@ export function previewSplitwise(data: SplitwiseData, ids: string[], group: Pick
         const [date, description, category, cost, code, ...shares] = row.map(value => value.trim());
         const item = { index, description: description ?? '' };
         const currency = code?.toUpperCase();
-        if (!currencies.includes(currency) || shares.length !== ids.length) return { ...item, issue: 'invalid' };
+        if ((!date && !data.optionalDate) || !currencies.includes(currency) || shares.length !== ids.length) return { ...item, issue: 'invalid' };
         const digits = precision(currency);
         const amount = signedAmount(cost, digits, data.numberFormat);
         const net = shares.map(value => signedAmount(value || '0', digits, data.numberFormat));
         if (!(amount > 0) || amount > MAX_AMOUNT_MINOR_UNITS_V3 || !net.every(Number.isSafeInteger)) return { ...item, issue: 'invalid' };
-        if (net.reduce((sum, n) => sum + BigInt(n), 0n) !== 0n) return { ...item, issue: 'unbalanced' };
-        const payer = net.findIndex(n => n > 0);
-        if (payer < 0 || net.filter(n => n > 0).length !== 1 || net[payer] > amount) return { ...item, issue: 'ambiguous' };
+        const payer = data.payers?.[index] ?? net.findIndex(n => n > 0);
+        if (!data.payers && net.reduce((sum, n) => sum + BigInt(n), 0n) !== 0n) return { ...item, issue: 'unbalanced' };
+        if (payer < 0 || payer >= ids.length) return { ...item, issue: 'ambiguous' };
+        if (!data.payers && (net.filter(n => n > 0).length !== 1 || net[payer] > amount)) return { ...item, issue: 'ambiguous' };
+        if (data.payers && net.some(n => n < 0)) return { ...item, issue: 'invalid' };
+        const splits = data.equal ? equalParticipantSplits(ids, amount)
+            : Object.fromEntries(ids.map((id, i) => [id, data.payers ? net[i] : (i === payer ? amount : 0) - net[i]]));
+        if (Object.values(splits).some(n => n < 0) || Object.values(splits).reduce((sum, n) => sum + BigInt(n), 0n) !== BigInt(amount)) {
+            return { ...item, issue: 'unbalanced' };
+        }
         const payment = /^(payment|zahlung|rückzahlung)$/i.test(category);
-        if (payment && (net[payer] !== amount || net.filter(n => n < 0).length !== 1)) return { ...item, issue: 'ambiguous' };
+        if (payment && (splits[ids[payer]] !== 0 || Object.values(splits).filter(n => n > 0).length !== 1)) return { ...item, issue: 'ambiguous' };
         const parsed = expenseDataV3Schema.safeParse({
-            description, expenseDate: isoDate(date, data.german), amountMinorUnits: amount, currency, paidBy: ids[payer],
-            splits: Object.fromEntries(ids.map((id, i) => [id, (i === payer ? amount : 0) - net[i]])),
+            description, ...(date ? { expenseDate: isoDate(date, data.german) } : {}), amountMinorUnits: amount, currency, paidBy: ids[payer],
+            splits,
             ...(category ? { category } : {}), ...(payment ? { importedPayment: true } : {}),
         });
         if (!parsed.success) return { ...item, issue: 'invalid' };

@@ -28,11 +28,11 @@ The dashboard includes archived groups in totals. Archiving applies only on this
 
 ## Share and import
 
-Use **Share balances and export CSV** to preview names, balances and payment suggestions. The unencrypted CSV also includes descriptions, categories, one row per positive expense share and payment records. Only share it with trusted people. For device transfer use the [encrypted backup](../identity-backup.md).
+Open **More actions** below the expenses. **Share and export statement** offers a preview, a PDF and a CSV. The PDF shows each person’s payments in green and shares in red. Both files are unencrypted. For device transfer use the [encrypted backup](../identity-backup.md).
 
-1. Open **Import Splitwise CSV** in the destination group and select a UTF-8 group export. The importer accepts English or German headers, commas or semicolons and up to 2 MB, 100 people and 1,000 records.
-2. Assign each person column to a distinct slot. The group creator can add missing slots directly. Check automatically matched names.
-3. Compare amounts and payers with the original. The importer reconstructs shares from cost and net amounts assuming a single payer. Rows with no unique positive net amount or inconsistent totals stay disabled. Possible duplicates start unchecked.
+1. Choose **Import expenses** and select a Splitwise CSV or an Excel (.xlsx) or UTF-8 CSV table from another app. Files can contain up to 2 MB, 100 people and 1,000 entries.
+2. For tables, select the sheet, header row, description, amount and currency. With a payer column, select each person’s share or explicitly choose an equal split. Without a payer column, use net amounts as in Splitwise. Assign each person to a distinct slot.
+3. Compare amounts and payers with the original. The importer supports one payer per entry. Ambiguous or unbalanced rows stay disabled. Possible duplicates start unchecked.
 4. Confirm the selected rows. The app saves the batch locally in one transaction and syncs signed entries. Recognized payment rows appear as imported records affecting balances only. To fix an imported payment, remove it and review the corrected row again.
 
 ## What happens internally

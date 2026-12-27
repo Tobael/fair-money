@@ -69,7 +69,8 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
             const webResponse = await app.fetch(webRequest);
 
             // Convert Web Response back to Node res
-            res.writeHead(webResponse.status, Object.fromEntries(webResponse.headers.entries()));
+            webResponse.headers.forEach((value, key) => res.setHeader(key, value));
+            res.writeHead(webResponse.status);
             const responseBody = await webResponse.arrayBuffer();
             res.end(Buffer.from(responseBody));
         } catch (err) {

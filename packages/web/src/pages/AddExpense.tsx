@@ -6,6 +6,7 @@ import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3, type Expens
 import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weightedSplits } from '../utils/expense-splits';
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';
+import { CategoryInput } from '../components/CategoryInput';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -108,7 +109,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
         setFailed(false);
         const expense: ExpenseDataV3 = {
             description: description.trim(), amountMinorUnits: total, currency, expenseDate: date, paidBy, splits,
-            ...(category.trim() ? { category: category.trim() } : {}),
+            ...(category.trim() ? { category: categories.get(category.trim().toLocaleLowerCase(locale)) ?? category.trim() } : {}),
             ...(initial?.importedPayment ? { importedPayment: true } : {}),
         };
         try {
@@ -121,7 +122,18 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
         }
     }
 
-    const categories = [...new Set([...labels.categories, ...previous.map(item => item.expense.category).filter(Boolean)])];
+    const categories = new Map<string, string>();
+    for (const revisions of Object.values(group.revisions)) {
+        for (const { payload } of revisions) {
+            if ('expense' in payload && payload.expense.category?.trim()) {
+                const name = payload.expense.category.trim();
+                categories.set(name.toLocaleLowerCase(locale), name);
+            }
+        }
+    }
+    for (const name of labels.categories) {
+        if (!categories.has(name.toLocaleLowerCase(locale))) categories.set(name.toLocaleLowerCase(locale), name);
+    }
     return (
         <div className="mx-auto max-w-xl">
             <Link to={`/group/${groupId}`} className="mb-3 inline-flex items-center gap-1 text-sm"><ArrowLeft className="size-4" />{labels.backTo} {group.groupName}</Link>
@@ -152,11 +164,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
                             <Label htmlFor="expense-date">{labels.date}</Label>
                             <Input id="expense-date" type="date" value={date} onChange={event => setDate(event.target.value)} />
                         </div>
-                        <div>
-                            <Label htmlFor="expense-category">{labels.category}</Label>
-                            <Input id="expense-category" list="categories" value={category} maxLength={100} onChange={event => setCategory(event.target.value)} />
-                            <datalist id="categories">{categories.map(item => <option key={item} value={item} />)}</datalist>
-                        </div>
+                        <CategoryInput value={category} onChange={setCategory} categories={[...categories.values()]} />
                     </div>
                     <div>
                         <Label htmlFor="paid-by">{labels.paidByLabel}</Label>

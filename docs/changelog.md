@@ -7,7 +7,9 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
-Open Group history below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
+The category picker suggests previously used names and accepts new ones. **More actions** groups the history, export and import controls. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.
+
+Open **More actions → Group history** below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
 
 Mobile installation reminders now offer the native install button when available and show instructions directly otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
 

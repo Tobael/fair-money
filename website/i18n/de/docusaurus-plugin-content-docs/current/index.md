@@ -22,7 +22,7 @@ Du bezahlst die Unterkunft für drei. Ein Freund tritt erst später bei und sieh
 
 1. [Gruppe erstellen](flows/01-group-creation.md) und Teilnehmer hinzufügen.
 2. [Einladen und beitreten](flows/02-invitation-join.md) über einen persönlichen Link oder einen Gruppenlink.
-3. [Ausgaben und Ausgleich](flows/03-adding-expense.md) erfassen, aufteilen und korrigieren.
+3. [Ausgaben und Ausgleich](flows/03-adding-expense.md) erfassen, Belege scannen und Kosten aufteilen.
 4. [Offline arbeiten und synchronisieren](flows/04-synchronization.md), auch wenn ein Teil des Verlaufs fehlt.
 5. [Mehrere Geräte nutzen](design/11-multi-device-sync.md) und die eigene Identität mit allen Gruppen übertragen.
 
@@ -50,5 +50,7 @@ Die [Entwurfsgrundsätze](design/00-overview.md) führen dich durch Architektur,
 - In der Referenz findest du die [Spezifikation](protocol/v3/README.md), Tests, technische Entscheidungen und Anleitungen zur Identitätssicherung.
 
 ## Projektstand
+
+Der [Kandidat für 1.1.0](changelog.md) nutzt Protokoll v3. Für die geplante Umstellung am 1. Januar 2027 brauchst du eine neue Identität und neue Gruppen. Hast du bereits eine v3-Sicherung, kannst du sie importieren.
 
 Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Sieh dir an, [wie Fair Money eine Ausgabe schützt](security.mdx), oder lies die [Änderungsübersicht](changelog.md).

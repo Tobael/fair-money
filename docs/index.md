@@ -22,7 +22,7 @@ You pay for a cabin for three. A friend joins later and sees their share. Add ex
 
 1. [Create a group](flows/01-group-creation.md) — create your identity, choose a group name, and add participants.
 2. [Invite and join](flows/02-invitation-join.md) — share a targeted invitation or reusable group link and claim a participant's place in the group.
-3. [Expenses and settlements](flows/03-adding-expense.md) — add and correct expenses, split costs, and record payments.
+3. [Expenses and settlements](flows/03-adding-expense.md) — scan receipts, split costs and record payments.
 4. [Work offline and sync](flows/04-synchronization.md) — understand when updates reach other members and what to do when history is missing.
 5. [Use multiple devices](design/11-multi-device-sync.md) — move your identity and groups to another device.
 
@@ -50,5 +50,7 @@ Start with the [design principles](design/00-overview.md) to explore the archite
 - **Reference** — find the [protocol specification](protocol/v3/README.md), implementation details, testing documents, and identity backup and restore instructions in the sidebar.
 
 ## Project status
+
+The [1.1.0 candidate](changelog.md) uses protocol v3. The planned January 1, 2027 cutover requires a new identity and new groups. If you already have a v3 backup, you can import it.
 
 Fair Money is a complete web client and installable PWA for iOS, Android and desktop. Its local operation history remains available offline. The cryptographic protocol still requires external review. [See how Fair Money protects a shared expense](security.mdx) or read the [changelog](changelog.md).

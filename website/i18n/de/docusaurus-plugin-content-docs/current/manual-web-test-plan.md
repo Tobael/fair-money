@@ -10,6 +10,12 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 4. Prüfe die Verbindung zu `wss://<relay-domain>/ws/v3` über die Relay-Domain.
 5. Lege eine Identität an und lade neu. Die Identität muss erhalten bleiben.
 
+## Belegscan
+
+1. Lade die App vollständig und gehe offline. Wähle bei einer neuen Ausgabe ein Testfoto mit zwei Positionen, einer Gutschrift und einem separat gedruckten Zahlbetrag. Prüfe den Fortschritt und brich den ersten Scan ab.
+2. Scanne erneut. Vergleiche Preise und Gesamtbetrag mit dem Original. Korrigiere einen Preis und prüfe die Differenz. Markiere zwei Positionen und weise sie einer Person zu.
+3. Übernimm die Auswahl. Prüfe die Teilsumme und die Anteile im Formular. Prüfe nach dem Speichern auf einem zweiten Gerät, dass nur die Ausgabendaten synchronisiert wurden.
+
 ## Persönliche Einladung
 
 1. Erstelle auf A eine Gruppe mit benannten freien Plätzen.

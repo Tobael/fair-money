@@ -5,9 +5,14 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
-## 27. Dezember 2026 – Kandidat
+## 27. Dezember 2026 – Kandidat für 1.1.0
 
-Beim Belegscan siehst du den Fortschritt. Du kannst Preise korrigieren, markierte Positionen summieren und Gruppenmitgliedern zuweisen.
+- **[Belege scannen](flows/03-adding-expense.md#beleg-scannen)** – Die App liest deutsche und englische Belege lokal. Du siehst den Fortschritt, prüfst die Preise und weist ausgewählte Positionen zu. [Scan](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5) · [Positionen](https://github.com/Tobael/fair-money/commit/90a94250dbb859f17224dffd56ba0ed6c56f7589)
+- **Ausgaben und Salden** – Die Kategorieauswahl schlägt vorhandene Namen vor. Die App zeigt ungefähre Gegenwerte mit den letzten verfügbaren EZB-Referenzkursen an und hält die Kurse offline bereit. [Kategorien](https://github.com/Tobael/fair-money/commit/e47e6d98295ffdb2f4af76cb9f9d3c9730b074ce) · [Umrechnung](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768)
+- **Gruppe verwalten** – Export, Import, Verlauf und lokales Löschen haben eigene Reiter. Die PDF zeigt Zahlungen und Anteile je Person. Beim Import aus Excel oder CSV kannst du die Spalten zuordnen. Ein Wechsel des Reiters erhält die Vorschau. [Gruppenverwaltung](https://github.com/Tobael/fair-money/commit/5a66f201c3e998a948dc7e88e1ca29a13ec8346c)
+- **Verlauf und Sicherheit** – Der Gruppengraph zeigt Vorgänger, parallele Änderungen und Zusammenführungen. Die Sicherheitsseite veranschaulicht Verschlüsselung, Prüfung und Entschlüsselung. [Verlauf und Animation](https://github.com/Tobael/fair-money/commit/c3c9939c03c61e0d89bc4ad7e6eb9b7a82def0d8)
+- **Installation und Synchronisierung** – Mobile Hinweise bieten die Installation an, sofern der Browser sie unterstützt. Den v3-Hinweis kannst du dauerhaft schließen. Veraltete Tabs können nach einem Identitätswechsel keine Änderungen mehr speichern. Die App meldet fehlende Einträge und versucht den Abgleich erneut. Das Relay begrenzt WebSocket-Fragmente und prüft die Kodierung. [Änderungen](https://github.com/Tobael/fair-money/commit/8c87b65d9dc57605d416c63e59a6e2d8c75bf0da)
+- **Dokumentation** – Die Vergleichstabelle verlinkt auf die Quellen. Die Häkchen bleiben auch nach dem Laden der Seite sichtbar. Impressum und Datenschutzerklärung stehen im Fußbereich. [Vergleich](https://github.com/Tobael/fair-money/commit/aca40543f8ffa99465e6af2cd0c00a4908fe59a7) · [Korrektur](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768) · [Rechtliche Hinweise](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5)
 
 ## 26. Dezember 2026 – Kandidat v1.1.0
 

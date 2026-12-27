@@ -14,11 +14,21 @@ The form uses the currency’s decimal precision. The group stores the exact sha
 
 ## Scan a receipt
 
-When adding an expense, choose **Take receipt photo** or **Choose image**. Use a clear photo up to 15 MB. The app reads English and German receipts on your device. Check the merchant, date, total and currency before applying the suggestions. Fill in any missing details.
+When adding an expense, choose **Take receipt photo** or **Choose image**. Photograph the receipt straight on in even light. Include the price column and the total. The image can be up to 15 MB.
 
-Watch the scan progress and compare the item sum with the printed total. Correct prices, add missing items or remove extra rows. Select the items to include and assign them individually or together. Unassigned items are split equally. **Apply selection** copies the subtotal and shares to the expense. **Apply total** uses the printed amount.
+1. Compare the printed total with the sum of the items. Correct prices, add missing rows or remove duplicates. Use **±** to change the sign of a credit.
+2. Select the items you want. Assign them individually or use **Assign selection** to assign them together. Fair Money splits the remaining selected items equally.
+3. **Apply selection** copies the subtotal and calculated shares to the form. **Apply total** uses the printed amount. Check the currency, date and split before saving.
 
-The app neither stores the photo nor sends it to the server. Only the expense details you save enter group history. Recognition works offline after the app has finished loading its resources.
+### How recognition works
+
+Fair Money adjusts local contrast to make text in shadows easier to read. A web worker runs [Tesseract.js](https://github.com/naptha/tesseract.js) with the WebAssembly build of Tesseract. The app includes English and German language models.
+
+Optical character recognition (OCR) returns the text and the position of each line. Fair Money looks for amounts and labels such as **Total**. When it detects a separate price column, it reads that column again and checks individual amounts. This helps distinguish unit prices from line totals.
+
+Folds, faint print and closely spaced numbers can lead to missing or incorrect prices. When the app detects a price column, each item includes a crop of the original photo. Check the prices even when the totals agree.
+
+After the app finishes loading, the browser keeps the OCR engine and models available offline. The photo stays on your device during review. Fair Money keeps it out of the group history and the relay. Only the expense details you save become part of the signed history.
 
 ## Daily currency conversion
 

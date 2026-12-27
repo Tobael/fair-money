@@ -11,20 +11,21 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 | Validation | Zod | Strict runtime validation at trust boundaries |
 | Cryptography | Noble packages and Web Crypto | ML-DSA-65 signatures, ML-KEM-768 key agreement, AES-GCM and platform randomness |
 | Invitation encoding | cborg | Deterministic CBOR with native byte strings |
+| [Receipt scanning](../flows/03-adding-expense.md#scan-a-receipt) | Tesseract.js, WebAssembly and Web Workers | Local OCR with English and German language models |
 | Tests | Vitest and fast-check | Unit, integration, and property testing |
 | Relay HTTP | Hono | Small cross-runtime HTTP layer |
 | Relay realtime | `ws` | WebSocket transport |
 | Relay database | `better-sqlite3` | Simple self-hosted single-instance persistence |
 | Documentation | Docusaurus and Mermaid | Versioned Markdown source with local search and diagrams |
 
-## Target additions
+## Browser platform and testing
 
-| Area | Preferred choice | Notes |
+| Area | Technology | Notes |
 |---|---|---|
 | Installation and offline launch | Web app manifest, Service Worker, Cache API | Precache only production application files using a build-versioned cache |
 | Storage persistence | StorageManager | Request and report durable origin storage using the platform adapter |
 | Web operation set | IndexedDB through `OperationStorageV3` | Dedicated protocol v3 database; projection state is derived rather than authoritative |
-| Browser E2E | Playwright | Web join, persistence, offline, and sync flows |
+| Planned browser E2E | Playwright | Web join, persistence, offline, and sync flows |
 
 ## Selection rules
 

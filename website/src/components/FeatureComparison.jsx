@@ -31,7 +31,7 @@ export default function FeatureComparison() {
     'Signed history': de ? 'Jede Änderung ist signiert. Frühere Einträge bleiben erhalten.' : 'Each change is signed. Earlier entries remain in the history.',
     'Separate balances by currency': de ? 'Ihr gleicht jede Währung einzeln aus.' : 'Settle each currency separately.',
     'Start without signing up': de ? 'Ein Anzeigename genügt. Die Schlüssel entstehen auf deinem Gerät.' : 'Choose a name. Your device creates the keys.',
-    'Scan receipts': de ? 'Die App schlägt Händler, Datum, Betrag und Währung vor. Du prüfst die Angaben.' : 'Review the suggested merchant, date, total and currency.',
+    'Scan receipts': de ? 'Belege lokal lesen, Positionen auswählen und Personen zuweisen.' : 'Scan locally, select items and assign them to people.',
     'Export a PDF statement': de ? 'Die PDF zeigt Zahlungen und Anteile je Person.' : 'The PDF lists each person’s payments and shares.',
     'Automatic conversion': de ? 'Der Gegenwert folgt dem letzten EZB-Kurs. Die Buchung bleibt in der Originalwährung.' : 'The estimate uses the latest ECB rate. Entries retain their original currency.',
   };

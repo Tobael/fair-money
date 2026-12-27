@@ -4,4 +4,6 @@ Use **Settings → Account Transfer → Export identity and groups** to save an 
 
 Import the file on another device or in a separate browser profile. Import replaces that profile’s identity and groups. The app validates the snapshot before replacing existing data and enrolls a fresh device. Both devices can synchronize afterward.
 
-Backups use authenticated password envelope version 4 and snapshot version 4. For a readable statement, export your group as CSV.
+You can also use a [one-time QR code](design/11-multi-device-sync.md) to transfer your identity to a phone. To start using protocol v3, create a new identity or import an existing v3 backup.
+
+Backups use authenticated password envelope version 4 and snapshot version 4. For a readable statement, export your group as PDF or CSV.

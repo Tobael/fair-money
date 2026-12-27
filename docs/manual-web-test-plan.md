@@ -10,6 +10,12 @@ Run this checklist on the deployed HTTPS web application for both browser and in
 4. Confirm the browser connects to `wss://<relay-domain>/ws/v3`, not the web domain.
 5. Reload after creating an identity and confirm the identity survives.
 
+## Receipt scanning
+
+1. Load the app fully and go offline. Start a new expense and select a test photo with two items, a credit and a separate printed total. Check progress and cancel the first scan.
+2. Scan again. Compare prices and the total with the original. Correct a price and check the difference. Select two items and assign them to one participant.
+3. Apply the selection and check the subtotal and shares. Save and verify on a second device that only the expense details synced.
+
 ## Targeted invitation
 
 1. On device A, create a group and add named, unclaimed participants.

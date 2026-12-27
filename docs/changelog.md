@@ -5,27 +5,14 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-## December 27, 2026 — candidate
+## December 27, 2026 — 1.1.0 candidate
 
-Receipt scans show progress and let you correct prices, sum selected items and assign them to group members.
-
-The documentation footer links to the legal notice and privacy policy. Both the app and documentation display the same German texts.
-
-New expenses can start from a receipt photo. Local English and German text recognition suggests the merchant, date, total and currency. Review the fields before applying them. The app discards the photo.
-
-The comparison links to dated sources and uses shorter tooltips. The guide now explains direct invitation claims. Switching group tabs preserves the import review. The privacy notice describes the exchange-rate request.
-
-The expense form, group balances and dashboard now show approximate conversions using the latest available ECB reference rates. The browser caches the table for offline use. The feature comparison now keeps its checkmarks visible after React hydration.
-
-The home page and guide compare Fair Money, Splitwise Pro, Splid and Tricount in a feature table with links to the product documentation.
-
-The category picker suggests previously used names and accepts new ones. **Manage group** has tabs for export, import, history and local deletion. Export a PDF with payments and shares by person, or map columns from an Excel or CSV expense table before reviewing the import.
-
-Open **Manage group → History** below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
-
-Mobile installation reminders now offer the native install button when available and show instructions directly otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
-
-The v3 notice can be dismissed for the current browser profile. Stale tabs cannot write after identity replacement or deletion. Backup files are limited to 128 MiB. Sync now reports missing or invalid advertised records and retries them. The relay limits WebSocket fragmentation, rejects malformed encodings and tracks operation totals without counting every row on each write.
+- **[Receipt scanning](flows/03-adding-expense.md#scan-a-receipt)** — Scan English and German receipts locally, track progress, correct prices and assign selected items. [Scanning](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5) · [Items](https://github.com/Tobael/fair-money/commit/90a94250dbb859f17224dffd56ba0ed6c56f7589)
+- **Expenses and balances** — The category picker suggests existing names. Approximate conversions use the latest available ECB reference rates, cached for offline use. [Categories](https://github.com/Tobael/fair-money/commit/e47e6d98295ffdb2f4af76cb9f9d3c9730b074ce) · [Conversions](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768)
+- **Group management** — Export, import, history and local deletion have separate tabs. PDF statements show payments and shares by person. Map Excel or CSV columns and switch tabs without losing the import preview. [Group management](https://github.com/Tobael/fair-money/commit/5a66f201c3e998a948dc7e88e1ca29a13ec8346c)
+- **History and security** — The group graph shows predecessors, concurrent changes and merges. The security guide illustrates encryption, authentication and decryption. [History and animations](https://github.com/Tobael/fair-money/commit/c3c9939c03c61e0d89bc4ad7e6eb9b7a82def0d8)
+- **Installation and sync** — Mobile reminders offer installation where supported. The v3 notice stays dismissed. Stale tabs cannot write after identity replacement. The app reports missing records and retries synchronization. The relay limits WebSocket fragments and checks encodings. [Changes](https://github.com/Tobael/fair-money/commit/8c87b65d9dc57605d416c63e59a6e2d8c75bf0da)
+- **Documentation** — The feature comparison links to sources and keeps checkmarks visible after the page loads. The footer links to the legal notice and privacy policy. [Comparison](https://github.com/Tobael/fair-money/commit/aca40543f8ffa99465e6af2cd0c00a4908fe59a7) · [Fix](https://github.com/Tobael/fair-money/commit/e1da22156217ee1d3b3d36b575b3aa6e49e75768) · [Legal pages](https://github.com/Tobael/fair-money/commit/79392e615b0d7984b7a369899b93539997d0ddd5)
 
 ## December 26, 2026 — v1.1.0 candidate
 

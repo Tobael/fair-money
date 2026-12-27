@@ -10,9 +10,12 @@ Add friends by name before they join. Use the shared relay or host your own. If 
 
 - **Share a group.** Send a personal invitation or a reusable group link. No account or email address is required.
 - **Split expenses.** Divide costs equally, by amount, by percentage or by shares. Repeat entries, combine filters and review corrections.
+- **Scan receipts.** Review prices on your device, select items and assign them to participants. See the [receipt guide](docs/flows/03-adding-expense.md#scan-a-receipt).
 - **Settle up.** Record partial payments, correct mistakes, archive groups and share settlement summaries.
-- **Move your data.** Preview Splitwise imports, export CSV and transfer your identity and history using an encrypted backup.
+- **Move your data.** Review Splitwise, Excel and CSV imports, export PDF or CSV and transfer your identity and history using an encrypted backup.
 - **Work offline.** Devices keep a local, signed, tamper-evident operation history and exchange encrypted updates through a [self-hostable relay](docs/relay-self-hosting.md).
+
+The 1.1.0 candidate uses protocol v3. The planned January 1, 2027 cutover requires new identities and groups. See the [changelog](docs/changelog.md) for the current status.
 
 Keep devices [up to date](https://money.betz.coffee/docs/flows/04-synchronization/). Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
 

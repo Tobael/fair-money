@@ -14,11 +14,21 @@ Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speich
 
 ## Beleg scannen
 
-Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Verwende ein scharfes Foto bis 15 MB. Die App liest deutsche und englische Belege auf deinem Gerät. Prüfe Händler, Datum, Gesamtbetrag und Währung vor dem Übernehmen. Fehlende Angaben kannst du ergänzen.
+Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Fotografiere den Beleg möglichst gerade und bei gleichmäßigem Licht. Die Preisspalte und der Zahlbetrag sollten vollständig zu sehen sein. Das Bild darf bis zu 15 MB groß sein.
 
-Vergleiche nach dem Scan die Summe der Positionen mit dem Zahlbetrag. Korrigiere Preise, ergänze fehlende Positionen oder entferne überzählige Zeilen. Markiere die gewünschten Positionen und weise sie einzeln oder gemeinsam zu. Die übrigen markierten Positionen werden gleichmäßig verteilt. **Auswahl übernehmen** trägt die Teilsumme und die Anteile ein. Mit **Gesamtbetrag übernehmen** verwendest du den Zahlbetrag.
+1. Vergleiche nach dem Scan den Zahlbetrag mit der Summe der Positionen. Korrigiere Preise, ergänze fehlende Zeilen oder entferne doppelte Einträge. Mit **±** wechselst du das Vorzeichen einer Gutschrift.
+2. Markiere die gewünschten Positionen. Weise sie einzeln oder über **Auswahl zuweisen** gemeinsam einer Person zu. Die übrigen markierten Positionen teilt Fair Money gleichmäßig auf.
+3. **Auswahl übernehmen** trägt die Teilsumme und die berechneten Anteile ein. Mit **Gesamtbetrag übernehmen** verwendest du den Zahlbetrag. Prüfe Währung, Datum und Aufteilung vor dem Speichern.
 
-Die App speichert das Foto nicht und sendet es nicht an den Server. Nur die bestätigten Ausgabendaten gelangen in den Gruppenverlauf. Nach dem ersten vollständigen Laden funktioniert die Erkennung auch offline.
+### So funktioniert die Erkennung
+
+Fair Money erhöht den Kontrast im Bild, damit die Schrift auch bei Schatten besser sichtbar ist. Ein Web Worker liest den Text mit [Tesseract.js](https://github.com/naptha/tesseract.js) und der WebAssembly-Version von Tesseract. Die App liefert die Sprachmodelle für Deutsch und Englisch mit.
+
+Die Texterkennung (OCR) liefert Text und die Position der Zeilen im Bild. Fair Money sucht nach Beträgen und Begriffen wie **Zu bezahlen**. Erkennt die App eine getrennte Preisspalte, liest sie diese zusätzlich aus und prüft einzelne Beträge erneut. So lassen sich etwa Stückpreise und Zeilensummen besser unterscheiden.
+
+Knicke, schwacher Druck und eng stehende Zahlen können zu fehlenden oder falschen Preisen führen. Bei erkannter Preisspalte siehst du den Bildausschnitt neben der jeweiligen Position. Auch bei passender Gesamtsumme lohnt sich der Blick auf die Einzelpreise.
+
+Der Browser hält die Erkennung und Sprachmodelle für den Offline-Betrieb bereit, sobald die App vollständig geladen ist. Das Foto bleibt während der Prüfung auf deinem Gerät. Fair Money speichert es weder im Gruppenverlauf noch auf dem Relay. Erst beim Speichern der Ausgabe werden die bestätigten Ausgabendaten Teil des signierten Verlaufs.
 
 ## Währungsumrechnung mit Tageskursen
 

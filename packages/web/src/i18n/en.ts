@@ -248,7 +248,6 @@ export interface Translations {
         recovery: string;
         title: string;
         installedTitle: string;
-        installSteps: string;
         dismiss: string;
         installNow: string;
         installBenefits: string;
@@ -618,7 +617,6 @@ const en: Translations = {
         recovery: "Open this page in the browser or installed app that needs updating. The server version is shown below.",
         title: 'Install Fair Money — recommended',
         installedTitle: 'Fair Money is installed',
-        installSteps: 'How to install',
         dismiss: 'Hide installation reminder',
         installNow: 'Install now',
         installBenefits: 'Open Fair Money from your Home Screen, even offline.',

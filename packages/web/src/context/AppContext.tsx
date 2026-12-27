@@ -20,6 +20,7 @@ import {
     projectIdentityDirectory,
     synchronizeGroupV3,
     type GroupStateV3,
+    type SignedOperationV3,
     type GroupAccessV3,
     type ExpenseDataV3,
 } from '@fair-money/core';
@@ -75,6 +76,7 @@ interface AppContextValue {
     refreshGroups: () => Promise<void>;
 
     // Group detail helpers
+    getGroupHistory: (groupId: string) => Promise<SignedOperationV3[]>;
     getGroupStateV3: (groupId: GroupId) => Promise<GroupStateV3 | null>;
     createParticipantSlotV3: (groupId: GroupId, displayName: string) => Promise<void>;
     issueInviteV3: (groupId: GroupId, target: InviteTarget) => Promise<InviteLink>;
@@ -386,6 +388,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } finally { transferInProgress.current = false; }
     }, [operationStorageV3]);
 
+    const getGroupHistory = useCallback((groupId: string) => groupServiceV3.getOperations(groupId), [groupServiceV3]);
+
     const getGroupStateV3 = useCallback(async (groupId: GroupId) => {
         return groupServiceV3.getGroupState(groupId);
     }, [groupServiceV3]);
@@ -634,6 +638,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         groups,
         refreshGroups,
         setArchived,
+        getGroupHistory,
         getGroupStateV3,
         createParticipantSlotV3,
         issueInviteV3,

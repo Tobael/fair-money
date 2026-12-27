@@ -7,7 +7,9 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
-Mobile installation reminders now offer the native install button when available and expandable instructions otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
+Open Group history below the expenses to follow each signed entry back to its predecessors, including concurrent edits and merges. The security walkthrough animates encryption, authentication and decryption using the cabin bill example.
+
+Mobile installation reminders now offer the native install button when available and show instructions directly otherwise. Dismissing a reminder hides it until the page reloads. Invitation copying remains available.
 
 The v3 notice can be dismissed for the current browser profile. Stale tabs cannot write after identity replacement or deletion. Backup files are limited to 128 MiB. Sync now reports missing or invalid advertised records and retries them. The relay limits WebSocket fragmentation, rejects malformed encodings and tracks operation totals without counting every row on each write.
 

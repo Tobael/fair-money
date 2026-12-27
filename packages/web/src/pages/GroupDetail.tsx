@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { SettlementPanel } from '../components/SettlementPanel';
+import { GroupHistory } from '../components/GroupHistory';
 import { GroupExchange } from '../components/GroupExchange';
 import { ExpenseList } from '../components/ExpenseList';
 import { InviteCopy } from '../components/InviteCopy';
@@ -280,6 +281,7 @@ function ProtocolV3GroupDetail({ state, onDelete }: { state: GroupStateV3; onDel
                 <SettlementPanel state={state} myId={myParticipant?.participantId} />
             </div>
             <ExpenseList group={state} />
+            <GroupHistory group={state} />
             <GroupExchange key={state.groupId} group={state} isCreator={isCreator} />
             <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
                 <Button variant="ghost" className="w-full text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>

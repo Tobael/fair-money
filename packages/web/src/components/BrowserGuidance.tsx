@@ -82,12 +82,7 @@ export function BrowserGuidance({ inviteLink, joinForm = false, showTransferLink
                 </Button>
             )}
             {status === 'manual' && (
-                <details>
-                    <summary className="cursor-pointer rounded-lg bg-forest px-4 py-3 text-center font-semibold text-white">
-                        {t.pwa.installSteps}
-                    </summary>
-                    <p className="mt-2">{installation.platform === 'ios' ? t.pwa.iosInstall : t.pwa.androidInstall}</p>
-                </details>
+                <p>{installation.platform === 'ios' ? t.pwa.iosInstall : t.pwa.androidInstall}</p>
             )}
             {identity && <p className="text-xs leading-relaxed">{t.pwa.transferExistingIdentity}</p>}
             {!identity && !installed && <p className="text-xs leading-relaxed">{t.pwa.installFirst}</p>}

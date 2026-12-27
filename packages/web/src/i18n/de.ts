@@ -250,7 +250,6 @@ const de: Translations = {
         recovery: "Öffne diese Seite in dem Browser oder der installierten App, die du aktualisieren möchtest. Unten steht die Version vom Server.",
         title: 'Fair Money installieren – empfohlen',
         installedTitle: 'Fair Money ist installiert',
-        installSteps: 'Installationsanleitung',
         dismiss: 'Installationshinweis ausblenden',
         installNow: 'Jetzt installieren',
         installBenefits: 'Öffne Fair Money direkt über das App-Symbol, auch offline.',

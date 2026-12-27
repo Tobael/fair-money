@@ -59,6 +59,12 @@ jobs:
         run: test "$(git ls-remote https://github.com/${{ github.repository }}.git refs/heads/main | cut -f1)" = "${{ github.event.workflow_run.head_sha }}"
       - name: Deploy with rsync
         run: rsync -avz --delete --exclude .git --exclude .env --exclude node_modules --exclude dist ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/home/${{ secrets.SSH_USER }}/fair-money/
+      - name: Stage the reviewed Fair Money ingress configuration
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/Eixix/homelab/54cce5bded1f6c36a61f2793dd705f0fd2aeccdd/config/traefik/dynamic/fairmoney.yaml" -o "$RUNNER_TEMP/fairmoney.yaml"
+          echo "fe5acd0b430e979036a59cde4364e17a39843aacf3fc0a05618fe7050721b3af  $RUNNER_TEMP/fairmoney.yaml" | sha256sum -c
+          scp "$RUNNER_TEMP/fairmoney.yaml" ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:fair-money/fairmoney.yaml
       - name: Build and start services
         run: |
           set -euo pipefail
@@ -114,12 +120,20 @@ jobs:
               test "$(docker inspect fair-money-web --format '{{index .Config.Labels "com.docker.compose.project"}}')" = "$previous"
               test "$(docker inspect fair-money-relay --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Source}}{{end}}{{end}}')" = /docker-compose-services/splitledger-data
               test -s ~/splitledger/.env
-              test -z "$(ls -A /docker-compose-services/fair-money-data)"
+              # A previous attempt can already have initialized the v3 database.
+              # Keep all v3 data intact when retrying the switch.
+              route="$HOME/homelab/config/traefik/dynamic/fairmoney.yaml"
+              test -f "$route" && test ! -L "$route"
+              echo "d88bfe94581120a65fe95b538cc4657bf35c5f5982322a60e20926dffd70894b  $route" | sha256sum -c
+              echo 'fe5acd0b430e979036a59cde4364e17a39843aacf3fc0a05618fe7050721b3af  fairmoney.yaml' | sha256sum -c
               archive="$(mktemp -d "$HOME/fair-money-v2-archive.XXXXXXXX")"
+              cp -p "$route" "$archive/ingress.yaml"
               tar -C "$HOME" -cf "$archive/project.tar" splitledger
               tar -tf "$archive/project.tar" >/dev/null
               rollback() {
                 trap - EXIT
+                cp "$archive/ingress.yaml" "$route.restore"
+                mv "$route.restore" "$route"
                 docker compose --env-file .env down
                 cd ~/splitledger
                 docker compose --env-file .env up -d --no-build --wait --wait-timeout 120
@@ -130,6 +144,8 @@ jobs:
               test -s "$archive/relay.db"
               echo 'Archived previous checkout and stopped SQLite database'
               (cd ~/splitledger && docker compose --env-file .env down)
+              cp fairmoney.yaml "$route.next"
+              mv "$route.next" "$route"
             elif [ -n "$previous" ] && [ "$previous" != fair-money ]; then
               echo 'Unexpected Compose project' >&2
               exit 1
@@ -147,6 +163,7 @@ jobs:
             test -n "$FAIR_MONEY_DOMAIN"
             test -n "$FAIR_MONEY_RELAY_DOMAIN"
             test "${#RELAY_ADMIN_TOKEN}" -ge 32
+            echo 'Checking public web route'
             curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
               "https://${FAIR_MONEY_DOMAIN}/" > /dev/null
             headers="$(curl --fail --show-error --silent --head "https://${FAIR_MONEY_DOMAIN}/invite/security-header-check")"
@@ -156,6 +173,7 @@ jobs:
             if ! grep -Eiq '^strict-transport-security: *max-age=31536000' <<< "$headers"; then
               echo '::warning::Public HSTS differs from the verified Traefik origin policy; check the Cloudflare edge override.'
             fi
+            echo 'Checking public v3 relay'
             curl --fail --show-error --silent --retry 12 --retry-all-errors --retry-delay 5 \
               "https://${FAIR_MONEY_RELAY_DOMAIN}/api/v3/health" > /dev/null
             printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \

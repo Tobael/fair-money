@@ -7,17 +7,17 @@ hide_table_of_contents: true
 
 import SecurityFlow from '@site/src/components/SecurityFlow';
 
-Mia hat **120 € für die Hütte** bezahlt. Sam und Jo müssen das wissen, um die Kosten zu teilen. Der Server kann den Eintrag weiterleiten, ohne zu erfahren, wer wie viel wofür bezahlt hat. Er sieht, wann die Gruppe ihre Daten abgleicht. Ohne Gruppenschlüssel kann er den Eintrag nicht lesen.
+Mia zahlt **120 € für die Hütte**. Sam und Jo sehen die Rechnung. Das Relay sieht nur verschlüsselte Daten und Metadaten wie den Zeitpunkt des Abgleichs.
 
 <SecurityFlow/>
 
 ## Wer kann den Verlauf lesen?
 
-**Behandle die vollständige Einladung wie einen Schlüssel.** Wer sie hat, kann das Gruppengeheimnis auslesen und damit verfügbare Gruppeneinträge entschlüsseln, schon vor dem Beitritt. Teile sie nur vertraulich. Öffnet ein Messenger den falschen Browser, kopiere den **gesamten Link** in die installierte App.
+**Teile nur den vollständigen Link und nur vertraulich.** Wer ihn hat, kann verfügbare Einträge schon vor dem Beitritt lesen. Öffnet ein Messenger den falschen Browser, kopiere den ganzen Link in die App.
 
-- Der HTTPS-Pfad enthält die verschlüsselte Einladung. Der Browser lässt das [Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) bei der Anfrage an den Webserver weg. Die App im Browser kann es lesen, ebenso alle, die die vollständige Nachricht bekommen.
-- Mit diesem Einladungsschlüssel öffnet die App ein mit AES-256-GCM verschlüsseltes Paket. Darin stecken das Gruppengeheimnis, der Relay-Zugang und der Nachweis für die Platzübernahme. Der Relay-Zugang allein reicht zum Entschlüsseln der Ausgaben nicht aus.
-- Eine [persönliche Einladung](flows/02-invitation-join.md) gilt einmal für einen bestimmten Platz. Mit einem offenen Link kann jede neue Identität bis zum Widerruf einen freien, zulässigen Platz belegen. Bei offenen Links signiert die App für jeden Beitritt einen eigenen Nachweis. Das wiederverwendbare Signaturgeheimnis bleibt außerhalb des Verlaufs. Sobald die App den Widerruf kennt, verhindert sie weitere Beitritte über diesen Link. Bereits kopierte Geheimnisse lassen sich damit nicht zurückholen.
+Der Pfad enthält die verschlüsselte Einladung. Der Schlüssel steht im [Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) nach `#`. Der Browser sendet es nicht an den Webserver. Der Relay-Zugang allein reicht zum Entschlüsseln nicht aus.
+
+Eine [persönliche Einladung](flows/02-invitation-join.md) gilt einmal. Ein offener Link erlaubt jeder neuen Identität einen freien Platz. Ein gültiger Nachweis ermöglicht den direkten Beitritt. Ein bekannter Widerruf stoppt neue Beitritte. Kopierte Geheimnisse bleiben erhalten.
 
 ## Was aus der Hüttenrechnung wird
 
@@ -46,5 +46,3 @@ Das Relay erhält außerdem Gruppen-ID, Zugangstoken und Eintrags-ID (hier `0a22
 - **Gemeinsames Geheimnis.** Der langlebige Gruppenschlüssel bietet keine Vorwärtsgeheimhaltung. Wer ihn erhält, kann auch frühere, damit verschlüsselte Aufzeichnungen lesen. Nach einem Ausschluss rotiert der Gruppenschlüssel, sobald die verbleibenden Mitglieder passende Geräteschlüssel veröffentlicht haben.
 
 Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Das [Bedrohungsmodell](design/07-threat-model.md) und die [Schlüsselformate](design/03-crypto-flows.md) beschreiben die Annahmen und unterstützten Versionen.
-
-Nach dem Ausschluss einer Identität entzieht Fair Money sofort die Schreibrechte. Das koordinierende Erstellergerät verteilt einen frischen Gruppenschlüssel und eine neue Relay-Berechtigung verschlüsselt an die verbleibenden Mitglieder, sobald deren Schlüsselaustausch-Schlüssel verfügbar sind. Der alte Schlüssel bleibt für die bereits mit ihm verschlüsselten Daten wirksam. Neue Links benötigen die Bestätigung des Erstellers über den Identitätsprüfcode.

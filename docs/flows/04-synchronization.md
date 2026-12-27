@@ -14,9 +14,9 @@ After the group history has reached your device, you can continue recording expe
 
 ## Update the app
 
-The app checks for updates at launch, on return to the foreground, on reconnect and every 15 minutes while visible. Once the download is complete the app reloads automatically. If you have clicked or typed on the page, the update waits until you navigate away. Save your draft before leaving.
+Fair Money checks for updates at launch, on return to the foreground, on reconnect and every 15 minutes while visible. After you interact with the page, the update waits until you navigate away.
 
-Settings and the footer show the version and build ID. If an older version remains visible, reopen the app online. If necessary choose **Force reload** in Settings. If the button is missing, open [the update page](https://money.betz.coffee/reload.html) in the same browser. For an installed PWA with separate storage, close all app windows and reopen it online. Keep site data intact. A failed download leaves the previous offline copy available.
+If the old version persists, choose **Force reload** in Settings or open the [update page](https://money.betz.coffee/reload.html) in the same browser. Keep site data intact.
 
 ## What happens internally
 

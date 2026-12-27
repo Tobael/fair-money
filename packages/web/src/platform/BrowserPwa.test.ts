@@ -98,7 +98,7 @@ describe('PWA static application cache', () => {
         expect(match).toHaveBeenCalledWith('/assets/Settings-old.js');
     });
 
-    it.each(['/join/abc', '/invite?token=abc', '/join?token=abc'])('opens %s using the same offline shell', async (path) => {
+    it.each(['/join/abc', '/invite?token=abc', '/join?token=abc', '/group/abc/manage', '/group/abc/expense'])('opens %s using the same offline shell', async (path) => {
         const { handlers, match } = setupWorker();
         const respondWith = vi.fn();
         const url = 'https://money.example' + path + '#key=synthetic';

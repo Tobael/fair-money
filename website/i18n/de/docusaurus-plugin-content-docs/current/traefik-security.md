@@ -15,3 +15,5 @@ Prüfe einen synthetischen Einladungspfad mit einem harmlosen Fragment. Die App 
 Webcontainer und eigene Traefik-Middleware setzen CSP, HSTS, no-referrer und nosniff. Prüfe diese Header sowie die Sperre gegen Einbetten auf der öffentlichen Einladungsroute. Cloudflare liefert derzeit HSTS mit max-age=0 trotz der einjährigen Traefik-Richtlinie. Die Korrektur erfordert eine hostbezogene Edge-Regel.
 
 Stimme die Traefik-Richtlinie mit `nginx-security-headers.conf` ab. Entferne `ws://[::1]:*` aus `connect-src`, da Browser die IPv6-Adresse in eckigen Klammern ablehnen. Behalte `script-src 'self'` bei.
+
+Für **/ocr/worker.js** gilt eine eigene CSP. Erlaube dort `script-src 'self' 'wasm-unsafe-eval'` und `connect-src 'self'`. Der Worker lädt die Texterkennung und Sprachdaten lokal. Traefik darf diese Richtlinie nicht durch die strengere App-Richtlinie ersetzen oder eine zweite restriktive CSP anhängen.

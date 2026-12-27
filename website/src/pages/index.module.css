@@ -28,7 +28,7 @@
   font-size: .75rem;
   font-weight: 750;
 }
-.copy .caption, .path .caption { color: var(--accent); }
+.copy .caption { color: var(--accent); }
 .copy h1 {
   font-size: clamp(2.5rem, 5.55vw, 4.65rem);
   font-weight: 740;

@@ -79,6 +79,13 @@ const config = {
             { label: 'Web application', href: appUrl },
           ],
         },
+        {
+          title: 'Legal',
+          items: [
+            { label: 'Legal Notice', to: '/impressum/' },
+            { label: 'Privacy Policy', to: '/privacy/' },
+          ],
+        },
       ],
       copyright: 'Fair Money documentation',
     },

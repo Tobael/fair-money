@@ -51,8 +51,17 @@
   font-size: 1rem;
 }
 .mark[data-value='n'] { color: var(--red); }
-.mark[data-value='?'] { opacity: .65; font-size: 1rem; }
-.matrix th a { color: inherit; }
+.sources {
+  display: inline-block;
+  margin-top: .65rem;
+  color: inherit;
+  font-size: .8rem;
+  text-decoration: underline;
+  text-underline-offset: .15rem;
+}
+.help[data-unknown='true'] { position: relative; top: auto; left: auto; vertical-align: middle; }
+.help[data-unknown='true'] button { font-size: 1rem; color: var(--ifm-font-color-base); }
+
 .matrix td { position: relative; }
 .help {
   position: absolute;
@@ -65,7 +74,7 @@
   background: transparent;
   cursor: help;
   border: none;
-  padding: 0 .1rem;
+  padding: .15rem .2rem;
   font-size: .73rem;
   font-weight: 650;
 }
@@ -89,8 +98,10 @@
 @container (max-width: 550px) {
   .matrix table { font-size: .8rem; }
   .matrix th, .matrix td { padding: .65rem .15rem; }
-  .matrix thead th { font-size: clamp(.6rem, 2.45cqi, .8rem); }
-  .matrix th:first-child { width: 36%; }
+  .matrix thead th { font-size: clamp(.625rem, 3cqi, .8rem); padding-inline: 0; }
+  .matrix tbody th { hyphens: auto; overflow-wrap: normal; font-size: .75rem; }
+  .matrix th:first-child { width: 32%; }
   .mark { width: 1.25rem; height: 1.25rem; }
   .help { left: calc(50% + .5rem); }
+  .matrix tr > :nth-child(2) .help span { right: auto; left: -3rem; }
 }

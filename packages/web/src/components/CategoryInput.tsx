@@ -49,6 +49,7 @@ export function CategoryInput({ value, onChange, categories }: {
                     setActive(-1);
                 }}
                 onKeyDown={event => {
+                    if (event.nativeEvent.isComposing) return;
                     if (event.key === 'Escape') setOpen(false);
                     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                         event.preventDefault();
@@ -69,7 +70,7 @@ export function CategoryInput({ value, onChange, categories }: {
                     }
                 }} />
             <button type="button" className="absolute right-0 bottom-0 grid size-11 place-items-center text-muted"
-                aria-label={t.addExpense.category} aria-expanded={open} onMouseDown={event => event.preventDefault()}
+                aria-label={locale === 'de' ? 'Kategorien anzeigen' : 'Show categories'} aria-expanded={open} onMouseDown={event => event.preventDefault()}
                 onClick={() => {
                     input.current?.focus();
                     if (open) setOpen(false);

@@ -7,17 +7,17 @@ hide_table_of_contents: true
 
 import SecurityFlow from '@site/src/components/SecurityFlow';
 
-Mia paid **€120 for the cabin**. Sam and Jo need to know that to split the bill. The server that passes the entry along can do its job without knowing who paid, how much or what for. It can see when the group syncs, but it can’t read the entry without the group key.
+Mia pays **€120 for the cabin**. Sam and Jo see the bill. The relay sees ciphertext and metadata such as sync timing.
 
 <SecurityFlow/>
 
 ## Who can read the history?
 
-**Treat a complete invitation like a key.** Anyone with it can recover the group secret and read group records they obtain, even before claiming a place. Send it privately. If a messenger opens the wrong browser, copy the **whole link** into the installed app.
+**Share the complete link privately.** Anyone with it can read available entries before joining. If a messenger opens the wrong browser, copy the whole link into the installed app.
 
-- The HTTPS path carries the encrypted invitation. The browser leaves the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) (`#key=…`) out of the web request. The app running in the browser can read it, as can anyone who receives the full message.
-- The app uses that one invitation key to open an AES-256-GCM encrypted package containing the group secret, relay access and proof material for the claim. The relay access token alone cannot decrypt expenses.
-- A [targeted invitation](flows/02-invitation-join.md) allows one claim for a specific place. An open link lets each new identity claim one eligible free place until revocation. The app signs a bound proof for each request and keeps the capability signing seed out of the history. The creator checks the identity code and confirms the request. Revocation stops new claims once observed. It cannot erase a secret someone already copied.
+The path carries the encrypted invitation. The key follows `#` in the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment), which the browser keeps out of the web request. The relay token alone cannot decrypt expenses.
+
+A [targeted invitation](flows/02-invitation-join.md) works once. An open link lets each new identity claim one eligible slot. A valid claim grants immediate access. Observed revocation stops new claims. Copied secrets remain usable.
 
 ## Inside the encrypted bill
 

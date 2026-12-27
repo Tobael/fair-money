@@ -12,6 +12,12 @@ Splitting EUR 120 equally among three people gives EUR 40 each. Shares of 2, 1 a
 
 The form uses the currency’s decimal precision. The group stores the exact shares in the original currency, so editing or repeating an expense opens the same amounts.
 
+## Scan a receipt
+
+When adding an expense, choose **Take receipt photo** or **Choose image**. Use a clear photo up to 15 MB. The app reads English and German receipts on your device. Check the merchant, date, total and currency before applying the suggestions. Fill in any missing details.
+
+The app neither stores the photo nor sends it to the server. Only the expense details you save enter group history. Recognition works offline after the app has finished loading its resources.
+
 ## Daily currency conversion
 
 Choose **Convert to** when entering an expense, viewing group balances or checking your dashboard. The approximate value uses the latest available [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), with the publication date shown beside the result. Weekends and holidays can mean an earlier date. Your device downloads the public rate table from [Frankfurter](https://frankfurter.dev/) without sending group data or amounts. The last saved table works offline. If a rate is missing, the app leaves the affected total blank.

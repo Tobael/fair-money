@@ -12,13 +12,13 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 # Dokumentation zu Fair Money
 
-Mit Fair Money erfasst ihr gemeinsame Ausgaben, teilt Kosten auf und gleicht offene Beträge aus. Das geht auch offline. Jedes Mitglied speichert den signierten Verlauf vor Ort. Manipulationen daran lassen sich erkennen. Die App verschlüsselt Änderungen, bevor sie diese über ein selbst betreibbares Relay austauscht.
+Mit Fair Money teilt ihr Ausgaben auch offline. Eure Geräte speichern den signierten Verlauf und tauschen verschlüsselte Änderungen über ein Relay aus.
 
 <a href={useDocusaurusContext().siteConfig.url}>Fair Money öffnen</a> · [Was ist neu?](changelog.md)
 
 ## Ein gemeinsames Wochenende
 
-Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und bezahlst die Unterkunft. Eine Person tritt sofort bei, die zweite erst später. Beide sehen ihren Anteil. Unterwegs könnt ihr auch ohne Internet Ausgaben erfassen. Sobald eure Geräte wieder online sind, gleichen sie die Einträge ab. Am Ende tragt ihr die Ausgleichszahlungen ein.
+Du bezahlst die Unterkunft für drei. Ein Freund tritt erst später bei und sieht seinen Anteil sofort. Unterwegs erfasst ihr weitere Ausgaben offline. Nach dem Abgleich seht ihr, wer wem wie viel schuldet.
 
 1. [Gruppe erstellen](flows/01-group-creation.md) und Teilnehmer hinzufügen.
 2. [Einladen und beitreten](flows/02-invitation-join.md) über einen persönlichen Link oder einen Gruppenlink.
@@ -30,11 +30,18 @@ Ihr fahrt zu dritt weg. Du legst die Gruppe an, trägst beide Freunde ein und be
 
 <FeatureComparison/>
 
+### Quellen zum Vergleich {#comparison-sources}
+
+Ein **?** bedeutet, dass die geprüften Quellen die Funktion nicht eindeutig belegen. Verglichen werden die genannten Versionen, einschließlich Splitwise Pro.
+
+- **Fair Money** · [Verschlüsselung und Verlauf](security.mdx) · [Eigenes Relay](relay-self-hosting.md) · [Belegscan, Umrechnung und PDF](flows/03-adding-expense.md)
+- **Splitwise Pro** · [Konto](https://www.splitwise.com/privacy) · [Offline-Nutzung](https://www.splitwise.com/) · [Belegscan und Umrechnung](https://www.splitwise.com/pro) · [Salden je Währung](https://feedback.splitwise.com/forums/162446-general/suggestions/3323194-currency-conversion)
+- **Splid** · [Anmeldung, Offline-Nutzung, PDF und Umrechnung](https://apps.apple.com/us/app/splid-split-group-bills/id991473495)
+- **Tricount** · [Einstieg und Zahlungsanfragen](https://tricount.com/en-us/) · [Offline-Nutzung](https://www.tricount.com/documents/terms-conditions) · [Umrechnung in die Gruppenwährung](https://help.tricount.com/articles/how-can-i-manage-my-tricounts-and-expenses)
+
 ## Wie die App funktioniert
 
-Feste Teilnehmer-IDs ermöglichen Ausgaben vor dem Beitritt. Ein unveränderlicher, signierter Verlauf erlaubt gleichzeitige Änderungen. Die Verschlüsselung schützt die Inhalte beim Austausch über das Relay.
-
-Beginne mit den [Entwurfsgrundsätzen](design/00-overview.md). Es folgen Architektur, Datenmodell, Schlüssel, Prüfung, Synchronisation, Relay und Sicherheit. Die [Protokollspezifikation](protocol/v3/README.md) beschreibt die Datenformate und Testvektoren.
+Die [Entwurfsgrundsätze](design/00-overview.md) führen dich durch Architektur, Datenmodell, Schlüssel und Synchronisierung. Die [Protokollspezifikation](protocol/v3/README.md) enthält Formate und Testvektoren.
 
 ## Betrieb und Entwicklung
 

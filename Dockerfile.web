@@ -23,6 +23,7 @@ RUN npm ci --workspace=packages/core --workspace=packages/web --include-workspac
 # Copy source
 COPY packages/core/ packages/core/
 COPY packages/web/ packages/web/
+COPY docs/legal/ docs/legal/
 
 # Build core first (web depends on it), then web
 ARG FAIR_MONEY_DOMAIN

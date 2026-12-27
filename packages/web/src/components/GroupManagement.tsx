@@ -209,9 +209,9 @@ export function GroupManagement({ group, onDelete }: { group: GroupStateV3; onDe
     ];
     return (
         <div className="mx-auto max-w-3xl space-y-4">
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className="max-w-full">
                 <Link to={`/group/${group.groupId}`}>
-                    <ArrowLeft className="size-4" />{t.addExpense.backTo} {group.groupName}
+                    <ArrowLeft className="size-4" /><span className="truncate">{t.addExpense.backTo} {group.groupName}</span>
                 </Link>
             </Button>
             <h1 className="text-2xl font-bold text-ink">{t.groupDetail.manage}</h1>
@@ -230,7 +230,7 @@ export function GroupManagement({ group, onDelete }: { group: GroupStateV3; onDe
                             <h2 className="font-semibold">{t.groupDetail.shareTitle}</h2>
                             <SharePanel group={group} />
                         </Tabs.Content>
-                        <Tabs.Content value="import" className="mt-5">
+                        <Tabs.Content value="import" forceMount className="mt-5 data-[state=inactive]:hidden">
                             <h2 className="font-semibold">{t.groupDetail.splitwise}</h2>
                             <ImportPanel group={group} isCreator={isCreator} />
                         </Tabs.Content>

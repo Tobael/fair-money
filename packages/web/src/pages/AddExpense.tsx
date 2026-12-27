@@ -7,6 +7,7 @@ import { amountToMinorUnits, equalParticipantSplits, rebalanceCustomSplits, weig
 import { currencies, decimal, formatMoney, localDate, precision } from '../utils/money';
 import { ArrowLeft, Check, X } from 'lucide-react';
 import { CurrencyConversion } from '../components/CurrencyConversion';
+import { ReceiptCapture } from '../components/ReceiptCapture';
 import { CategoryInput } from '../components/CategoryInput';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -137,10 +138,16 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
     }
     return (
         <div className="mx-auto max-w-xl">
-            <Link to={`/group/${groupId}`} className="mb-3 inline-flex items-center gap-1 text-sm"><ArrowLeft className="size-4" />{labels.backTo} {group.groupName}</Link>
+            <Link to={`/group/${groupId}`} className="mb-3 inline-flex max-w-full items-center gap-1 text-sm"><ArrowLeft className="size-4 shrink-0" /><span className="truncate">{labels.backTo} {group.groupName}</span></Link>
             <Card>
                 <CardHeader><CardTitle className="text-xl normal-case">{edit ? t.groupDetail.editExpense : labels.title}</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
+                    {!initial && <ReceiptCapture currency={currency} onApply={receipt => {
+                        if (receipt.description) setDescription(receipt.description);
+                        if (receipt.date) setDate(receipt.date);
+                        if (receipt.currency) setCurrency(receipt.currency);
+                        if (receipt.amount) setAmount(receipt.amount);
+                    }} />}
                     <div>
                         <Label htmlFor="expense-description">{labels.descriptionLabel}</Label>
                         <Input id="expense-description" placeholder={labels.descriptionPlaceholder} value={description}

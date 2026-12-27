@@ -23,3 +23,5 @@ Verify with a synthetic invite path and a harmless fragment. The web application
 The web container emits CSP, HSTS, no-referrer and nosniff for every application path. Traefik applies a dedicated matching header policy. Confirm the public invitation route includes these headers and denies framing. Cloudflare currently returns HSTS max-age=0 despite Traefik’s one-year HSTS policy. Correcting this requires a host-specific edge rule. The DNS challenge token cannot edit that policy.
 
 Keep the Traefik policy in sync with `nginx-security-headers.conf`. Remove `ws://[::1]:*` from `connect-src` because browsers reject the bracketed IPv6 host. Keep `script-src 'self'`.
+
+**/ocr/worker.js** has its own CSP. Allow `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'` on that route. The worker loads the recognition engine and language data locally. Make sure Traefik neither replaces that policy with the app policy nor appends a second restrictive CSP.

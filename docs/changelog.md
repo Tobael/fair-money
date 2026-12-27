@@ -7,6 +7,12 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 ## December 27, 2026 — candidate
 
+The documentation footer links to the legal notice and privacy policy. Both the app and documentation display the same German texts.
+
+New expenses can start from a receipt photo. Local English and German text recognition suggests the merchant, date, total and currency. Review the fields before applying them. The app discards the photo.
+
+The comparison links to dated sources and uses shorter tooltips. The guide now explains direct invitation claims. Switching group tabs preserves the import review. The privacy notice describes the exchange-rate request.
+
 The expense form, group balances and dashboard now show approximate conversions using the latest available ECB reference rates. The browser caches the table for offline use. The feature comparison now keeps its checkmarks visible after React hydration.
 
 The home page and guide compare Fair Money, Splitwise Pro, Splid and Tricount in a feature table with links to the product documentation.

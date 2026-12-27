@@ -12,6 +12,12 @@ Bei 120 Euro für drei Personen ergeben gleiche Anteile je 40 Euro. Mit den Ante
 
 Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speichert die genauen Anteile in der Originalwährung. Beim Bearbeiten oder Wiederholen erscheinen dieselben Beträge.
 
+## Beleg scannen
+
+Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Verwende ein scharfes Foto bis 15 MB. Die App liest deutsche und englische Belege auf deinem Gerät. Prüfe Händler, Datum, Gesamtbetrag und Währung vor dem Übernehmen. Fehlende Angaben kannst du ergänzen.
+
+Die App speichert das Foto nicht und sendet es nicht an den Server. Nur die bestätigten Ausgabendaten gelangen in den Gruppenverlauf. Nach dem ersten vollständigen Laden funktioniert die Erkennung auch offline.
+
 ## Währungsumrechnung mit Tageskursen
 
 Wähle unter **Umrechnung in** eine Währung. Die App zeigt den ungefähren Gegenwert beim Erfassen einer Ausgabe, bei den Gruppensalden und in deiner Übersicht. Das Datum neben dem Ergebnis zeigt den Stand der letzten verfügbaren [EZB-Referenzkurse](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html). An Wochenenden und Feiertagen kann der Kurs älter sein. Dein Gerät lädt die öffentliche Kurstabelle über [Frankfurter](https://frankfurter.dev/), ohne Beträge oder Gruppendaten zu senden. Offline nutzt die App die letzte gespeicherte Tabelle. Fehlt ein Kurs, zeigt sie für die betroffene Summe einen Hinweis.

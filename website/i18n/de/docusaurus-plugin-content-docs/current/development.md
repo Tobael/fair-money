@@ -50,6 +50,14 @@ git diff --check
 
 Relay-Integrationstests benötigen lokale HTTP- und WebSocket-Verbindungen. Weitere Kriterien stehen in der [Teststrategie](design/13-testing-strategy.md) und im [manuellen Prüfplan](manual-web-test-plan.md).
 
+## Testumgebungen für Branches
+
+Das Projekt veröffentlicht nach erfolgreicher Push-CI eine Vorschau pro Branch. Sie enthält eine eigene App, ein Relay und die Dokumentation in beiden Sprachen. Bis zur Aktualisierung bleibt der bisherige Stand erreichbar. Beim Merge oder Löschen des Branches wird die Testumgebung einschließlich des Relay-Speichers entfernt.
+
+Die Vorschau liegt unter `https://<branch-name>-money.betz.coffee/`, die Dokumentation unter `/docs/`. Für ungeeignete DNS-Namen verwendet der Dienst eine Kurzform mit Hash. Nutze Testidentitäten und prüfe Einladungen, WebSockets, Relay-Status und beide Sprachfassungen.
+
+Der Workflow auf `main` prüft den aktuellen Branch-Stand vor der Veröffentlichung. Die Produktionsbereitstellung verwendet die geschützte `.env` im Projektverzeichnis auf dem Server. Der erste Wechsel auf v3 archiviert die bisherige Installation und die angehaltene SQLite-Datenbank.
+
 ## Dokumentation bauen und prüfen
 
 Docusaurus liest die Markdown-Dateien und Testvektoren aus `docs/`. Ergänze Seiten in `website/sidebars.js`.
@@ -73,6 +81,5 @@ npm run docs:build
 npm run docs:serve
 ```
 
-GitHub Pages veröffentlicht die erfolgreich gebaute Dokumentation von `main` unter `https://tobael.github.io/fair-money/`. Anwendung, Infrastruktur und Dokumentation liegen gemeinsam auf diesem Zweig. Änderungen lösen auch die CI und Bereitstellung von Web-App und Relay aus.
 
 Halte beide Sprachfassungen der Änderungsübersicht auf demselben Stand. Dokumentiere sichtbare Änderungen unter [Noch nicht veröffentlicht](changelog.md). Halte Meilensteine mit Datum und Commit-Links fest. Gruppiere Änderungen nach Funktion oder Fehlerbehebung und trenne heutige Grenzen von Zielen.

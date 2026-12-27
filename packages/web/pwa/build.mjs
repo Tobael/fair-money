@@ -20,6 +20,7 @@ const assets = await readdir(join(output, 'assets'), { recursive: true, withFile
 for (const asset of assets) {
     if (asset.isFile()) staticFiles.push(relative(output, join(asset.parentPath, asset.name)).split(sep).join('/'));
 }
+for (const name of await readdir(join(output, 'ocr'))) staticFiles.push('ocr/' + name);
 staticFiles.sort();
 
 const template = await readFile(new URL('./service-worker.js', import.meta.url), 'utf8');

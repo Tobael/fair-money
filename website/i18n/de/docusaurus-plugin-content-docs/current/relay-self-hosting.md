@@ -2,22 +2,19 @@
 
 Ein Relay speichert verschlüsselte Nachrichten. Betreiber sehen Gruppenbereiche, Größen, Zeitpunkte, IP-Adressen und Verkehrsvolumen. Sie erhalten weder Klartext noch Gruppengeheimnisse, Einladungsgeheimnisse oder private Identitätsschlüssel. Ein böswilliges oder defektes Relay kann Daten verzögern, weglassen, wiederholen, umsortieren oder dauerhaft löschen.
 
-## Voraussetzungen
+## Betrieb und Voraussetzungen
 
-- Docker mit Compose v2
-- DNS-Name für öffentlichen Betrieb
-- Reverse Proxy mit TLS-Terminierung und WebSocket-Upgrades
-- Dauerhafter lokaler Speicher für eine SQLite-Datenbank
+Du entscheidest, wie du das Relay betreibst. Für den öffentlichen Zugang brauchen die Clients eine sichere WebSocket-Adresse und ein gültiges TLS-Zertifikat. Ein Relay-Prozess benötigt ein beschreibbares Verzeichnis für SQLite. Die Datenbank ist ein Zwischenspeicher. Mitglieder mit vollständigem Verlauf können ein leeres Relay wieder befüllen.
 
-Öffentliche Browser und PWAs sollten `wss://` verwenden. Das Compose-Beispiel bindet das Relay an die lokale Loopback-Adresse, damit Clients den TLS-Proxy nicht umgehen.
+## Beispiel mit Docker Compose
 
-## Start
+Dieses Beispiel nutzt Compose v2 und einen Reverse Proxy. Das Relay lauscht nur lokal. Der Proxy leitet HTTPS und WebSocket-Verbindungen weiter.
 
 ```bash
 cp .env.relay.example .env.relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d --build
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 Der Zustandscheck bestätigt den Start des HTTP-Prozesses und das Öffnen der Datenbank. DNS, TLS, WebSocket-Weiterleitung und Gruppenzugang sind gesondert zu testen.
@@ -30,33 +27,21 @@ relay.example.org {
 }
 ```
 
-Als Relay-Adresse dient dann `wss://relay.example.org/ws`. Prüfe auch `https://relay.example.org/api/v2/health`.
+Als Relay-Adresse dient dann `wss://relay.example.org/ws/v3`. Prüfe auch `https://relay.example.org/api/v3/health`.
 
 ## Relay in der App wählen
 
-Öffne **Einstellungen** und speichere unter **Relay-Server** eine sichere WebSocket-Adresse wie `wss://relay.example.org/ws`. Diese lokale Wahl gilt für neue Gruppen des Browsers.
+Öffne **Einstellungen** und speichere unter **Relay-Server** eine sichere WebSocket-Adresse wie `wss://relay.example.org/ws/v3`. Diese lokale Wahl gilt für neue Gruppen des Browsers.
 
 Bestehende Gruppen, Einladungen und lokale Zugänge behalten das bisherige Relay. Ein Umzug benötigt einen ausdrücklichen Protokollvorgang, damit alle Mitglieder dasselbe Ziel verwenden. Wer über eine Einladung beitritt, erhält URL und Zugangsberechtigung automatisch. Das Relay kann aus den verschlüsselten Daten weder Inhalte noch private Schlüssel ableiten.
 
-Bei Traefik muss der öffentliche Router eine höhere Priorität als allgemeine Auffang- oder Sperrrouten haben und WebSocket-Upgrades unterstützen.
+## Erreichbarkeit prüfen
 
-```yaml
-labels:
-  - traefik.enable=true
-  - traefik.http.routers.fair-money-relay.rule=Host(`relay.example.org`)
-  - traefik.http.routers.fair-money-relay.entrypoints=websecure
-  - traefik.http.routers.fair-money-relay.priority=100
-  - traefik.http.routers.fair-money-relay.tls=true
-  - traefik.http.routers.fair-money-relay.service=fair-money-relay
-  - traefik.http.services.fair-money-relay.loadbalancer.server.port=8443
-  - traefik.docker.network=external_network
-```
-
-Traefik benötigt dafür weder eine eigene `/ws`-Route noch eine zusätzliche Middleware. Prüfe nach dem Start beide Zugänge.
+Prüfe beide Endpunkte von einem Client außerhalb des Servernetzes. Die WebSocket-Verbindung muss den Upgrade unterstützen.
 
 ```bash
-curl --fail https://relay.example.org/api/v2/health
-npx wscat -c wss://relay.example.org/ws
+curl --fail https://relay.example.org/api/v3/health
+npx wscat -c wss://relay.example.org/ws/v3
 ```
 
 ## Konfiguration
@@ -72,19 +57,22 @@ npx wscat -c wss://relay.example.org/ws
 | `MAX_NAMESPACES` | `10000` | Normale und einmalige Bereiche insgesamt |
 | `MAX_WS_MESSAGE_SIZE_BYTES` | `131072` | WebSocket-Nachricht vor dem Einlesen, in Bytes |
 | `MAX_NAMESPACE_CREATIONS_PER_IP_PER_MINUTE` | `30` | Neue Bereiche je Client-IP und Minute |
+| `MAX_NAMESPACE_CREATIONS_PER_IP_PER_DAY` | `300` | Neue Bereiche je Client-IP und Tag |
+| `MAX_READS_PER_IP_PER_MINUTE` | `600` | Leseanfragen je Client-IP und Minute |
+| `MAX_UPLOAD_BYTES_PER_IP_PER_DAY` | `134217728` | Neue verschlüsselte Bytes je Client-IP und Tag |
 | `MAX_PUBLISHES_PER_IP_PER_MINUTE` | `3000` | Sendeversuche je Client-IP und Minute |
 | `MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE` | `16777216` | Dekodierte Upload-Bytes je Client-IP und Minute |
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Gespeicherte IP-Zähler je Ratenbegrenzung |
 | `ADMISSION_DIFFICULTY_BITS` | `16` | Schwierigkeit des Arbeitsnachweises für neue Bereiche, `0` schaltet ihn ab |
 | `MAX_CONNECTIONS` | `1024` | Gleichzeitige WebSockets insgesamt; weitere 256 TCP-Verbindungen für HTTP und Verbindungsaufbau |
 | `MAX_CONNECTIONS_PER_IP` | `10` | Gleichzeitige WebSockets je Client-IP beziehungsweise IPv6-/64-Netz |
-| `TRUST_PROXY` | `false` einzeln, `true` im Homelab | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
-| `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` einzeln, `cf-connecting-ip` im Homelab | Geprüfte Quelle der Besucher-IP |
+| `TRUST_PROXY` | `false` | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
+| `TRUST_PROXY_CLIENT_IP_HEADER` | `x-forwarded-for` | Geprüfte Quelle der Besucher-IP |
 | `WS_IDLE_TIMEOUT_MS` | `60000` | WebSockets ohne autorisierte Anfrage nach dieser Frist schließen; für die erste Autorisierung gelten höchstens 10 Sekunden, PING verlängert die Frist nicht |
 | `PAGE_SIZE` | `500` | Vorgänge pro Seite |
 | `OPERATION_RETENTION_DAYS` | `0` | Unbegrenzt bei `0`, sonst stündliches dauerhaftes Löschen nach Frist |
 
-Aktiviere `TRUST_PROXY` nur bei ausschließlicher Erreichbarkeit über einen vertrauenswürdigen Proxy, der den gewählten Header bereinigt oder ersetzt. Bei direkter Erreichbarkeit muss die Einstellung aus bleiben. Bei mehreren Proxys begrenze Verbindungen am äußeren Zugang. Das Homelab verwendet `CF-Connecting-IP` nach Prüfung der Cloudflare-Gegenstelle. Sonst zählt die Socket-Adresse oder der ausgewählte geprüfte Header.
+Aktiviere `TRUST_PROXY` nur bei ausschließlicher Erreichbarkeit über einen vertrauenswürdigen Proxy, der den gewählten Header bereinigt oder ersetzt. Bei direkter Erreichbarkeit muss die Einstellung aus bleiben. Bei mehreren Proxys begrenze Verbindungen am äußeren Zugang. Als Quelle kannst du `x-forwarded-for` oder `cf-connecting-ip` wählen.
 
 Gültige Zugänge schützen bestehende Bereiche. Jeder kann eine eigene UUID und Berechtigung erfinden. Das Relay erkennt fremde Inhalte nicht. Speicher-, Bereichs- und IP-Limits begrenzen den Verbrauch einzelner Quellen. Öffne den Dienst erst mit wirksamer Zulassungskontrolle für die Allgemeinheit. Überwache SQLite und das Dateisystem und warne deutlich vor der Obergrenze.
 
@@ -96,13 +84,13 @@ Für neue Bereiche nennt das Relay die Schwierigkeit eines an UUID und Berechtig
 
 Erst ein `RELAY_ADMIN_TOKEN` mit mindestens 32 Zeichen aktiviert die HTTP-Verwaltung. Erzeuge einen Zufallswert, halte ihn außerhalb der Versionsverwaltung und verwende TLS. Die API liefert weder verschlüsselte Inhalte noch Zugangsberechtigungen.
 
-Der Projekt-Workflow erwartet die vollständige produktive `.env` im GitHub-Actions-Secret `ENV_FILE` einschließlich beider Domains, Verwaltungstoken und aller Limits aus `.env.example`. Er schreibt die Datei nur für den Besitzer lesbar, verwirft lückenhafte Angaben, prüft `docker compose config` und testet nach der Bereitstellung den geschützten Metadaten-Endpunkt. Eigene Betreiber können die Verwaltung deaktiviert lassen oder ihren eigenen Geheimnisspeicher nutzen.
+Beschränke den Verwaltungszugang auf autorisierte Personen. Lege den Token in einem geschützten Geheimnisspeicher ab.
 
 Gesamtverbrauch und größte Bereiche abfragen.
 
 ```bash
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --config - 'https://relay.example.org/api/v2/admin/storage?limit=25'
+  | curl --fail --config - 'https://relay.example.org/api/v3/admin/storage?limit=25'
 ```
 
 **Der folgende Befehl sperrt einen Bereich und löscht alle dort gespeicherten Daten dauerhaft.** Prüfe zuerst die Gruppen-ID.
@@ -110,7 +98,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
 ```bash
 GROUP_ID=00000000-0000-4000-8000-000000000000
 printf 'header = "Authorization: Bearer %s"\n' "$RELAY_ADMIN_TOKEN" \
-  | curl --fail --request DELETE --config - "https://relay.example.org/api/v2/admin/namespaces/$GROUP_ID"
+  | curl --fail --request DELETE --config - "https://relay.example.org/api/v3/admin/namespaces/$GROUP_ID"
 ```
 
 Die Sperre gilt nur auf diesem Relay. Sie identifiziert keine Person und belegt keinen Missbrauch. Mitglieder behalten ihre lokale Gruppe, können diesen Bereich auf dem gesperrten Relay aber nicht neu anlegen. Ersetze einen offengelegten Verwaltungstoken sofort.
@@ -136,10 +124,10 @@ Verschlüssele Sicherungen, beschränke den Zugriff und teste die Wiederherstell
 
 ```bash
 docker compose --env-file .env.relay -f docker-compose.relay.yml stop relay
-docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay.db /app/data/relay.db-shm /app/data/relay.db-wal'
+docker compose --env-file .env.relay -f docker-compose.relay.yml run --rm --no-deps --entrypoint sh relay -c 'rm -f /app/data/relay-v3.db /app/data/relay-v3.db-shm /app/data/relay-v3.db-wal'
 docker cp relay-backup/. "$(docker compose --env-file .env.relay -f docker-compose.relay.yml ps -q relay):/app/data/"
 docker compose --env-file .env.relay -f docker-compose.relay.yml start relay
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
 Clients prüfen die abgerufenen Vorgänge kryptografisch. Nach der Sicherung veröffentlichte Daten können zunächst fehlen.
@@ -151,10 +139,10 @@ git pull --ff-only
 docker compose --env-file .env.relay -f docker-compose.relay.yml build --pull relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml up -d relay
 docker compose --env-file .env.relay -f docker-compose.relay.yml ps
-curl --fail http://127.0.0.1:8443/api/v2/health
+curl --fail http://127.0.0.1:8443/api/v3/health
 ```
 
-Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegebener v1-Datenbanken.
+Lies vorher die Änderungshinweise. Das Relay verwendet `relay-v3.db`.
 
 ## Betriebsgrenzen
 
@@ -164,4 +152,4 @@ Lies vorher die Änderungshinweise. Protokoll v2 bietet keine Migration aufgegeb
 - Protokolliere weder Abfrageparameter, WebSocket-Inhalte, Einladungslinks, Berechtigungen noch entschlüsselte Clientdaten.
 - Bei Datenbankverlust geht die Serverkopie verloren. Mitglieder mit den benötigten lokalen Vorgängen können sie wieder bereitstellen.
 
-Die Relay- und Web-Container laufen ohne Root-Rechte. Bestehende eingebundene SQLite-Verzeichnisse müssen bei gestopptem Relay für UID/GID 1000 beschreibbar sein. Das Projekt-Deployment sichert die vorhandene SQLite-Datenbank und ändert die Besitzrechte beim gestoppten Relay automatisch. Das Secret `SSH_KNOWN_HOSTS` enthält den unabhängig geprüften Ed25519-Host-Schlüssel mit dem Alias `fair-money-production`. Die eigene Traefik-Middleware liefert CSP, no-referrer, nosniff und HSTS für ein Jahr; Cloudflare überschreibt HSTS derzeit mit max-age=0.
+Beim Einsatz des mitgelieferten Relay-Containers muss das Verzeichnis unter `/app/data` für UID und GID 1000 beschreibbar sein. Weitere Hinweise findest du unter [Zugang absichern](traefik-security.md).

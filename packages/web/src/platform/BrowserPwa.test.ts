@@ -98,7 +98,7 @@ describe('PWA static application cache', () => {
         expect(match).toHaveBeenCalledWith('/assets/Settings-old.js');
     });
 
-    it.each(['/join/abc', '/invite?token=abc', '/join?token=abc'])('opens %s using the same offline shell', async (path) => {
+    it.each(['/join/abc', '/invite?token=abc', '/join?token=abc', '/group/abc/manage', '/group/abc/expense'])('opens %s using the same offline shell', async (path) => {
         const { handlers, match } = setupWorker();
         const respondWith = vi.fn();
         const url = 'https://money.example' + path + '#key=synthetic';
@@ -121,10 +121,13 @@ describe('PWA static application cache', () => {
     });
 
     it.each([
+        ['https://money.example/docs/', 'GET', 'navigate'],
+        ['https://money.example/docs/de/', 'GET', 'navigate'],
+        ['https://money.example/docs/assets/app-hash.js', 'GET', 'cors'],
         ['https://money.example/reload.html', 'GET', 'navigate'],
         ['https://money.example/version.json', 'GET', 'cors'],
-        ['https://money.example/api/v2/health', 'GET', 'navigate'],
-        ['https://relay.example/api/v2/health', 'GET', 'cors'],
+        ['https://money.example/api/v3/health', 'GET', 'navigate'],
+        ['https://relay.example/api/v3/health', 'GET', 'cors'],
         ['https://money.example/index.html?key=synthetic', 'GET', 'cors'],
         ['https://money.example/join', 'POST', 'navigate'],
     ])('leaves network and non-static requests alone: %s', (url, method, mode) => {
@@ -155,10 +158,20 @@ describe('PWA installation promotion', () => {
         events.dispatchEvent(event);
         expect(event.defaultPrevented).toBe(false);
         expect(installation.getStatus()).toBe('embedded');
-        installation.continueHere();
+        installation.dismiss();
         expect(notify).toHaveBeenCalledOnce();
         expect(installation.getStatus()).toBe('hidden');
         expect(new BrowserInstallation(events, () => true, platform, true).getStatus()).toBe('hidden');
+    });
+
+    it('keeps a dismissed reminder hidden when the browser later offers installation', () => {
+        const events = new EventTarget();
+        const installation = new BrowserInstallation(events, () => false, 'android');
+        installation.dismiss();
+        events.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }));
+        expect(installation.getStatus()).toBe('hidden');
+        events.dispatchEvent(new Event('appinstalled'));
+        expect(installation.getStatus()).toBe('hidden');
     });
 
     it('retains the available prompt until a user initiates installation', async () => {

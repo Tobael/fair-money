@@ -4,7 +4,7 @@ const BUILD = __BUILD_VERSION__;
 const CACHE_NAME = CACHE_PREFIX + BUILD;
 const FILES = __PRECACHE_FILES__;
 const STATIC_PATHS = new Set(FILES);
-const APP_ROUTE = /^\/(?:dashboard|create-group|(?:join|invite)(?:\/[^/]+)?|group\/[^/]+(?:\/expense)?|settings|impressum|privacy)?\/?$/;
+const APP_ROUTE = /^\/(?:dashboard|create-group|(?:join|invite)(?:\/[^/]+)?|group\/[^/]+(?:\/(?:expense|manage))?|settings|transfer|impressum|privacy)?\/?$/;
 
 async function cacheApplication() {
     const cache = await caches.open(CACHE_NAME);

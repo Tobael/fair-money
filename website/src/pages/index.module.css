@@ -28,7 +28,7 @@
   font-size: .75rem;
   font-weight: 750;
 }
-.copy .caption, .path .caption { color: var(--accent); }
+.copy .caption { color: var(--accent); }
 .copy h1 {
   font-size: clamp(2.5rem, 5.55vw, 4.65rem);
   font-weight: 740;
@@ -71,4 +71,20 @@
 }
 @media (min-width: 821px) {
   :global(html[lang='de']) .copy h1 { font-size: min(5.3vw, 4.45rem); }
+}
+
+.comparison {
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  max-width: 1180px;
+  padding-top: clamp(1.5rem, 4vw, 3rem);
+  border-top: 1px solid var(--rule);
+}
+.comparison h2 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+@media (max-width: 820px) {
+  .comparison { max-width: 540px; }
 }

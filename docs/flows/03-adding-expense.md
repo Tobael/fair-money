@@ -10,7 +10,31 @@ With participants in the group, record what each person paid and how the cost sh
 
 Splitting EUR 120 equally among three people gives EUR 40 each. Shares of 2, 1 and 1 allocate EUR 60, 30 and 30. Percentages must add up to 100. For amounts and percentages the form distributes the remainder among untouched fields. Weighted splits award leftover minor units to the largest fractions first, using participant order for ties.
 
-The form uses the currency’s decimal precision. No conversion takes place. The group stores final amounts, so editing or repeating an expense opens the exact individual amounts.
+The form uses the currency’s decimal precision. The group stores the exact shares in the original currency, so editing or repeating an expense opens the same amounts.
+
+## Scan a receipt
+
+When adding an expense, choose **Take receipt photo** or **Choose image**. Photograph the receipt straight on in even light. Include the price column and the total. The image can be up to 15 MB.
+
+1. Compare the printed total with the item sum. Tap a price to correct it. Open the arrow on a row to edit its name, change the sign with **±** or remove the row.
+2. Select one or more items and choose **Split**. Tap the participants and choose **Equal**, **Custom**, **Percent** or **Shares**. You can also split a single item from its row. Items without an assignment are shared equally among everyone.
+3. **Apply selection** copies the subtotal and calculated shares to the form. **Apply total** uses the printed amount. Check the currency, date and split before saving.
+
+### How recognition works
+
+Fair Money adjusts local contrast to make text in shadows easier to read. A web worker runs [Tesseract.js](https://github.com/naptha/tesseract.js) with the WebAssembly build of Tesseract. The app includes English and German language models.
+
+Optical character recognition (OCR) returns the text and the position of each line. Fair Money looks for amounts and labels such as **Total**. When it detects a separate price column, it reads names and prices separately and checks individual amounts. This helps distinguish unit prices from line totals.
+
+Folds, faint print and closely spaced numbers can lead to missing or incorrect prices. When the app detects a price column, each item includes a crop of the original photo. Check the prices even when the totals agree.
+
+After the app finishes loading, the browser keeps the OCR engine and models available offline. The photo stays on your device during review. Fair Money keeps it out of the group history and the relay. Only the expense details you save become part of the signed history.
+
+## Daily currency conversion
+
+Choose **Convert to** when entering an expense, viewing group balances or checking your dashboard. The approximate value uses the latest available [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), with the publication date shown beside the result. Weekends and holidays can mean an earlier date. Your device downloads the public rate table from [Frankfurter](https://frankfurter.dev/) without sending group data or amounts. The last saved table works offline. If a rate is missing, the app leaves the affected total blank.
+
+The conversion is for reference. Expenses, shares and payments stay in their original currencies. The display currency is saved in this browser.
 
 ## Search and edit
 
@@ -28,11 +52,11 @@ The dashboard includes archived groups in totals. Archiving applies only on this
 
 ## Share and import
 
-Use **Share balances and export CSV** to preview names, balances and payment suggestions. The unencrypted CSV also includes descriptions, categories, one row per positive expense share and payment records. Only share it with trusted people. For device transfer use the [encrypted backup](../identity-export-recovery.md).
+Open **Manage group** below the expenses. The **Export** tab offers a preview, a PDF and a CSV. The PDF shows each person’s payments in green and shares in red. Both files are unencrypted. For device transfer use the [encrypted backup](../identity-backup.md).
 
-1. Open **Import Splitwise CSV** in the destination group and select a UTF-8 group export. The importer accepts English or German headers, commas or semicolons and up to 2 MB, 100 people and 1,000 records.
-2. Assign each person column to a distinct slot. The group creator can add missing slots directly. Check automatically matched names.
-3. Compare amounts and payers with the original. The importer reconstructs shares from cost and net amounts assuming a single payer. Rows with no unique positive net amount or inconsistent totals stay disabled. Possible duplicates start unchecked.
+1. Choose **Import** and select a Splitwise CSV or an Excel (.xlsx) or UTF-8 CSV table from another app. Files can contain up to 2 MB, 100 people and 1,000 entries.
+2. For tables, select the sheet, header row, description, amount and currency. With a payer column, select each person’s share or explicitly choose an equal split. Without a payer column, use net amounts as in Splitwise. Assign each person to a distinct slot.
+3. Compare amounts and payers with the original. The importer supports one payer per entry. Ambiguous or unbalanced rows stay disabled. Possible duplicates start unchecked.
 4. Confirm the selected rows. The app saves the batch locally in one transaction and syncs signed entries. Recognized payment rows appear as imported records affecting balances only. To fix an imported payment, remove it and review the corrected row again.
 
 ## What happens internally

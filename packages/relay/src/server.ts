@@ -69,7 +69,8 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
             const webResponse = await app.fetch(webRequest);
 
             // Convert Web Response back to Node res
-            res.writeHead(webResponse.status, Object.fromEntries(webResponse.headers.entries()));
+            webResponse.headers.forEach((value, key) => res.setHeader(key, value));
+            res.writeHead(webResponse.status);
             const responseBody = await webResponse.arrayBuffer();
             res.end(Buffer.from(responseBody));
         } catch (err) {
@@ -81,10 +82,19 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     // WebSocket server on same HTTP server
     const connectionsByIp = new Map<string, number>();
     let activeConnections = 0;
+    const wsOptions = {
+        maxFragments: 1024,
+        maxBufferedChunks: 4096,
+    };
     const wss = new WebSocketServer({
+        ...wsOptions,
         server: httpServer,
         maxPayload: config.maxWsMessageSizeBytes,
         verifyClient(info, done) {
+            if (info.req.url !== "/ws/v3") {
+                done(false, 426, "Protocol v3 required");
+                return;
+            }
             const ip = rateLimitSource(clientIp(info.req, config));
             const allowed = (connectionsByIp.get(ip) ?? 0) < config.maxConnectionsPerIp && activeConnections < config.maxConnections;
             done(allowed, 503, 'Connection limit exceeded');
@@ -115,6 +125,8 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
     httpServer.listen(config.port, config.host);
 
     // Periodic maintenance
+    db.expireDisposable();
+    const handoffInterval = setInterval(() => db.expireDisposable(), 60_000);
     const pruneInterval = setInterval(() => {
         if (config.operationRetentionDays > 0) db.pruneOldOperations(config.operationRetentionDays);
         db.pruneEmptyNamespaces();
@@ -130,15 +142,22 @@ export function startRelay(configOverrides?: Partial<RelayConfig>): RelayServer 
             return { port: addr.port, host: addr.address };
         },
         async close() {
+            clearInterval(handoffInterval);
             if (pruneInterval) clearInterval(pruneInterval);
             // Close all WebSocket connections
             for (const client of wss.clients) {
                 client.close(1000, 'Server shutting down');
             }
             wss.close();
+            // A peer that ignores the close handshake must not delay shutdown indefinitely.
+            const deadline = setTimeout(() => {
+                for (const client of wss.clients) client.terminate();
+                httpServer.closeAllConnections();
+            }, 2000);
             await new Promise<void>((resolve, reject) => {
                 httpServer.close((err) => (err ? reject(err) : resolve()));
             });
+            clearTimeout(deadline);
             db.close();
         },
     };

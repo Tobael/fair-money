@@ -6,7 +6,7 @@ import { decryptIdentity, identityImportErrorKey, readFileAsText } from '../util
 import { IdentityImportMessage } from './IdentityImportMessage';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -35,24 +35,25 @@ export function IdentityFileImport({ onImported, onCancel }: { onImported: () =>
     };
 
     return (
-        <Card className="animate-fade-in">
+        <Card className="motion-safe:animate-fade-in">
             <CardHeader className="items-center text-center">
                 <div className="flex size-11 items-center justify-center rounded-full bg-limewash text-ink"><FileKey2 className="size-5" /></div>
-                <CardTitle className="text-xl normal-case tracking-normal text-ink">{t.onboarding.fileImportTitle}</CardTitle>
+                <h1 className="text-xl font-semibold text-ink">{t.onboarding.fileImportTitle}</h1>
                 <CardDescription>{t.onboarding.fileImportSubtitle}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {error && <Alert className="rounded-lg border border-red-700/15 bg-red-50 text-red-950"><IdentityImportMessage reason={error} /></Alert>}
                 <div className="space-y-2">
                     <Label htmlFor="identity-file">{t.onboarding.identityFileLabel}</Label>
-                    <Input id="identity-file" type="file" accept=".json,application/json" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
+                    <Input id="identity-file" autoFocus type="file" accept=".json,application/json" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="identity-password">{t.settings.passwordPrompt}</Label>
                     <Input id="identity-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void importFile(); }} autoComplete="current-password" disabled={busy} />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                    <Button variant="ghost" onClick={onCancel} disabled={busy}><X className="size-4" />{t.common.cancel}</Button>
+                <span role="status" className="sr-only">{busy ? t.settings.importing : ''}</span>
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <Button variant="ghost" onClick={onCancel} disabled={busy}><X className="size-4" aria-hidden="true" />{t.common.cancel}</Button>
                     <Button onClick={() => void importFile()} disabled={!file || !password || busy}><Upload className="size-4" />{busy ? t.settings.importing : t.settings.importButton}</Button>
                 </div>
             </CardContent>

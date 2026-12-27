@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'csv-parse/browser/esm/sync';
-import { createGroupCommandV2, deriveGroupStateV2, generateKeyPair } from '@fair-money/core';
+import { createGroupCommandV3, deriveGroupStateV3, generateKeyPair } from '@fair-money/core';
 import { parseSplitwise, previewSplitwise } from './splitwise';
+import { suggestColumns, tableData } from './tableImport';
 import { statement, statementCsv } from './statement';
 
 const a = '018cc251-f400-7000-8000-000000000001';
@@ -9,6 +10,34 @@ const b = '018cc251-f400-7000-8000-000000000002';
 const header = 'Date,Description,Category,Cost,Currency,Alice,Bob\n';
 const line = '2024-02-29,"Tea, ""hot""",Food,10.00,EUR,6,-6';
 const empty = { revisions: {} };
+
+describe('Spreadsheet review', () => {
+    it('maps reordered columns, Excel dates and unequal shares without rounding amounts', () => {
+        const rows = [
+            ['Bob', 'Betrag', 'Bezahlt von', 'Datum', 'Beschreibung', 'Alice'],
+            ['7,50', '12,50', 'Alice', '45351', 'Fähre', '5,00'],
+            ['7,50', '12,50', 'Alice', '45351', 'Fähre', '4,00'],
+        ];
+        const data = tableData(rows, suggestColumns(rows[0]), [5, 0], [], 'EUR');
+        const result = previewSplitwise(data, [a, b], empty);
+        expect(result[0].expense).toMatchObject({ expenseDate: '2024-02-29', paidBy: a, splits: { [a]: 500, [b]: 750 } });
+        expect(result[1].issue).toBe('unbalanced');
+    });
+
+    it('requires an explicit equal split and rejects unknown payers', () => {
+        const rows = [['Description', 'Cost', 'Paid by'], ['Dinner', '10.01', 'Bob'], ['Taxi', '12', 'Jo']];
+        const data = tableData(rows, suggestColumns(rows[0]), [], ['Alice', 'Bob'], 'EUR');
+        const result = previewSplitwise(data, [a, b], empty);
+        expect(result[0].expense).toMatchObject({ paidBy: b, splits: { [a]: 501, [b]: 500 } });
+        expect(result[1].issue).toBe('ambiguous');
+    });
+
+    it('uses net balances when no payer column is mapped', () => {
+        const rows = [['Description', 'Cost', 'Alice', 'Bob'], ['Dinner', '10.00', '6', '-6']];
+        const data = tableData(rows, suggestColumns(rows[0]), [2, 3], [], 'EUR');
+        expect(previewSplitwise(data, [a, b], empty)[0].expense).toMatchObject({ paidBy: a, splits: { [a]: 400, [b]: 600 } });
+    });
+});
 
 describe('Splitwise review', () => {
     it('parses quoted fields, in-file and prior duplicates and the summary footer', () => {
@@ -46,8 +75,8 @@ describe('Splitwise review', () => {
 });
 
 it('exports escaped text, exact decimals and no private metadata', () => {
-    const creator = generateKeyPair('ed25519');
-    const group = deriveGroupStateV2([createGroupCommandV2({ groupName: 'Trip', creatorParticipantId: a, creatorDisplayName: '=A1', creator })]);
+    const creator = generateKeyPair();
+    const group = deriveGroupStateV3([createGroupCommandV3({ groupName: 'Trip', creatorParticipantId: a, creatorDisplayName: '=A1', creator })]);
     group.participants[b] = { participantId: b, displayName: 'Bob', status: 'unclaimed' };
     group.balances.KWD = { [a]: 1001, [b]: -1001 };
     group.expenses[a] = { status: 'effective', effectiveOperationId: 'op', expenseId: a, createdAt: 1, expense: {

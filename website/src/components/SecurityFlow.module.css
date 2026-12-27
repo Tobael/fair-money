@@ -319,3 +319,84 @@
 @media (prefers-reduced-motion: reduce) {
   .trace dl > div { animation: none; }
 }
+
+.cipherStage {
+  display: grid;
+  gap: .55rem;
+  padding: .85rem var(--gutter);
+  background: #103f33;
+  color: #fffef7;
+  font-size: .88rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.keyInput, .algorithm, .tagCheck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+.keyInput {
+  color: #ffda80;
+  animation: insertKey 1.1s ease-in-out both;
+}
+.keyInput svg { animation: turnKey .5s .8s ease-out both; }
+.conversion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+}
+.source, .target {
+  border-radius: .6rem;
+  padding: .7rem .45rem;
+  overflow-wrap: anywhere;
+  background: #205141;
+}
+.source { animation: inputBytes 1.1s .4s ease-in-out both; }
+.algorithm {
+  flex-direction: column;
+  font: .78rem ui-monospace, monospace;
+  animation: processKey .9s 1.1s ease-in-out both;
+}
+.target {
+  background: #d7efc5;
+  color: #103f33;
+  font-weight: 650;
+  animation: outputBytes .9s 2s ease-out both;
+}
+.tagCheck {
+  color: #d7efc5;
+  animation: appear .5s 2.8s ease-out both;
+}
+.cipherStage[data-opening='true'] .tagCheck { animation-delay: 1.6s; }
+.cipherStage[data-opening='true'] .target { animation-delay: 2.2s; }
+.cipherStage[data-rejected='true'] .target { background: #ffe2cf; color: #812713; }
+.cipherStage[data-rejected='true'] .tagCheck { color: #ffcdaf; }
+.player[data-mode='paused'] .cipherStage * { animation-play-state: paused; }
+@keyframes insertKey {
+  from { opacity: 0; transform: translateY(-.4rem); }
+  75% { transform: translateY(.35rem); }
+}
+@keyframes turnKey {
+  50% { transform: rotate(65deg); }
+}
+@keyframes inputBytes {
+  50% { box-shadow: inset 0 0 0 2px #ffda80; }
+}
+@keyframes processKey {
+  50% { color: #ffda80; transform: scale(1.07); }
+}
+@keyframes outputBytes {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@container (max-width: 470px) {
+  .conversion { grid-template-columns: 1fr; gap: .35rem; }
+  .algorithm { flex-direction: row; }
+  .source, .target { padding: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cipherStage * { animation: none !important; }
+  .packet { display: none; }
+}

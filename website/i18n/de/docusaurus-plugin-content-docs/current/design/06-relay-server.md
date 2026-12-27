@@ -32,9 +32,9 @@ Jede WebSocket-Nachricht zum Lesen, Schreiben oder Abonnieren braucht eine zufä
 
 Die Registrierung belegt keine Herkunft aus Fair Money. Beliebige Clients können Bereiche erfinden und fremde verschlüsselte Inhalte ablegen. Das Relay begrenzt daher WebSocket-Frames, Vorgänge, Bytes pro Gruppe und insgesamt, Bereiche, Vorgangszahl, Verbindungen, Leerlauf sowie neue Bereiche und Uploads pro IP. Neue Bereiche erfordern einen an UUID und Berechtigung gebundenen Arbeitsnachweis. Das erhöht die Kosten anonymer Nutzung, verhindert aber keine verteilten Angriffe.
 
-Einmalbereiche benötigen eine ausdrückliche Einmalveröffentlichung. Ein berechtigter Abruf liest und löscht den Inhalt atomar. Eine Wiederholung scheitert. Für normale Gruppen ist diese Löschfunktion gesperrt.
+Eine Einmalveröffentlichung speichert einen verschlüsselten Teil in einem eigenen Bereich und bestätigt die Speicherung. Nur der Einmalabruf kann ihn lesen und löscht ihn atomar. Nach fünf Minuten lehnt das Relay den Abruf ab. Es entfernt abgelaufene Übertragungen jede Minute unabhängig von der Gruppenaufbewahrung. Nach einem Fehler brauchst du einen neuen Code. Ein bösartiges Relay kann verschlüsselte Daten zurückhalten, erneut senden oder behalten.
 
-Die alte v1-Datenbank wird nicht migriert. Vor dem v2-Start muss sie entfernt werden.
+Das Relay öffnet `relay-v3.db` und verwendet den WebSocket-Pfad `/ws/v3`.
 
 ## Betrieb
 

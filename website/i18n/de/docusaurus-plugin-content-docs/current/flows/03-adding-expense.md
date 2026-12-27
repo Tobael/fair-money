@@ -10,7 +10,31 @@ Du kannst alle eingetragenen Personen berücksichtigen, auch vor ihrem Beitritt.
 
 Bei 120 Euro für drei Personen ergeben gleiche Anteile je 40 Euro. Mit den Anteilen 2, 1 und 1 entfallen 60, 30 und 30 Euro auf die drei Personen. Bei Prozenten muss die Summe 100 ergeben. Für Beträge und Prozente verteilt die App den Rest automatisch auf noch unbearbeitete Felder. Bei der Verteilung nach Gewichten erhalten die größten Bruchteile zuerst eine zusätzliche Einheit. Bei Gleichstand zählt die Reihenfolge der Personen.
 
-Die Anzeige berücksichtigt die Nachkommastellen der Währung. Es findet keine Umrechnung statt. Gespeichert werden die endgültigen Beträge. Beim Bearbeiten oder Wiederholen erscheinen sie deshalb als individuelle Beträge.
+Die Anzeige berücksichtigt die Nachkommastellen der Währung. Die Gruppe speichert die genauen Anteile in der Originalwährung. Beim Bearbeiten oder Wiederholen erscheinen dieselben Beträge.
+
+## Beleg scannen
+
+Wähle bei einer neuen Ausgabe **Beleg fotografieren** oder **Bild wählen**. Fotografiere den Beleg möglichst gerade und bei gleichmäßigem Licht. Die Preisspalte und der Zahlbetrag sollten vollständig zu sehen sein. Das Bild darf bis zu 15 MB groß sein.
+
+1. Vergleiche den Zahlbetrag mit der Summe der Positionen. Tippe auf einen Preis, um ihn zu korrigieren. Über den Pfeil in der Zeile kannst du den Namen ändern, mit **±** das Vorzeichen wechseln oder die Zeile entfernen.
+2. Markiere eine oder mehrere Positionen und wähle **Aufteilen**. Tippe auf die Namen der Beteiligten und wähle **Gleichmäßig**, **Beträge**, **Prozent** oder **Anteile**. Unter dem Pfeil kannst du auch eine einzelne Position aufteilen. Ohne eigene Zuordnung teilen sich alle die Kosten gleichmäßig.
+3. **Auswahl übernehmen** trägt die Teilsumme und die berechneten Anteile ein. Mit **Gesamtbetrag übernehmen** verwendest du den Zahlbetrag. Prüfe Währung, Datum und Aufteilung vor dem Speichern.
+
+### So funktioniert die Erkennung
+
+Fair Money erhöht den Kontrast im Bild, damit die Schrift auch bei Schatten besser sichtbar ist. Ein Web Worker liest den Text mit [Tesseract.js](https://github.com/naptha/tesseract.js) und der WebAssembly-Version von Tesseract. Die App liefert die Sprachmodelle für Deutsch und Englisch mit.
+
+Die Texterkennung (OCR) liefert Text und die Position der Zeilen im Bild. Fair Money sucht nach Beträgen und Begriffen wie **Zu bezahlen**. Erkennt die App eine getrennte Preisspalte, liest sie Artikel und Preise getrennt und prüft einzelne Beträge erneut. So lassen sich etwa Stückpreise und Zeilensummen besser unterscheiden.
+
+Knicke, schwacher Druck und eng stehende Zahlen können zu fehlenden oder falschen Preisen führen. Bei erkannter Preisspalte siehst du den Bildausschnitt neben der jeweiligen Position. Auch bei passender Gesamtsumme lohnt sich der Blick auf die Einzelpreise.
+
+Der Browser hält die Erkennung und Sprachmodelle für den Offline-Betrieb bereit, sobald die App vollständig geladen ist. Das Foto bleibt während der Prüfung auf deinem Gerät. Fair Money speichert es weder im Gruppenverlauf noch auf dem Relay. Erst beim Speichern der Ausgabe werden die bestätigten Ausgabendaten Teil des signierten Verlaufs.
+
+## Währungsumrechnung mit Tageskursen
+
+Wähle unter **Umrechnung in** eine Währung. Die App zeigt den ungefähren Gegenwert beim Erfassen einer Ausgabe, bei den Gruppensalden und in deiner Übersicht. Das Datum neben dem Ergebnis zeigt den Stand der letzten verfügbaren [EZB-Referenzkurse](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.de.html). An Wochenenden und Feiertagen kann der Kurs älter sein. Dein Gerät lädt die öffentliche Kurstabelle über [Frankfurter](https://frankfurter.dev/), ohne Beträge oder Gruppendaten zu senden. Offline nutzt die App die letzte gespeicherte Tabelle. Fehlt ein Kurs, zeigt sie für die betroffene Summe einen Hinweis.
+
+Die Umrechnung dient der Orientierung. Ausgaben, Anteile und Zahlungen bleiben in ihrer Originalwährung. Dein Browser merkt sich die gewählte Anzeigewährung.
 
 ## Suchen und bearbeiten
 
@@ -28,11 +52,11 @@ Im Dashboard bleiben archivierte Gruppen in der Summe. Die Archivwahl gilt nur f
 
 ## Teilen und importieren
 
-Unter **Abrechnung teilen und CSV exportieren** kannst du Namen, Salden und Vorschläge vor dem Teilen prüfen. Die unverschlüsselte CSV enthält außerdem Beschreibungen, Kategorien, eine Zeile pro positivem Ausgabenanteil und Zahlungseinträge. Gib sie nur an vertraute Personen weiter. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-export-recovery.md).
+Öffne **Gruppenverwaltung** unter den Ausgaben. Im Tab **Export** findest du die Vorschau, die PDF und die CSV. Die PDF zeigt je Person Zahlungen in Grün und Anteile in Rot. Beide Dateien sind unverschlüsselt. Für den Gerätewechsel brauchst du die [verschlüsselte Sicherung](../identity-backup.md).
 
-1. Öffne in der Zielgruppe **Splitwise-CSV importieren** und wähle den UTF-8-Gruppenexport. Unterstützt werden deutsche und englische Kopfzeilen, Komma oder Semikolon, bis zu 2 MB, 100 Personen und 1.000 Buchungen.
-2. Ordne jeder Personenspalte einen eigenen Platz zu. Die Gruppenleitung kann fehlende Plätze direkt anlegen. Prüfe die Zuordnung auch bei automatisch erkannten Namen.
-3. Vergleiche Beträge und Zahler mit dem Original. Die App leitet die Aufteilung aus Kosten und Nettobeträgen ab und setzt einen einzelnen Zahler voraus. Zeilen ohne eindeutigen positiven Nettobetrag oder mit fehlerhaften Summen bleiben gesperrt. Mögliche Dubletten sind abgewählt.
+1. Wähle **Import** und öffne eine Splitwise-CSV oder eine Excel-Tabelle (.xlsx) beziehungsweise UTF-8-CSV aus einer anderen App. Die Datei darf bis zu 2 MB, 100 Personen und 1.000 Buchungen enthalten.
+2. Für Tabellen wählst du Blatt, Kopfzeile, Beschreibung, Betrag und Währung. Bei einer Zahler-Spalte ordnest du die Anteile je Person zu oder wählst ausdrücklich eine Gleichverteilung. Ohne Zahler-Spalte nutzt die App die Nettobeträge wie bei Splitwise. Ordne jede Person einem eigenen Platz zu.
+3. Vergleiche Beträge und Zahler mit dem Original. Die App unterstützt einen Zahler je Buchung. Uneindeutige oder unausgeglichene Zeilen bleiben gesperrt. Mögliche Dubletten sind abgewählt.
 4. Bestätige nur die gewünschten Zeilen. Die lokale Speicherung erfolgt gemeinsam. Die Gruppe synchronisiert die signierten Einträge. Als Zahlung erkannte Zeilen werden als importierte Buchungen ausgewiesen und zählen nur zu den Salden. Bei Fehlern entferne den Eintrag und importiere die geprüfte Zeile erneut.
 
 ## Was intern passiert

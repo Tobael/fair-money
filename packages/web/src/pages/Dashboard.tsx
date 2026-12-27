@@ -7,6 +7,7 @@ import { dashboardTotals } from '../utils/dashboard';
 import { formatMoney } from '../utils/money';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { CurrencyConversion } from '../components/CurrencyConversion';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 
 export function Dashboard() {
@@ -104,6 +105,11 @@ export function Dashboard() {
                                 ))}
                             </dl>
                         ))}
+                        {totals.length > 0 && <CurrencyConversion rows={[
+                            { label: t.dashboard.net, amounts: totals.map(([currency, { owed, owes }]) => ({ currency, amount: owed - owes })) },
+                            { label: t.common.youAreOwed, amounts: totals.map(([currency, { owed }]) => ({ currency, amount: owed })) },
+                            { label: t.common.youOwe, amounts: totals.map(([currency, { owes }]) => ({ currency, amount: owes })) },
+                        ]} />}
                         {waiting && <p className="text-sm">{t.dashboard.incomplete}</p>}
                     </section>
                     {failed && <p role="alert" className="text-sm text-red-700">{t.dashboard.archiveFailed}</p>}

@@ -9,8 +9,9 @@ Die Spezifikation definiert signierte Bytes und Prüfregeln unabhängig von Bibl
 | Oberfläche | React, React Router, Vite, shadcn/ui, Tailwind CSS | Wiederverwendbare, zugängliche Komponenten für Browser und PWA |
 | Sprache | TypeScript | Gemeinsame Sprache für Client, Kern und Relay |
 | Prüfung | Zod | Strikte Laufzeitprüfung an Vertrauensgrenzen |
-| Kryptografie | Noble und Web Crypto | Ed25519, ML-DSA-65, AES-GCM und Zufallsquelle der Plattform |
+| Kryptografie | Noble und Web Crypto | ML-DSA-65, ML-KEM-768, AES-GCM und Zufallswerte des Browsers |
 | Einladungen | cborg | Deterministisches CBOR mit Bytefolgen |
+| [Belegscan](../flows/03-adding-expense.md#beleg-scannen) | Tesseract.js, WebAssembly und Web Worker | Lokale Texterkennung mit deutschen und englischen Sprachmodellen |
 | Tests | Vitest und fast-check | Komponenten-, Integrations- und Eigenschaftstests |
 | HTTP | Hono | Kleine HTTP-Schicht für mehrere Laufzeitumgebungen |
 | Echtzeit | `ws` | WebSocket-Transport |
@@ -23,7 +24,7 @@ Die Spezifikation definiert signierte Bytes und Prüfregeln unabhängig von Bibl
 |---|---|---|
 | Installation und Offline-Start | Web-App-Manifest, Service Worker, Cache API | Nach Build versionierter Cache für statische Dateien |
 | Dauerhafter Speicher | StorageManager | Über Adapter beantragen und Status anzeigen |
-| Lokale Vorgänge | IndexedDB über `OperationStorageV2` | Reine v2-Datenbank mit abgeleiteter Projektion |
+| Lokale Vorgänge | IndexedDB über `OperationStorageV3` | Eigene Protokoll-v3-Datenbank mit abgeleiteter Projektion |
 | Geplante Browsertests | Playwright | Beitritt, Speicherung, Offline-Betrieb und Abgleich |
 
 ## Auswahlregeln

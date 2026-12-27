@@ -24,8 +24,8 @@ export function CreateGroup() {
         try {
             const groupId = await createGroup(name.trim());
             navigate(`/group/${groupId}`);
-        } catch (err) {
-            console.error('Failed to create group:', err);
+        } catch {
+            console.error('Failed to create group');
             setIsCreating(false);
         }
     };

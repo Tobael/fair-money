@@ -1,0 +1,97 @@
+name: Install branch previews
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [ci, deploy]
+    types: [completed]
+  delete:
+  pull_request_target:
+    types: [closed]
+permissions:
+  contents: read
+  actions: read
+concurrency: fair-money-preview-host
+jobs:
+  install:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch') ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       ((github.event.workflow_run.name == 'ci' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch != 'main') ||
+        (github.event.workflow_run.name == 'deploy' && github.event.workflow_run.head_branch == 'main')))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect WireGuard
+        env:
+          WIREGUARD_CONF: ${{ secrets.WIREGUARD_CONF }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools
+          sudo ln -sf "$(command -v resolvectl)" /usr/local/bin/resolvconf
+          # Ubuntu 26.04 confines wg-quick to /etc/wireguard via AppArmor.
+          sudo install -d -m 700 /etc/wireguard
+          printf '%s\n' "$WIREGUARD_CONF" | sudo install -m 600 /dev/stdin /etc/wireguard/wg0.conf
+          sudo wg-quick up wg0
+
+      - name: Install SSH credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SECRET_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' 'Host *' '  StrictHostKeyChecking yes' '  BatchMode yes' '  HostKeyAlias fair-money-production' '  HostKeyAlgorithms ssh-ed25519' > ~/.ssh/config
+          chmod 600 ~/.ssh/id_rsa ~/.ssh/known_hosts ~/.ssh/config
+          ssh-keygen -y -f ~/.ssh/id_rsa >/dev/null
+          ssh-keygen -F fair-money-production -f ~/.ssh/known_hosts >/dev/null
+      - name: Check out the trusted preview installer
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Reconcile verified branch heads
+        env:
+          USERNAME: ${{ secrets.SSH_USER }}
+          HOSTNAME_PREVIEW: ${{ secrets.SSH_HOST }}
+        run: |
+          set -euo pipefail
+          target="$USERNAME@$HOSTNAME_PREVIEW"
+          ssh -o ConnectTimeout=20 "$target" 'install -d -m 700 ~/.local/share/fair-money-previews'
+          scp -o ConnectTimeout=20 scripts/previews/{reconcile.py,compose.yaml,docs.yaml,gateway.conf,Dockerfile.gateway,Dockerfile.docs,docs.conf,hosted.config.cjs} \
+            "$target:.local/share/fair-money-previews/"
+          ssh -o ServerAliveInterval=20 "$target" 'bash -s' <<'REMOTE'
+            set -euo pipefail
+            cd ~/.local/share/fair-money-previews
+            flock -w 900 preview.lock python3 -B reconcile.py
+            docker inspect fm-preview-main-docs-1 --format '{{.Name}} {{.State.Health.Status}}'
+            for path in /docs/ /docs/de/; do
+              docker exec fm-preview-main-docs-1 wget -q -O /dev/null "http://127.0.0.1:8080$path"
+            done
+            if ! test -e deployed/protocol-v3-cutover; then
+              test -z "$(docker ps -aq --filter label=com.docker.compose.project=fm-preview-protocol-v3-cutover)"
+              test -z "$(docker volume ls -q --filter label=com.docker.compose.project=fm-preview-protocol-v3-cutover)"
+              echo 'Cutover preview and relay volume removed'
+            fi
+            if systemctl --user is-enabled fair-money-previews.timer >/dev/null 2>&1; then
+              systemctl --user disable --now fair-money-previews.timer
+            fi
+            entry='*/5 * * * * cd "$HOME/.local/share/fair-money-previews" && flock -n preview.lock python3 -B reconcile.py 2>&1 | logger -t fair-money-previews'
+            current="$(crontab -l 2>/dev/null || true)"
+            if grep -Fxq "$entry" <<< "$current"; then
+              awk -v entry="$entry" '$0 != entry' <<< "$current" | crontab -
+            fi
+          REMOTE
+      - name: Disconnect WireGuard
+        if: always()
+        run: |
+          if sudo test -f /etc/wireguard/wg0.conf; then
+            sudo wg-quick down wg0 || true
+            sudo rm -f /etc/wireguard/wg0.conf
+          fi

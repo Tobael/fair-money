@@ -24,19 +24,20 @@ export interface NamespaceUsage {
 export class RelayDatabase {
     private db: Database.Database;
     private totalStoredBytes = 0;
+    private readonly groupOperationCounts = new Map<string, number>();
     private readonly groupStoredBytes = new Map<string, number>();
 
     constructor(dbPath: string) {
         this.db = new Database(dbPath);
         this.db.pragma('journal_mode = WAL');
         this.db.pragma('foreign_keys = ON');
-        this.migrate();
+        this.initializeSchema();
         this.refreshStorageUsage();
     }
 
-    // ─── Schema Migration ───
+    // ─── Schema ───
 
-    private migrate(): void {
+    private initializeSchema(): void {
         this.db.exec(`
       CREATE TABLE IF NOT EXISTS operations (
         cursor          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,7 +60,6 @@ export class RelayDatabase {
         group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE,
         last_seen TEXT NOT NULL DEFAULT (datetime('now'))
       );
-      INSERT OR IGNORE INTO namespace_activity (group_id) SELECT group_id FROM relay_groups;
       CREATE TABLE IF NOT EXISTS disposable_namespaces (
         group_id TEXT PRIMARY KEY REFERENCES relay_groups(group_id) ON DELETE CASCADE
       );
@@ -85,6 +85,7 @@ export class RelayDatabase {
     `);
         const result = stmt.run(groupId, operationId, encryptedData);
         if (result.changes > 0) {
+            this.groupOperationCounts.set(groupId, this.getOperationCount(groupId) + 1);
             this.totalStoredBytes += encryptedData.length;
             this.groupStoredBytes.set(groupId, this.getGroupStoredBytes(groupId) + encryptedData.length);
         }
@@ -130,6 +131,7 @@ export class RelayDatabase {
             this.db.prepare('DELETE FROM relay_groups WHERE group_id = ?').run(groupId);
             const removedBytes = this.getGroupStoredBytes(groupId);
             this.totalStoredBytes -= removedBytes;
+            this.groupOperationCounts.delete(groupId);
             this.groupStoredBytes.delete(groupId);
             return operations;
         })();
@@ -158,9 +160,7 @@ export class RelayDatabase {
     }
 
     getOperationCount(groupId: string): number {
-        const stmt = this.db.prepare('SELECT COUNT(*) AS count FROM operations WHERE group_id = ?');
-        const row = stmt.get(groupId) as { count: number } | undefined;
-        return row?.count ?? 0;
+        return this.groupOperationCounts.get(groupId) ?? 0;
     }
 
     getNamespaceCount(): number {
@@ -215,12 +215,24 @@ export class RelayDatabase {
             this.db.prepare('DELETE FROM relay_groups WHERE group_id = ?').run(groupId);
             const removedBytes = this.getGroupStoredBytes(groupId);
             this.totalStoredBytes -= removedBytes;
+            this.groupOperationCounts.delete(groupId);
             this.groupStoredBytes.delete(groupId);
             return true;
         })();
     }
 
     // ─── Maintenance ───
+
+    expireDisposable(groupId?: string): void {
+        const expired = this.db.prepare(`
+            SELECT disposable.group_id AS groupId
+            FROM disposable_namespaces AS disposable
+            JOIN namespace_activity AS activity ON activity.group_id = disposable.group_id
+            WHERE activity.last_seen <= datetime('now', '-5 minutes')
+            ${groupId === undefined ? '' : 'AND disposable.group_id = ?'}
+        `).all(...(groupId === undefined ? [] : [groupId])) as { groupId: string }[];
+        for (const row of expired) this.consumeGroup(row.groupId);
+    }
 
     pruneEmptyNamespaces(): void {
         this.db.prepare(`DELETE FROM relay_groups WHERE group_id IN (
@@ -239,12 +251,14 @@ export class RelayDatabase {
 
     private refreshStorageUsage(): void {
         const rows = this.db.prepare(`
-            SELECT group_id AS groupId, COALESCE(SUM(length(encrypted_data)), 0) AS bytes
+            SELECT group_id AS groupId, COUNT(*) AS count, COALESCE(SUM(length(encrypted_data)), 0) AS bytes
             FROM operations GROUP BY group_id
-        `).all() as Array<{ groupId: string; bytes: number }>;
+        `).all() as Array<{ groupId: string; count: number; bytes: number }>;
+        this.groupOperationCounts.clear();
         this.groupStoredBytes.clear();
         this.totalStoredBytes = 0;
         for (const row of rows) {
+            this.groupOperationCounts.set(row.groupId, row.count);
             this.groupStoredBytes.set(row.groupId, row.bytes);
             this.totalStoredBytes += row.bytes;
         }

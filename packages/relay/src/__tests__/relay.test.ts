@@ -2,7 +2,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
 import { WebSocket } from 'ws';
+import { RelayDatabase } from '../db.js';
 import { startRelay as createRelay, type RelayServer } from '../server.js';
 
 const capability = 'A'.repeat(43);
@@ -32,10 +34,10 @@ async function wsAddress(relay: RelayServer): Promise<string> {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const address = relay.address();
     const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-    return `ws://${host}:${address.port}`;
+    return `ws://${host}:${address.port}/ws/v3`;
 }
 
-describe('protocol v2 relay', () => {
+describe('protocol v3 relay', () => {
     let relay: RelayServer;
     let baseUrl: string;
     let wsUrl: string;
@@ -44,13 +46,18 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 300));
         const address = relay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        baseUrl = `http://${host}:${address.port}`; wsUrl = `ws://${host}:${address.port}`;
+        baseUrl = `http://${host}:${address.port}`; wsUrl = `ws://${host}:${address.port}/ws/v3`;
     });
     afterAll(async () => relay.close());
 
-    it('reports health', async () => { expect((await fetch(`${baseUrl}/api/v2/health`)).status).toBe(200); });
+    it('reports health', async () => { expect((await fetch(`${baseUrl}/api/v3/health`)).status).toBe(200); });
+    it('rejects the retired health and WebSocket endpoints', async () => {
+        expect((await fetch(`${baseUrl}/api/v2/health`)).status).toBe(404);
+        const ws = new WebSocket(wsUrl.replace('/ws/v3', '/ws'));
+        await expect(waitForOpen(ws)).rejects.toThrow('426');
+    });
     it('does not expose administration when no token is configured', async () => {
-        expect((await fetch(`${baseUrl}/api/v2/admin/storage`)).status).toBe(404);
+        expect((await fetch(`${baseUrl}/api/v3/admin/storage`)).status).toBe(404);
     });
     it('requires proof of work before registering a new namespace', async () => {
         const difficulty = 8;
@@ -78,12 +85,43 @@ describe('protocol v2 relay', () => {
             send(ws, invalid);
             expect((await response).type).toBe('ERROR');
         }
-        expect((await fetch(baseUrl + '/api/v2/health', { method: 'POST', body: 'x'.repeat(8192) })).status).toBe(413);
+        expect((await fetch(baseUrl + '/api/v3/health', { method: 'POST', body: 'x'.repeat(8192) })).status).toBe(413);
         const pong = waitForMessage<{ type: string }>(ws);
         send(ws, { type: 'PING' });
         expect((await pong).type).toBe('PONG');
         ws.close();
     });
+    it('rejects malformed encodings before allocating a namespace and rejects binary frames', async () => {
+        const ws = new WebSocket(wsUrl);
+        await waitForOpen(ws);
+        const invalid = waitForMessage<{ code: string }>(ws);
+        send(ws, { type: 'PUBLISH_OPERATION', groupId: groupId(), capability, operationId: operationId(), encryptedOperation: 'AA' });
+        expect((await invalid).code).toBe('INVALID_PARAMS');
+        const closed = waitForClose(ws);
+        ws.send(Buffer.from('{}'));
+        expect((await closed).code).toBe(1003);
+    });
+
+    it('keeps operation counts consistent across duplicate writes and cleanup', () => {
+        const db = new RelayDatabase(':memory:');
+        const id = groupId();
+        const op = operationId();
+        try {
+            db.registerGroup(id, capability);
+            db.storeOperation(id, op, Buffer.from('one'));
+            db.storeOperation(id, op, Buffer.from('one'));
+            expect(db.getOperationCount(id)).toBe(1);
+            db.consumeGroup(id);
+            expect(db.getOperationCount(id)).toBe(0);
+            db.registerGroup(id, capability);
+            db.storeOperation(id, op, Buffer.from('two'));
+            db.deleteNamespace(id);
+            expect(db.getOperationCount(id)).toBe(0);
+        } finally {
+            db.close();
+        }
+    });
+
     it('registers an empty group on first capability use and rejects a different capability', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws);
         const registered = waitForMessage<{ type: string; operations: unknown[] }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0 });
@@ -129,10 +167,41 @@ describe('protocol v2 relay', () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws); send(ws, { type: 'PUBLISH_OPERATION', groupId: id, capability, operationId: operationId(), encryptedOperation: encrypted('root') });
         await new Promise((resolve) => setTimeout(resolve, 30)); const response = waitForMessage<{ code: string }>(ws); send(ws, { type: 'GET_OPERATIONS', groupId: id, capability: wrongCapability, cursor: 0 }); expect((await response).code).toBe('UNAUTHORIZED'); ws.close();
     });
+    it('rejects expired transfers without pruning ordinary history', async () => {
+        const dbPath = join(tmpdir(), `relay-${randomUUID()}.db`);
+        const server = startTestRelay({ port: 0, dbPath });
+        const ws = new WebSocket(await wsAddress(server));
+        try {
+            await waitForOpen(ws);
+            const id = groupId();
+            const regular = groupId();
+            const operation = { capability, operationId: operationId(), encryptedOperation: encrypted('opaque') };
+            send(ws, { type: 'PUBLISH_OPERATION', groupId: regular, ...operation });
+            const stored = waitForMessage<{ type: string }>(ws);
+            send(ws, { type: 'PUBLISH_DISPOSABLE', groupId: id, ...operation });
+            expect((await stored).type).toBe('DISPOSABLE_STORED');
+            const db = new Database(dbPath);
+            try {
+                db.exec("UPDATE namespace_activity SET last_seen = datetime('now', '-5 minutes')");
+                const rejected = waitForMessage<{ code: string }>(ws);
+                send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability });
+                expect((await rejected).code).toBe('UNAUTHORIZED');
+                expect(db.prepare('SELECT group_id FROM operations').all()).toEqual([{ group_id: regular }]);
+            } finally { db.close(); }
+        } finally {
+            ws.close();
+            await server.close();
+        }
+    });
+
     it('atomically consumes a disposable namespace and rejects replay', async () => {
         const id = groupId(); const ws = new WebSocket(wsUrl); await waitForOpen(ws); const op = operationId();
+        const stored = waitForMessage<{ type: string }>(ws);
         send(ws, { type: 'PUBLISH_DISPOSABLE', groupId: id, capability, operationId: op, encryptedOperation: encrypted('transfer') });
-        await new Promise((resolve) => setTimeout(resolve, 30));
+        expect((await stored).type).toBe('DISPOSABLE_STORED');
+        const read = waitForMessage<{ code: string }>(ws);
+        send(ws, { type: 'GET_OPERATIONS', groupId: id, capability, cursor: 0 });
+        expect((await read).code).toBe('UNAUTHORIZED');
         const rejected = waitForMessage<{ code: string }>(ws); send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability: wrongCapability });
         expect((await rejected).code).toBe('UNAUTHORIZED');
         const consumed = waitForMessage<{ type: string; operations: Array<{ operationId: string }> }>(ws); send(ws, { type: 'CONSUME_OPERATIONS', groupId: id, capability });
@@ -159,9 +228,9 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const address = limited.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const first = new WebSocket(`ws://${host}:${address.port}`);
+        const first = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await waitForOpen(first);
-        const second = new WebSocket(`ws://${host}:${address.port}`);
+        const second = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await expect(waitForOpen(second)).rejects.toThrow('503');
         first.close();
         await limited.close();
@@ -200,7 +269,7 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         const address = quotaRelay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const ws = new WebSocket(`ws://${host}:${address.port}`);
+        const ws = new WebSocket(`ws://${host}:${address.port}/ws/v3`);
         await waitForOpen(ws);
         const id = groupId();
         const op = operationId();
@@ -290,7 +359,7 @@ describe('protocol v2 relay', () => {
         await new Promise((resolve) => setTimeout(resolve, 30));
         const address = adminRelay.address();
         const host = address.host === '0.0.0.0' ? '127.0.0.1' : address.host;
-        const adminUrl = `http://${host}:${address.port}/api/v2/admin`;
+        const adminUrl = `http://${host}:${address.port}/api/v3/admin`;
         expect((await fetch(`${adminUrl}/storage`)).status).toBe(401);
         const headers = { authorization: `Bearer ${adminToken}` };
         const usageResponse = await fetch(`${adminUrl}/storage`, { headers });

@@ -4,12 +4,20 @@ Du kannst die Reise auf dem Smartphone beginnen und mit derselben Identität im 
 
 ## Identität und Gruppen übertragen
 
+### Vom Computer aufs Handy
+
+1. Öffne am Computer **Einstellungen → Datenübertragung → Per QR-Code aufs Handy übertragen** und wähle **QR-Code anzeigen**. Halte den Code geheim. Wer ihn sieht, kann deine Identität übernehmen.
+2. Scanne den Code mit der Handykamera. Nutzt du die installierte App, kopiere den vollständigen Link vor dem Import dort unter **Übertragung empfangen**. Der Browser kann einen eigenen Speicher haben.
+3. Prüfe, ob du den Code selbst erstellt hast, und wähle innerhalb von fünf Minuten **Identität und Gruppen importieren**. Die Übertragung nutzt den bevorzugten Relay des Computers. Beide Geräte brauchen für ihren jeweiligen Schritt eine Verbindung. Sobald der Code erscheint, kann der Computer offline gehen.
+
+### Mit einer Datei
+
 1. Öffne auf dem Gerät mit deinen Gruppen **Einstellungen** und wähle **Alle Daten exportieren (JSON)**.
 2. Vergib ein Passwort. Speichere die verschlüsselte Datei und übertrage sie sicher auf das andere Gerät.
 3. Wähle dort beim Einrichten den Import oder unter **Einstellungen** die Option **Identität und Gruppen importieren**. Wähle die Datei und gib das Passwort ein.
 4. Öffne deine Gruppen. Das neue Gerät erhält einen eigenen Schlüssel und kann den Verlauf sofort offline verwenden. Änderungen und neue Gruppen werden abgeglichen, sobald die Relays für das Verzeichnis und die Gruppen erreichbar sind.
 
-**Der Import ersetzt die Identität und alle lokalen Gruppen im Zielprofil.** Bewahre Datei und Passwort so auf, dass du auch bei Geräteverlust darauf zugreifen kannst. Für eine Datei ohne Verlauf gibt es eine [Anleitung für ältere Sicherungen](../identity-export-recovery.md).
+**Der Import ersetzt die Identität und alle lokalen Gruppen im Zielprofil.** Bewahre Datei und Passwort so auf, dass du auch bei Geräteverlust darauf zugreifen kannst. Die [Anleitung zur Identitätssicherung](../identity-backup.md) erklärt das aktuelle Dateiformat.
 
 ## Identität und Geräte
 

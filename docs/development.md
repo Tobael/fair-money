@@ -50,6 +50,14 @@ git diff --check
 
 The relay integration tests require local HTTP and WebSocket access. See the [testing strategy](design/13-testing-strategy.md) and [manual web release checklist](manual-web-test-plan.md) for additional release criteria.
 
+## Branch previews
+
+The project publishes a preview for each branch after successful push CI. Each preview includes an app, relay and documentation in both languages. The previous version stays available until the update. Merging or deleting the branch removes the preview and its relay storage.
+
+Open `https://<branch-name>-money.betz.coffee/` for the app and `/docs/` for the guide. Branch names that cannot be DNS labels use a slug with a hash suffix. Use test identities and verify invitations, WebSockets, relay health and both language versions.
+
+The workflow on `main` checks the current branch head before publishing. Production uses the protected `.env` in the project directory on the server. The first v3 deployment archives the previous installation and the stopped SQLite database.
+
 ## Build and preview the documentation
 
 The Docusaurus website reads the existing `docs/` Markdown and protocol fixtures directly. Keep each topic in that source directory and add new pages to `website/sidebars.js`.
@@ -73,6 +81,5 @@ npm run docs:build
 npm run docs:serve
 ```
 
-The site is configured for the repository's GitHub Pages project URL, `https://tobael.github.io/fair-money/`. The documentation, application and infrastructure sources all live on `main`. GitHub Pages publishes the documentation from `main` after a successful documentation build, and the same branch triggers the application and relay CI and deployment pipeline.
 
 Keep both [changelog](changelog.md) translations in sync. Add user-facing changes under Unreleased and record dated development milestones when integrating a stability-testing candidate. Use links to the commits that introduced historical changes and group related changes by feature or fix. Keep current implementation limitations and target behavior separate.

@@ -4,17 +4,16 @@ import { useApp, type InviteLink } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import {
     type GroupId,
-    type GroupStateV2,
+    type GroupStateV3,
     hasOpenBalance,
-    hash,
 } from '@fair-money/core';
-import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Trash2, UserMinus, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock3, Link2, Pencil, Plus, RotateCcw, ShieldX, Settings2, UserMinus, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { SettlementPanel } from '../components/SettlementPanel';
-import { GroupExchange } from '../components/GroupExchange';
+import { GroupManagement } from '../components/GroupManagement';
 import { ExpenseList } from '../components/ExpenseList';
 import { InviteCopy } from '../components/InviteCopy';
 import { ConfirmationAction } from '../components/ConfirmationAction';
@@ -22,30 +21,30 @@ import { Alert } from '@/components/ui/alert';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl } from '../platform/BrowserPwa';
 
-export function GroupDetail() {
+export function GroupDetail({ manage = false }: { manage?: boolean }) {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const location = useLocation();
-    const { getGroupStateV2, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
+    const { getGroupStateV3, deleteGroup, lastUpdate, groupsWaitingForHistory } = useApp();
     const { t } = useI18n();
     const groupId = id as GroupId;
-    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV2 | null | 'error' }>();
+    const [loaded, setLoaded] = useState<{ groupId: GroupId; state: GroupStateV3 | null | 'error' }>();
 
     useEffect(() => {
         let active = true;
-        void getGroupStateV2(groupId).then(
+        void getGroupStateV3(groupId).then(
             (state) => { if (active) setLoaded({ groupId, state }); },
             () => { if (active) setLoaded({ groupId, state: 'error' }); },
         );
         return () => { active = false; };
-    }, [getGroupStateV2, groupId, lastUpdate]);
+    }, [getGroupStateV3, groupId, lastUpdate]);
 
     const handleDeleteGroup = async () => {
         try {
             await deleteGroup(groupId);
-            navigate('/dashboard');
-        } catch (error) {
-            console.error('Failed to delete group', error);
+            navigate('/dashboard', { replace: true });
+        } catch {
+            console.error('Failed to delete group');
         }
     };
 
@@ -94,15 +93,17 @@ export function GroupDetail() {
             <strong>{t.groupDetail.waitingForMemberTitle}</strong>
             <p>{t.groupDetail.waitingForMemberText}</p>
         </Alert>}
-        <ProtocolV2GroupDetail key={state.groupId} state={state} onDelete={handleDeleteGroup} />
+        {manage
+            ? <GroupManagement key={state.groupId} group={state} onDelete={handleDeleteGroup} />
+            : <ProtocolV3GroupDetail key={state.groupId} state={state} />}
     </>;
 }
 
-function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDelete: () => Promise<void> }) {
+function ProtocolV3GroupDetail({ state }: { state: GroupStateV3 }) {
     const { t, locale } = useI18n();
     const {
-        applyChanges, identity, createParticipantSlotV2, issueInviteV2, revokeOpenInvitesV2,
-        renameParticipantV2, disableParticipantV2, resetParticipantV2,
+        identity, createParticipantSlotV3, issueInviteV3, revokeOpenInvitesV3,
+        renameParticipantV3, disableParticipantV3, resetParticipantV3,
     } = useApp();
     const groupId = state.groupId as GroupId;
     const [participantName, setParticipantName] = useState('');
@@ -140,36 +141,36 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
 
     const addParticipant = () => runParticipantAction(t.groupDetail.addParticipantFailed, async () => {
         if (!participantName.trim()) return;
-        await createParticipantSlotV2(groupId, participantName);
+        await createParticipantSlotV3(groupId, participantName);
         setParticipantName('');
     });
 
     const replaceInvite = (participantId: string) => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'targeted', participantId });
+        const link = await issueInviteV3(groupId, { scope: 'targeted', participantId });
         setInviteLinks((current) => ({ ...current, [participantId]: link }));
     });
 
     const createGenericInvite = () => runParticipantAction(t.groupDetail.inviteFailed, async () => {
-        const link = await issueInviteV2(groupId, { scope: 'any-unclaimed-slot-reusable' });
+        const link = await issueInviteV3(groupId, { scope: 'any-unclaimed-slot-reusable' });
         setGenericInviteLinks((current) => [...current, link]);
     });
 
     const revokeOpenInvites = () => runParticipantAction(t.groupDetail.revokeOpenInvitesFailed, async () => {
-        await revokeOpenInvitesV2(groupId);
+        await revokeOpenInvitesV3(groupId);
         setGenericInviteLinks([]);
     });
 
     const saveParticipantName = (participantId: string) => runParticipantAction(t.groupDetail.renameParticipantFailed, async () => {
-        await renameParticipantV2(groupId, participantId, editedParticipantName);
+        await renameParticipantV3(groupId, participantId, editedParticipantName);
         setEditingParticipantId(null);
     });
 
     const disableParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.disableParticipantFailed, () => disableParticipantV2(groupId, participantId),
+        t.groupDetail.disableParticipantFailed, () => disableParticipantV3(groupId, participantId),
     );
 
     const resetParticipant = (participantId: string) => runParticipantAction(
-        t.groupDetail.resetParticipantFailed, () => resetParticipantV2(groupId, participantId),
+        t.groupDetail.resetParticipantFailed, () => resetParticipantV3(groupId, participantId),
     );
 
     return (
@@ -225,16 +226,6 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                                         </div>
                                     )}
                                 </div>
-                                {isCreator && state.pendingClaims?.filter(claim => claim.participantId === participant.participantId).map(claim => (
-                                    <div key={claim.claimOperationId} className="mt-2 space-y-2 rounded-lg bg-sage p-3 text-sm">
-                                        <p>{locale === 'de' ? 'Beitrittsanfrage. Prüfe den Code mit der eingeladenen Person.' : 'Join request. Verify the code with the invited person.'}</p>
-                                        <strong className="font-mono">{hash(new TextEncoder().encode(claim.claimantRootPublicKey)).slice(0, 32)}</strong>
-                                        <Button size="sm" disabled={participantBusy} onClick={() => void runParticipantAction(t.groupDetail.inviteFailed,
-                                            () => applyChanges(state, [{ type: 'ParticipantSlotClaimConfirmed', claimOperationId: claim.claimOperationId }]))}>
-                                            {locale === 'de' ? 'Beitritt bestätigen' : 'Approve join'}
-                                        </Button>
-                                    </div>
-                                ))}
                                 {isCreator && participant.status === 'unclaimed' && (
                                     <div className="mt-2 flex flex-col gap-2">
                                         {invitedParticipants.has(participant.participantId) || link ? (
@@ -291,10 +282,11 @@ function ProtocolV2GroupDetail({ state, onDelete }: { state: GroupStateV2; onDel
                 <SettlementPanel state={state} myId={myParticipant?.participantId} />
             </div>
             <ExpenseList group={state} />
-            <GroupExchange key={state.groupId} group={state} isCreator={isCreator} />
-            <ConfirmationAction description={t.groupDetail.confirmDelete} onConfirm={onDelete} destructive>
-                <Button variant="ghost" className="w-full text-red-700 hover:bg-red-50 hover:text-red-800 sm:w-auto"><Trash2 className="size-4" />{t.groupDetail.deleteGroup}</Button>
-            </ConfirmationAction>
+            <Button asChild variant="ghost" size="sm">
+                <Link to={`/group/${groupId}/manage`}>
+                    <Settings2 className="size-4" />{t.groupDetail.manage}
+                </Link>
+            </Button>
         </div>
     );
 }

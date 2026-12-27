@@ -408,5 +408,8 @@
   },
   "home.relay": {
     "message": "Nutzt das gemeinsame Relay oder betreibt ein eigenes. In beiden Fällen verschlüsseln eure Geräte die Einträge vor dem Versand."
+  },
+  "home.compare.title": {
+    "message": "Was unterscheidet Fair Money von anderen Apps?"
   }
 }

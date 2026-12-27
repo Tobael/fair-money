@@ -9,22 +9,23 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 | Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for browser and installed PWA |
 | Language | TypeScript | Shared browser, core, and relay implementation |
 | Validation | Zod | Strict runtime validation at trust boundaries |
-| Cryptography | Noble packages and Web Crypto | Ed25519 compatibility, ML-DSA-65 signatures, AES-GCM and platform randomness |
+| Cryptography | Noble packages and Web Crypto | ML-DSA-65 signatures, ML-KEM-768 key agreement, AES-GCM and platform randomness |
 | Invitation encoding | cborg | Deterministic CBOR with native byte strings |
+| [Receipt scanning](../flows/03-adding-expense.md#scan-a-receipt) | Tesseract.js, WebAssembly and Web Workers | Local OCR with English and German language models |
 | Tests | Vitest and fast-check | Unit, integration, and property testing |
 | Relay HTTP | Hono | Small cross-runtime HTTP layer |
 | Relay realtime | `ws` | WebSocket transport |
 | Relay database | `better-sqlite3` | Simple self-hosted single-instance persistence |
 | Documentation | Docusaurus and Mermaid | Versioned Markdown source with local search and diagrams |
 
-## Target additions
+## Browser platform and testing
 
-| Area | Preferred choice | Notes |
+| Area | Technology | Notes |
 |---|---|---|
 | Installation and offline launch | Web app manifest, Service Worker, Cache API | Precache only production application files using a build-versioned cache |
 | Storage persistence | StorageManager | Request and report durable origin storage using the platform adapter |
-| Web operation set | IndexedDB through `OperationStorageV2` | Clean v2-only database; projection state is derived rather than authoritative |
-| Browser E2E | Playwright | Web join, persistence, offline, and sync flows |
+| Web operation set | IndexedDB through `OperationStorageV3` | Dedicated protocol v3 database; projection state is derived rather than authoritative |
+| Planned browser E2E | Playwright | Web join, persistence, offline, and sync flows |
 
 ## Selection rules
 
@@ -33,4 +34,4 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 - libp2p, WebRTC, and the composite transport were deleted. Do not reintroduce them until a measured requirement justifies the complexity.
 - Do not move protocol correctness into an ORM, UI framework, or platform plugin.
 - Review licenses and security posture before adoption.
-- Keep shadcn/ui components in the repository under `packages/web/src/components/ui`; migrate feature pages incrementally and delete superseded global component classes once their final consumer is gone.
+- Keep shared shadcn/ui components in `packages/web/src/components/ui`.

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Smartphone, TriangleAlert } from 'lucide-react';
+import { Download, Smartphone, TriangleAlert, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
 import { InviteCopy } from './InviteCopy';
@@ -41,7 +41,7 @@ export function BrowserGuidance({ inviteLink, joinForm = false, showTransferLink
                     {inviteLink && <p className="mt-2">{t.pwa.pasteInvite}</p>}
                 </details>
                 {!persistenceWarning && (
-                    <Button type="button" variant="ghost" className="w-full" onClick={installation.continueHere}>
+                    <Button type="button" variant="ghost" className="w-full" onClick={installation.dismiss}>
                         {t.pwa.continueHere}
                     </Button>
                 )}
@@ -71,13 +71,19 @@ export function BrowserGuidance({ inviteLink, joinForm = false, showTransferLink
                     <h2 className="font-semibold text-ink">{title}</h2>
                     <p>{installed ? t.pwa.launchInstalled : t.pwa.installBenefits}</p>
                 </div>
+                <Button type="button" variant="ghost" size="icon" className="ml-auto"
+                    aria-label={t.pwa.dismiss} onClick={installation.dismiss}>
+                    <X className="size-5" aria-hidden="true" />
+                </Button>
             </div>
             {status === 'prompt' && (
-                <Button onClick={() => void installation.install()} className="w-full sm:w-auto">
+                <Button type="button" onClick={() => void installation.install()} className="w-full sm:w-auto">
                     <Download className="size-4" />{t.pwa.installNow}
                 </Button>
             )}
-            {status === 'manual' && <p>{installation.platform === 'ios' ? t.pwa.iosInstall : t.pwa.androidInstall}</p>}
+            {status === 'manual' && (
+                <p>{installation.platform === 'ios' ? t.pwa.iosInstall : t.pwa.androidInstall}</p>
+            )}
             {identity && <p className="text-xs leading-relaxed">{t.pwa.transferExistingIdentity}</p>}
             {!identity && !installed && <p className="text-xs leading-relaxed">{t.pwa.installFirst}</p>}
             {identity && showTransferLink && (

@@ -39,6 +39,12 @@ interface ServerOperationsConsumed {
     operations: Array<{ operationId: string; encryptedOperation: string }>;
 }
 
+interface ServerDisposableStored {
+    type: 'DISPOSABLE_STORED';
+    groupId: string;
+    operationId: string;
+}
+
 interface ServerPong {
     type: 'PONG';
 }
@@ -53,7 +59,7 @@ interface ServerError {
     admissionDifficulty?: number;
 }
 
-type ServerMessage = ServerNewEntry | ServerEntriesResponse | ServerOperationsConsumed | ServerPong | ServerError;
+type ServerMessage = ServerNewEntry | ServerEntriesResponse | ServerOperationsConsumed | ServerDisposableStored | ServerPong | ServerError;
 
 const operationIdSchema = z.string().regex(/^[0-9a-f]{64}$/);
 const envelopeSchema = z.object({ operationId: operationIdSchema, encryptedOperation: z.string().min(1).max(128 * 1024) });
@@ -64,6 +70,7 @@ const serverMessageSchema = z.discriminatedUnion('type', [
         operations: z.array(envelopeSchema.extend({ encryptedOperation: z.string().max(128 * 1024), cursor: z.number().int().nonnegative().safe() })).max(500),
         nextCursor: z.number().int().nonnegative().safe(), hasMore: z.boolean() }),
     z.object({ type: z.literal('OPERATIONS_CONSUMED'), groupId: groupIdSchema, operations: z.array(envelopeSchema).max(1) }),
+    z.object({ type: z.literal('DISPOSABLE_STORED'), groupId: groupIdSchema, operationId: operationIdSchema }),
     z.object({ type: z.literal('PONG') }),
     z.object({ type: z.literal('ERROR'), code: z.string().max(100), message: z.string().max(1000),
         groupId: groupIdSchema.optional(), operationId: operationIdSchema.optional(),
@@ -110,7 +117,6 @@ export class RelayTransport implements Transport {
     private readonly admissionSolves = new Map<string, Promise<string>>();
     private readonly pendingAdmissionMessages = new Map<string, Record<string, unknown>>();
 
-    private readonly legacyInventories = new Map<string, TransportEntry[]>();
     private readonly publishRetryAt = new Map<string, number>();
     private entryHandlers: OnEntryHandler[] = [];
     private connectionStateHandlers: OnConnectionStateHandler[] = [];
@@ -124,6 +130,7 @@ export class RelayTransport implements Transport {
 
     // Pending request/response tracking
     private pendingGetEntries = new Map<string, PendingRequest<RelayPage>>();
+    private pendingDisposable = new Map<string, PendingRequest<string>>();
     private pendingConsumeEntries = new Map<string, PendingRequest<TransportEntry[]>>();
 
     constructor(options: RelayTransportOptions) {
@@ -160,6 +167,12 @@ export class RelayTransport implements Transport {
     }
 
     // ─── Connection Management ───
+
+    /** Opening a handoff must not subscribe and create a regular group namespace. */
+    async connectDisposable(groupId: GroupId): Promise<void> {
+        this.capability(groupId);
+        await this.ensureConnection(groupId);
+    }
 
     async connect(groupId: GroupId): Promise<void> {
         this.capability(groupId);
@@ -237,13 +250,22 @@ export class RelayTransport implements Transport {
     }
 
     async publishDisposableEntry(groupId: GroupId, entry: TransportEntry): Promise<void> {
-        this.send({
-            type: 'PUBLISH_DISPOSABLE',
-            groupId,
-            capability: this.capability(groupId),
-            operationId: entry.operationId,
-            encryptedOperation: entry.encryptedOperation,
+        if (this.pendingDisposable.has(groupId)) throw new Error('Disposable upload already in progress');
+        const operationId = await new Promise<string>((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                this.pendingDisposable.delete(groupId);
+                reject(new Error('Timeout waiting for disposable upload'));
+            }, this.requestTimeoutMs);
+            this.pendingDisposable.set(groupId, { resolve, reject, timeout });
+            this.send({
+                type: 'PUBLISH_DISPOSABLE',
+                groupId,
+                capability: this.capability(groupId),
+                operationId: entry.operationId,
+                encryptedOperation: entry.encryptedOperation,
+            });
         });
+        if (operationId !== entry.operationId) throw new Error('Invalid disposable upload confirmation');
     }
 
     async getOperations(groupId: GroupId): Promise<TransportEntry[]> {
@@ -252,17 +274,10 @@ export class RelayTransport implements Transport {
 
     async getOperationIds(groupId: GroupId): Promise<string[]> {
         const entries = await this.readPages(groupId, { inventory: true });
-        if (entries.some(entry => entry.encryptedOperation)) this.legacyInventories.set(groupId, entries);
-        else this.legacyInventories.delete(groupId);
         return entries.map(entry => entry.operationId);
     }
 
     async getOperationsByIds(groupId: GroupId, ids: readonly string[]): Promise<TransportEntry[]> {
-        const cached = this.legacyInventories.get(groupId);
-        if (cached) {
-            const requested = new Set(ids);
-            return cached.filter(entry => requested.has(entry.operationId));
-        }
         const entries: TransportEntry[] = [];
         let bytes = 0;
         const deadline = Date.now() + 120_000;
@@ -294,6 +309,7 @@ export class RelayTransport implements Transport {
                     await this.waitForRateLimit(groupId, error.retryAfterMs);
                 }
             }
+            if (selection?.inventory && page.entries.some(entry => entry.encryptedOperation)) throw new Error('Relay requires an update for inventory synchronization');
             if (!selection?.inventory && page.entries.some(entry => !entry.encryptedOperation)) throw new Error('Missing relay ciphertext');
             bytes += page.entries.reduce((total, entry) => total + entry.encryptedOperation.length, 0);
             if (bytes > 96 * 1024 * 1024) throw new Error('Relay download limit exceeded');
@@ -451,6 +467,16 @@ export class RelayTransport implements Transport {
                 break;
             }
 
+            case 'DISPOSABLE_STORED': {
+                const pending = this.pendingDisposable.get(msg.groupId);
+                if (pending) {
+                    clearTimeout(pending.timeout);
+                    this.pendingDisposable.delete(msg.groupId);
+                    pending.resolve(msg.operationId);
+                }
+                break;
+            }
+
             case 'OPERATIONS_CONSUMED': {
                 const pending = this.pendingConsumeEntries.get(msg.groupId);
                 if (pending) {
@@ -464,6 +490,13 @@ export class RelayTransport implements Transport {
             case 'ERROR':
                 if (msg.code === 'ADMISSION_REQUIRED' && msg.groupId && msg.admissionDifficulty !== undefined) {
                     void this.handleAdmissionRequired(msg.groupId as GroupId, msg.admissionDifficulty);
+                    break;
+                }
+                const upload = msg.groupId && this.pendingDisposable.get(msg.groupId);
+                if (upload && msg.groupId) {
+                    clearTimeout(upload.timeout);
+                    this.pendingDisposable.delete(msg.groupId);
+                    upload.reject(new Error('Relay rejected disposable upload'));
                     break;
                 }
                 // A publish error may arrive while its retention read is pending.
@@ -569,7 +602,6 @@ export class RelayTransport implements Transport {
 
     private cleanup(): void {
         this.cancelConnection?.();
-        this.legacyInventories.clear();
         for (const controller of this.admissionControllers.values()) controller.abort();
         this.admissionControllers.clear();
         this.admissionProofs.clear();
@@ -586,6 +618,11 @@ export class RelayTransport implements Transport {
             pending.reject(new Error('Connection closed'));
         }
         this.pendingGetEntries.clear();
+        for (const pending of this.pendingDisposable.values()) {
+            clearTimeout(pending.timeout);
+            pending.reject(new Error('Connection closed'));
+        }
+        this.pendingDisposable.clear();
         for (const [, pending] of this.pendingConsumeEntries) {
             clearTimeout(pending.timeout);
             pending.reject(new Error('Connection closed'));

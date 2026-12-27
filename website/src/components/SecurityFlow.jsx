@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import sample from './cabin.json';
 import {ciphertext, encryptionTrace} from './encryptionTrace';
 import styles from './SecurityFlow.module.css';
 
@@ -88,7 +89,7 @@ function Lake({scene, action, de}) {
     join: [joined, joined, 'claim'],
     offline: [cabin, dinner],
     encrypt: [encrypted, dinner],
-    publish: [cabin, dinner, 'upload'],
+    publish: [encrypted, dinner, 'upload'],
     verify: [cabin, ['check', cabin[1], cabin[2]], !verifying && 'download'],
     split: [total, total],
   };
@@ -103,7 +104,7 @@ function Lake({scene, action, de}) {
     tag: [['lock', 'Tag', '128 bit'], dinner],
     envelope: [['lock', 'AES-GCM', '7755 B'], dinner],
     reject: [cabin, ['reject', de ? 'Abgelehnt' : 'Rejected', '0x3a'], 'download'],
-    open: [cabin, cabin, 'download'],
+    open: [cabin, ['receipt', 'JSON', '7726 B'], 'download'],
   };
   const [mia, sam, transfer] = previews[action] ?? scenes[scene];
   const delivered = ['publish', 'verify', 'split'].includes(scene);
@@ -119,6 +120,35 @@ function Lake({scene, action, de}) {
       {transfer && <div key={action || transfer} className={styles[transfer]}>
         <span className={styles.packet}><Icon name={transfer === 'invite' ? 'link' : 'lock'}/></span>
       </div>}
+    </div>
+  );
+}
+
+function CipherStage({scene, action, de}) {
+  const visible = action ? ['pack', 'claim', 'cipher', 'open', 'reject'].includes(action)
+    : ['invite', 'join', 'encrypt', 'verify'].includes(scene);
+  if (!visible) return null;
+  const invite = scene === 'invite' || (scene === 'join' && !action);
+  const opening = scene === 'verify' || scene === 'join';
+  const rejected = action === 'reject';
+  const plain = action === 'claim' ? 'ClaimCapabilityIssued' : invite ? `CBOR · ${sample.inviteBytes} B` : de ? 'Hütte · 120 €' : 'Cabin · €120';
+  const encrypted = action === 'claim' ? (de ? 'Gruppenverlauf' : 'Group history') : invite ? (de ? 'Geheimtext · ' : 'Ciphertext · ') + sample.inviteBytes + ' B'
+    : (rejected ? (parseInt(ciphertext.slice(0, 2), 16) ^ 1).toString(16).padStart(2, '0') + ciphertext.slice(2, 16) : ciphertext.slice(0, 16)) + '…';
+  const label = invite ? (de ? 'Einladungsschlüssel' : 'Invitation key') : (de ? 'Gruppenschlüssel' : 'Group key');
+  const source = opening ? encrypted : plain;
+  const target = opening ? plain : encrypted;
+  const check = rejected ? (de ? 'Tag ungültig' : 'Invalid tag') : opening ? (de ? 'Tag geprüft' : 'Tag verified') : 'Tag · 16 B';
+  return (
+    <div className={styles.cipherStage} data-opening={opening} data-rejected={rejected}>
+      <div key={action || scene} className={styles.keyInput}>
+        <Icon name="key"/>{label} · 256 bit
+      </div>
+      <div key={source} className={styles.conversion}>
+        <span className={styles.source}>{source}</span>
+        <span className={styles.algorithm}><Icon name={rejected ? 'reject' : 'lock'}/>AES-256-GCM</span>
+        <span className={styles.target}>{rejected ? (de ? 'Verworfen' : 'Discarded') : target}</span>
+      </div>
+      <div key={check} className={styles.tagCheck}><Icon name={rejected ? 'reject' : 'check'}/>{check}</div>
     </div>
   );
 }
@@ -185,6 +215,7 @@ export default function SecurityFlow() {
     <section className={styles.player} data-mode={mode}
       aria-label={de ? 'Animation zur Verschlüsselung' : 'Encryption animation'}>
       <Lake scene={scene} action={detailed ? action : null} de={de}/>
+      <CipherStage scene={scene} action={detailed ? action : null} de={de}/>
       <div className={styles.bill}>
         <span>{de ? 'Hütte' : 'Cabin'} <b>{de ? '120 €' : '€120'}</b></span>
         <span>{de ? 'Essen' : 'Dinner'} <b>{de ? '60 €' : '€60'}</b></span>

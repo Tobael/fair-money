@@ -22,18 +22,12 @@ export interface Translations {
     };
     onboarding: {
         tagline: string;
-        taglineSub: string;
-        featureEncrypted: string;
-        featureDevice: string;
-        featureNoAccount: string;
         getStarted: string;
-        whatsYourName: string;
         nameSubtitle: string;
         createIdentityFailed: string;
         createIdentity: string;
         keyHint: string;
         generatingTitle: string;
-        generatingSub: string;
         fileImportTitle: string;
         fileImportSubtitle: string;
         identityFileLabel: string;
@@ -67,10 +61,7 @@ export interface Translations {
     };
     joinGroup: {
         title: string;
-        subtitle: string;
         inviteLabel: string;
-        nameLabel: string;
-        namePlaceholder: string;
         syncing: string;
         joining: string;
         joinButton: string;
@@ -79,6 +70,7 @@ export interface Translations {
         invalidInvite: string;
         unsupportedInviteVersion: string;
         loadInvite: string;
+        groupRelay: string;
         invitedAs: string;
         chooseParticipant: string;
         chooseParticipantPlaceholder: string;
@@ -171,6 +163,7 @@ export interface Translations {
         remainingPayment: string;
         markAsPaid: string;
         settlementDescription: string;
+        manage: string;
         deleteGroup: string;
         confirmDelete: string;
         accessDeniedTitle: string;
@@ -256,6 +249,7 @@ export interface Translations {
         recovery: string;
         title: string;
         installedTitle: string;
+        dismiss: string;
         installNow: string;
         installBenefits: string;
         launchInstalled: string;
@@ -298,15 +292,34 @@ export interface Translations {
         importButton: string;
         passwordPrompt: string;
         passwordMinLength: string;
+        passwordMissing: string;
+        passwordOneMissing: string;
+        passwordReady: string;
+        qrButton: string;
+        qrHint: string;
+        qrCreate: string;
+        qrPreparing: string;
+        qrUntil: string;
+        qrExpired: string;
+        qrHide: string;
+        qrFailed: string;
+        qrTooLarge: string;
+        qrReceive: string;
+        qrPaste: string;
+        qrOpen: string;
+        qrConfirm: string;
+        qrBrowser: string;
+        qrCopy: string;
+        qrInvalid: string;
         exporting: string;
         importing: string;
         exportSuccess: string;
         importSuccess: string;
         renameSuccess: string;
         importWarning: string;
+        retiredBackup: string;
+        backupTooLarge: string;
         importError: string;
-        accessOnlyBackup: string;
-        recoveryGuide: string;
         wrongPassword: string;
         authorizedDevices: string;
         unknownDevice: string;
@@ -321,10 +334,6 @@ export interface Translations {
         groupAccessCount: (count: number) => string;
         securityTitle: string;
         securityIdentity: (algorithm: string) => string;
-        signingUpgradeDescription: string;
-        signingUpgradeButton: string;
-        signingUpgradeSuccess: string;
-        signingUpgradeFailed: string;
         securitySigned: string;
         securityRelay: string;
         languageTitle: string;
@@ -344,6 +353,12 @@ export interface Translations {
         groups: string;
     };
     connection: {
+        online: string;
+        syncing: string;
+        incomplete: string;
+        incompleteWarning: string;
+        relayOffline: string;
+        deviceOffline: string;
         offline: string;
         relayUnavailable: string;
     };
@@ -375,21 +390,15 @@ const en: Translations = {
         member: 'member',
     },
     onboarding: {
-        tagline: 'Split the bill. Keep it private.',
-        taglineSub: 'Your group history stays on your devices.',
-        featureEncrypted: 'End-to-end encrypted',
-        featureDevice: 'Works offline',
-        featureNoAccount: 'No account required',
+        tagline: 'Split bills offline. Your devices keep the end-to-end encrypted history.',
         getStarted: 'Get Started',
-        whatsYourName: "What's your name?",
-        nameSubtitle: 'This is how other group members will see you.',
-        createIdentityFailed: 'Could not create your identity. Check that your browser can save local data and try again.',
+        nameSubtitle: 'Group members see this name.',
+        createIdentityFailed: 'Couldn’t create your identity. Check browser storage and retry.',
         createIdentity: 'Create Identity',
-        keyHint: '🔑 A unique cryptographic identity will be generated on your device. No passwords, no accounts.',
-        generatingTitle: 'Generating your identity…',
-        generatingSub: 'Creating cryptographic keys on your device',
+        keyHint: 'Your device creates your keys. No account or password needed.',
+        generatingTitle: 'Creating your keys…',
         fileImportTitle: 'Import your identity',
-        fileImportSubtitle: 'Select an encrypted Fair Money identity file and enter its password.',
+        fileImportSubtitle: 'Choose your encrypted backup and enter its password.',
         identityFileLabel: 'Encrypted identity file',
     },
     dashboard: {
@@ -421,31 +430,29 @@ const en: Translations = {
     },
     joinGroup: {
         title: 'Join Group',
-        subtitle: 'Paste an invite link from a group member',
         inviteLabel: 'Invite Link',
-        nameLabel: 'Your Display Name',
-        namePlaceholder: 'How others will see you',
         joining: 'Joining…',
         syncing: 'Syncing group data…',
         joinButton: 'Join Group',
-        waitingForMember: 'This relay does not currently have the group history. Ask another group member with this group on their device to come online, then try again.',
-        missingInviteKey: 'The invite link is missing its decryption key. Copy the complete original link from the message and paste it here.',
-        invalidInvite: 'The invite link could not be verified. Paste the complete original link or ask the sender for a new invitation.',
-        unsupportedInviteVersion: 'This invitation requires a newer version of Fair Money. Update or reload the app and try again.',
+        waitingForMember: 'History missing. Ask a member with the history to come online, then retry.',
+        missingInviteKey: 'Decryption key missing. Paste the full link from the original message.',
+        invalidInvite: 'Couldn’t verify this link. Paste the full original or ask for a new one.',
+        unsupportedInviteVersion: 'Unsupported invitation version. Update Fair Money or ask for a new link.',
         loadInvite: 'Load invite',
+        groupRelay: 'Group relay',
         invitedAs: 'You were invited as',
-        chooseParticipant: 'Choose your participant identity',
+        chooseParticipant: 'Who are you in this group?',
         chooseParticipantPlaceholder: 'Select a participant',
-        inviteConsumed: 'This single-use invitation has already been used. If you have already joined, open Fair Money with your original identity or import its backup. Otherwise, ask the sender for a new link.',
+        inviteConsumed: 'Link already used. Use your original identity, import its backup or ask for a new link.',
         inviteRevoked: 'The sender revoked or replaced this invitation. Ask for the latest link.',
-        participantUnavailable: 'The participant slot is no longer available for this invitation. If you already joined, use your original identity. Otherwise, ask the creator for a new invitation.',
-        noOpenSlots: 'There are no eligible free participant slots at the moment. Ask the group creator to add your spot or issue a new invitation for a reassigned slot. If you already joined, use your original identity.',
+        participantUnavailable: 'This spot is unavailable. Use your original identity if you joined, or ask for a new link.',
+        noOpenSlots: 'No free spots. Ask the creator to add one or send a new link for a reassigned spot. Already joined? Use your original identity.',
         deviceRevoked: 'This device was revoked. Import your identity on an authorized device.',
-        joinFailed: 'The group could not be joined right now. Check your connection and load the invitation again.',
+        joinFailed: 'Couldn’t join. Check your connection and load the invite again.',
         copyFailed: 'Could not copy the link. Copy the full text manually.',
         copied: 'Link copied',
         currentIdentity: 'Current identity',
-        identityHint: 'Already using Fair Money elsewhere? Import the identity from your usual app or browser before joining.',
+        identityHint: 'Using another device? Import your identity first.',
         alreadyMember: 'You already belong to this group as',
         openGroup: 'Open group',
         joinedTitle: 'You are a member of this group!',
@@ -454,16 +461,16 @@ const en: Translations = {
     groupDetail: {
         filters: "Filters and sorting",
         blockedTitle: "Outstanding balances",
-        csvFile: "CSV file",
+        csvFile: "CSV or Excel file",
         previewLabel: "Preview",
-        shareTitle: "Share balances and export CSV",
+        shareTitle: "Share and export statement",
         share: "Share summary",
         downloadCsv: "Download CSV",
-        csvNotice: "The summary shows names and balances. The unencrypted CSV also contains expense shares, payment records and suggestions. Only send it to people you trust.",
+        csvNotice: "The preview shows names and balances. PDF and CSV also contain expenses and payments. Only share these unencrypted files with people you trust.",
         copyFailed: "Could not share. Select the text to copy it manually.",
         csvFailed: "Download failed.",
-        splitwise: "Import Splitwise CSV",
-        csvHelp: "Select a UTF-8 group export with English or German headers. Up to 2 MB, 1,000 rows and 100 people. Your file stays on this device.",
+        splitwise: "Import expenses",
+        csvHelp: "Choose a Splitwise CSV or a spreadsheet from Splid or other apps in XLSX or UTF-8 CSV format. Up to 2 MB, 1,000 entries and 100 people. Your file stays on this device.",
         csvError: "Cannot read this group export. Check the header, format and file size.",
         mapping: "Assign each CSV column to a different participant. Only the group creator can add new slots.",
         assign: "Select a person",
@@ -525,6 +532,7 @@ const en: Translations = {
         remainingPayment: 'Remaining on this payment',
         markAsPaid: 'Record payment',
         settlementDescription: 'Settlement',
+        manage: 'Manage group',
         deleteGroup: 'Delete Group',
         confirmDelete: 'Are you sure you want to delete this group? This cannot be undone.',
         accessDeniedTitle: 'Access Denied',
@@ -555,7 +563,7 @@ const en: Translations = {
         revokeOpenInvites: 'Revoke all open invites',
         openInviteGroupFull: 'All participant slots are currently claimed. Existing open invitations can be used again for newly added slots until you revoke them.',
         revokeOpenInvitesFailed: 'Could not revoke all open invitations. Reload the group and try again.',
-        genericInviteHelp: 'Share only with the group. Each new identity can claim one free slot. The link covers future slots until revoked.',
+        genericInviteHelp: 'Share only with the group. Anyone with the link can claim one free slot per identity without your approval. The link covers future slots until revoked.',
         confirmReplaceInvite: 'Replace this invitation? All earlier links for this participant will stop working.',
         confirmRevokeOpenInvites: 'Revoke all outstanding open invitations? The shared links will stop authorizing new claims.',
         inviteFailed: 'Could not create the invitation. Reload the group and try again.',
@@ -611,17 +619,18 @@ const en: Translations = {
         recovery: "Open this page in the browser or installed app that needs updating. The server version is shown below.",
         title: 'Install Fair Money — recommended',
         installedTitle: 'Fair Money is installed',
+        dismiss: 'Hide installation reminder',
         installNow: 'Install now',
         installBenefits: 'Open Fair Money from your Home Screen, even offline.',
         launchInstalled: 'Open Fair Money using its new app icon.',
         iosInstall: 'Open Fair Money in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if offered.',
         androidInstall: 'On Android, open your browser menu and choose Install app or Add to Home screen if available.',
-        installFirst: 'We recommend installing first and then creating or importing your identity in the app.',
+        installFirst: 'Install first, then create or import your identity in the app.',
         transferExistingIdentity: 'Export your identity and groups under Account Transfer in Settings. If your groups are missing in the app, import the encrypted backup there.',
-        existingIdentityHint: 'Used Fair Money before? Open your usual app or import your encrypted identity and group export to continue with the same identity.',
-        inviteCopyHint: 'Messenger browsers can have separate storage. Copy the full link and paste it into Join Group where you normally use Fair Money.',
+        existingIdentityHint: 'Already using Fair Money? Open your usual app or import your backup.',
+        inviteCopyHint: 'Messenger browsers may store data separately. Copy the full link and paste it into Join Group in your usual app or browser.',
         embeddedTitle: 'Open in your usual browser',
-        embeddedHint: 'This browser may be part of another app. Your groups and identity may only be available here.',
+        embeddedHint: 'This app’s browser may store your identity and groups separately.',
         openInSafari: 'How to open Fair Money in Safari',
         openInChrome: 'How to open Fair Money in Chrome',
         safariSteps: 'Tap Share or open the menu and choose Open in Safari. If that option is missing, copy the link and paste it into the Safari address bar.',
@@ -652,16 +661,35 @@ const en: Translations = {
         exportButton: 'Export identity and groups',
         importButton: 'Import identity and groups',
         passwordPrompt: 'Backup password',
-        passwordMinLength: 'Password must be at least 12 characters',
+        passwordMinLength: 'Use at least 8 characters. Longer passwords offer better protection.',
+        passwordMissing: '{count} more characters needed.',
+        passwordOneMissing: 'One more character needed.',
+        passwordReady: 'Minimum length reached. Longer passwords offer better protection.',
+        qrButton: 'Transfer to phone via QR code',
+        qrHint: 'Scan with your phone camera. Anyone who sees this one-time code can import your identity. Keep it private.',
+        qrCreate: 'Show QR code',
+        qrPreparing: 'Preparing transfer…',
+        qrUntil: 'Single use. Expires at',
+        qrExpired: 'Code expired. Create a new one.',
+        qrHide: 'Hide code',
+        qrFailed: 'Could not prepare the transfer. Check the relay connection or use a file.',
+        qrTooLarge: 'Too much data for a QR transfer. Use the encrypted file instead.',
+        qrReceive: 'Receive a transfer',
+        qrPaste: 'Paste the complete transfer link',
+        qrOpen: 'Open transfer',
+        qrConfirm: 'Only import a code you created on your own device. This copies your identity and groups to this browser or app.',
+        qrBrowser: 'Using the installed app? Copy the link and paste it there under Receive a transfer.',
+        qrCopy: 'Copy transfer link',
+        qrInvalid: 'The transfer is invalid, expired, used or unavailable. Create a new code and try again.',
         exporting: 'Encrypting…',
         importing: 'Decrypting…',
         exportSuccess: 'Identity exported successfully!',
         importSuccess: 'Identity imported successfully',
         renameSuccess: 'Name updated successfully!',
         importWarning: 'This will replace your current identity. Make sure you have a backup.',
+        retiredBackup: 'This backup belongs to the retired protocol. Create a new identity or import a protocol v3 backup.',
+        backupTooLarge: 'This backup exceeds the 128 MiB file limit.',
         importError: 'Failed to import identity',
-        accessOnlyBackup: 'This older backup has no group history. Export again from a device that still shows your expenses.',
-        recoveryGuide: 'Recover an older identity export',
         wrongPassword: 'Wrong password',
         authorizedDevices: 'Authorized Devices',
         unknownDevice: 'Unknown Device',
@@ -676,10 +704,6 @@ const en: Translations = {
         groupAccessCount: (count: number) => `${count} ${count === 1 ? 'group' : 'groups'}`,
         securityTitle: 'Security',
         securityIdentity: (algorithm: string) => `${algorithm} cryptographic identity`,
-        signingUpgradeDescription: 'Upgrade this device to ML-DSA-65 and revoke its previous device key. Your existing root identity, groups and history are retained.',
-        signingUpgradeButton: 'Upgrade device signing key',
-        signingUpgradeSuccess: 'Device signing key upgraded. Other devices will receive the revocation when they synchronize.',
-        signingUpgradeFailed: 'The device signing key could not be upgraded.',
         securitySigned: 'Signed, tamper-evident operation history',
         securityRelay: 'Disposable encrypted relays; complete history remains on member devices',
         languageTitle: 'Language',
@@ -689,7 +713,7 @@ const en: Translations = {
         relayUrlLabel: 'WebSocket relay URL',
         relaySaved: 'Relay preference saved',
         relayTemporary: 'New groups will use this relay until you reload. This browser could not save your preference.',
-        relayInvalid: 'Enter a valid secure relay URL, for example wss://relay.example.org/ws',
+        relayInvalid: 'Enter a valid secure relay URL, for example wss://relay.example.org/ws/v3',
         dangerZone: 'Danger Zone',
         dangerZoneDesc: 'Irreversibly delete your account, keys, and local data from this device. You will lose access to all groups unless you have a backup.',
         deleteAccount: 'Delete Account',
@@ -699,6 +723,12 @@ const en: Translations = {
         groups: 'Groups',
     },
     connection: {
+        online: 'Online',
+        syncing: 'Syncing',
+        incomplete: 'Incomplete',
+        incompleteWarning: 'Sync is incomplete. The relay returned missing or invalid records. Another member with the missing history may need to come online.',
+        relayOffline: 'Relay offline',
+        deviceOffline: 'Offline',
         offline: 'You are offline. Changes remain saved on this device and will synchronize when a connection returns.',
         relayUnavailable: 'Relay offline. You can keep working locally. Sync and invitations may be delayed.',
     },

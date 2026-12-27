@@ -1,22 +1,23 @@
 # Fair Money
 
-[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://tobael.github.io/fair-money/) · [Deutsch](https://tobael.github.io/fair-money/de/) · [Security](https://tobael.github.io/fair-money/security/) · [Changelog](docs/changelog.md)
+[Open Fair Money](https://money.betz.coffee/) · [Documentation](https://money.betz.coffee/docs/) · [Deutsch](https://money.betz.coffee/docs/de/) · [Security](https://money.betz.coffee/docs/security/) · [Changelog](docs/changelog.md)
 
 Share expenses without signing up or handing a server your readable group history. Each member keeps a local copy. Two people can record payments offline at the same time and sync encrypted changes when they reconnect.
 
 Add friends by name before they join. Use the shared relay or host your own. If the relay loses its copy, a member with the complete history can republish the encrypted entries.
 
-> **Planned reset — January 1, 2027.** Existing test identities, groups, invitations and backups will be incompatible with the new protocol. Export important group statements as CSV and keep a backup beforehand. Follow [the cutover issue](https://github.com/Tobael/fair-money/issues/1) for the current plan.
-
 ## Features
 
 - **Share a group.** Send a personal invitation or a reusable group link. No account or email address is required.
 - **Split expenses.** Divide costs equally, by amount, by percentage or by shares. Repeat entries, combine filters and review corrections.
+- **Scan receipts.** Review prices on your device, select items and assign them to participants. See the [receipt guide](docs/flows/03-adding-expense.md#scan-a-receipt).
 - **Settle up.** Record partial payments, correct mistakes, archive groups and share settlement summaries.
-- **Move your data.** Preview Splitwise imports, export CSV and transfer your identity and history using an encrypted backup.
+- **Move your data.** Review Splitwise, Excel and CSV imports, export PDF or CSV and transfer your identity and history using an encrypted backup.
 - **Work offline.** Devices keep a local, signed, tamper-evident operation history and exchange encrypted updates through a [self-hostable relay](docs/relay-self-hosting.md).
 
-[Update older devices](https://tobael.github.io/fair-money/flows/04-synchronization/) before recording new entries. Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
+Fair Money 1.1.0 uses protocol v3. The December 27, 2026 cutover requires new identities and groups. You can also import an existing v3 backup. See the [changelog](docs/changelog.md) for the current status.
+
+Keep devices [up to date](https://money.betz.coffee/docs/flows/04-synchronization/). Keep a backup before clearing site data or removing an installation. Independent cryptographic and protocol review remains outstanding.
 
 ## Documentation
 

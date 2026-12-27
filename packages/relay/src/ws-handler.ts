@@ -29,6 +29,7 @@ const clientMessageSchema = z.discriminatedUnion('type', [
 type AuthFields = z.infer<typeof authSchema>;
 type ServerMessage =
     | { type: 'OPERATION'; groupId: string; operationId: string; encryptedOperation: string; cursor?: number }
+    | { type: 'DISPOSABLE_STORED'; groupId: string; operationId: string }
     | { type: 'OPERATIONS_RESPONSE'; groupId: string; operations: Array<{ cursor: number; operationId: string; encryptedOperation: string }>; nextCursor: number; hasMore: boolean }
     | { type: 'OPERATIONS_CONSUMED'; groupId: string; operations: Array<{ operationId: string; encryptedOperation: string }> }
     | { type: 'PONG' }
@@ -99,12 +100,17 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
     return function handleConnection(ws: WebSocket, _req: IncomingMessage, sourceIp = 'unknown'): void {
         let idle = setTimeout(() => ws.terminate(), Math.min(config.wsIdleTimeoutMs, 10_000));
         const reset = () => { clearTimeout(idle); idle = setTimeout(() => ws.terminate(), config.wsIdleTimeoutMs); };
-        ws.on('message', (raw) => {
+        ws.on('message', (raw, binary) => {
             if (!messageLimiter.consume(sourceIp)) { ws.close(1008, 'Message rate exceeded'); return; }
+            if (binary) { ws.close(1003, 'Text messages required'); return; }
             try {
                 const parsed = clientMessageSchema.safeParse(JSON.parse(raw.toString()));
                 if (!parsed.success) { error(ws, 'INVALID_PARAMS', 'Invalid message'); return; }
                 const msg = parsed.data;
+                if ('encryptedOperation' in msg && Buffer.from(msg.encryptedOperation, 'base64').toString('base64') !== msg.encryptedOperation) {
+                    error(ws, 'INVALID_PARAMS', 'Invalid base64 encoding');
+                    return;
+                }
                 if (msg.type === 'PING') { send(ws, { type: 'PONG' }); return; }
                 if ((msg.type === 'GET_OPERATIONS' || msg.type === 'CONSUME_OPERATIONS') && !readLimiter.consume(sourceIp)) {
                     send(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: 'Read rate exceeded', groupId: msg.groupId,
@@ -118,8 +124,14 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                 if (groupPattern.test(msg.groupId) && db.isNamespaceBlocked(msg.groupId)) {
                     error(ws, 'NAMESPACE_BLOCKED', 'Namespace was removed by the relay operator'); return;
                 }
+                const reject = (code: string, message: string) => send(ws, { type: 'ERROR', groupId: msg.groupId, code, message });
+                db.expireDisposable(msg.groupId);
                 const isNewNamespace = groupPattern.test(msg.groupId) && capabilityPattern.test(msg.capability)
                     && !db.hasGroup(msg.groupId);
+                if (isNewNamespace && msg.type === 'CONSUME_OPERATIONS') {
+                    reject('UNAUTHORIZED', 'Invalid group capability');
+                    return;
+                }
                 if (isNewNamespace) {
                     if (config.admissionDifficultyBits > 0 && !validAdmissionProof(msg, config.admissionDifficultyBits)) {
                         send(ws, {
@@ -129,18 +141,26 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                         return;
                     }
                     if (!namespaceLimiter.consume(sourceIp) || !dailyNamespaceLimiter.consume(sourceIp)) {
-                        error(ws, 'RATE_LIMITED', 'Namespace creation rate exceeded'); return;
+                        reject('RATE_LIMITED', 'Namespace creation rate exceeded'); return;
                     }
                     if (db.getNamespaceCount() >= config.maxNamespaces) {
-                        error(ws, 'RELAY_FULL', 'Relay namespace limit reached'); return;
+                        reject('RELAY_FULL', 'Relay namespace limit reached'); return;
                     }
                 }
                 const mode = msg.type === 'PUBLISH_DISPOSABLE' ? 'disposable' : msg.type === 'CONSUME_OPERATIONS' ? 'existing' : 'group';
-                if (!authorized(msg, db, mode) || (msg.type === 'CONSUME_OPERATIONS' && !db.authorizeDisposableGroup(msg.groupId, capabilityHash(msg.capability)))) { error(ws, 'UNAUTHORIZED', 'Invalid group capability'); return; }
+                if (!authorized(msg, db, mode)) {
+                    reject('UNAUTHORIZED', 'Invalid group capability');
+                    return;
+                }
+                const disposable = db.authorizeDisposableGroup(msg.groupId, capabilityHash(msg.capability));
+                if (disposable !== (mode !== 'group')) {
+                    reject('UNAUTHORIZED', 'Invalid namespace type');
+                    return;
+                }
                 reset();
                 if (msg.type === 'CONSUME_OPERATIONS') {
                     if (db.getGroupStoredBytes(msg.groupId) > config.maxOperationSizeBytes || db.getOperationCount(msg.groupId) > 1) {
-                        error(ws, 'OPERATION_SIZE', 'Disposable namespace exceeds limit'); return;
+                        reject('OPERATION_SIZE', 'Disposable namespace exceeds limit'); return;
                     }
                     const operations = db.consumeGroup(msg.groupId);
                     send(ws, { type: 'OPERATIONS_CONSUMED', groupId: msg.groupId, operations: operations.map((operation) => ({ operationId: operation.operationId, encryptedOperation: operation.encryptedData.toString('base64') })) });
@@ -149,11 +169,11 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                 if (msg.type === 'SUBSCRIBE') { rooms.subscribe(msg.groupId, ws); return; }
                 if (msg.type === 'PUBLISH_OPERATION' || msg.type === 'PUBLISH_DISPOSABLE') {
                     const bytes = Buffer.from(msg.encryptedOperation, 'base64');
-                    if (db.authorizeDisposableGroup(msg.groupId, capabilityHash(msg.capability))
-                        && db.getOperationCount(msg.groupId) > 0 && !db.hasOperation(msg.groupId, msg.operationId)) {
-                        error(ws, 'GROUP_FULL', 'Disposable namespace contains a record'); return;
+                    const existing = db.hasOperation(msg.groupId, msg.operationId);
+                    if (disposable && db.getOperationCount(msg.groupId) > 0 && !existing) {
+                        reject('GROUP_FULL', 'Disposable namespace contains a record'); return;
                     }
-                    if (!bytes.length || bytes.length > config.maxOperationSizeBytes) { error(ws, 'OPERATION_SIZE', 'Invalid operation size'); return; }
+                    if (!bytes.length || bytes.length > config.maxOperationSizeBytes) { reject('OPERATION_SIZE', 'Invalid operation size'); return; }
                     const publishAllowed = publishLimiter.consume(sourceIp);
                     const uploadAllowed = publishAllowed && uploadLimiter.consume(sourceIp, bytes.length);
                     if (!publishAllowed || !uploadAllowed) {
@@ -161,20 +181,25 @@ export function createWsHandler(db: RelayDatabase, config: RelayConfig, rooms: R
                             operationId: msg.operationId, retryAfterMs: (publishAllowed ? uploadLimiter : publishLimiter).retryAfterMs(sourceIp) });
                         return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId) && !dailyUploadLimiter.consume(sourceIp, bytes.length)) {
-                        error(ws, 'DAILY_UPLOAD_LIMIT', 'Daily upload limit exceeded'); return;
+                    if (!existing && !dailyUploadLimiter.consume(sourceIp, bytes.length)) {
+                        reject('DAILY_UPLOAD_LIMIT', 'Daily upload limit exceeded'); return;
                     }
                     if (db.getOperationCount(msg.groupId) >= config.maxOperationsPerGroup
-                        && !db.hasOperation(msg.groupId, msg.operationId)) {
-                        error(ws, 'GROUP_FULL', 'Group is full'); return;
+                        && !existing) {
+                        reject('GROUP_FULL', 'Group is full'); return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId)
+                    if (!existing
                         && db.getGroupStoredBytes(msg.groupId) + bytes.length > config.maxGroupStorageBytes) {
-                        error(ws, 'GROUP_STORAGE_FULL', 'Group storage limit reached'); return;
+                        reject('GROUP_STORAGE_FULL', 'Group storage limit reached'); return;
                     }
-                    if (!db.hasOperation(msg.groupId, msg.operationId)
+                    if (!existing
                         && db.getTotalStoredBytes() + bytes.length > config.maxTotalStorageBytes) {
-                        error(ws, 'RELAY_STORAGE_FULL', 'Relay storage limit reached'); return;
+                        reject('RELAY_STORAGE_FULL', 'Relay storage limit reached'); return;
+                    }
+                    if (msg.type === 'PUBLISH_DISPOSABLE') {
+                        db.storeOperation(msg.groupId, msg.operationId, bytes);
+                        send(ws, { type: 'DISPOSABLE_STORED', groupId: msg.groupId, operationId: msg.operationId });
+                        return;
                     }
                     if (db.storeOperation(msg.groupId, msg.operationId, bytes)) {
                         rooms.subscribe(msg.groupId, ws);

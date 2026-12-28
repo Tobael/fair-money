@@ -103,7 +103,7 @@ const de: Translations = {
         copyFailed: "Teilen fehlgeschlagen. Markiere den Text zum manuellen Kopieren.",
         csvFailed: "Download fehlgeschlagen.",
         splitwise: "Ausgaben importieren",
-        csvHelp: "Splitwise-CSV oder eine Tabelle aus Splid oder anderen Apps im XLSX- oder UTF-8-CSV-Format. Bis zu 2 MB, 1.000 Buchungen und 100 Personen. Die Datei bleibt auf diesem Gerät.",
+        csvHelp: "Fair-Money-CSV, Splitwise-CSV oder eine Tabelle aus Splid oder anderen Apps im XLSX- oder UTF-8-CSV-Format. Bis zu 2 MB, 1.000 Buchungen und 100 Personen. Die Datei bleibt auf diesem Gerät.",
         csvError: "Gruppenexport nicht lesbar. Prüfe Kopfzeile, Format und Dateigröße.",
         mapping: "Ordne jede Spalte einer anderen Person zu. Nur die Gruppenleitung kann neue Plätze anlegen.",
         assign: "Person auswählen",

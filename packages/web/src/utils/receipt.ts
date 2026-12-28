@@ -21,6 +21,19 @@ export type Receipt = {
 const totalLabel = /\b(?:gesamt(?:betrag|summe|preis)?|endbetrag|summe|total(?: amount)?|grand total|amount due|balance due|zu (?:be)?zahlen|zahlbetrag|brutto)\b/i;
 const exclude = /\b(?:sub\s*total|zwischensumme|netto|mwst|vat|tax|steuer|change|rückgeld|gegeben|tendered|cash|tip|trinkgeld|discount|rabatt|ersparnis)\b/i;
 
+export function isReceiptTotal(line: string) {
+    return totalLabel.test(line) && !/summe in/i.test(line) && !exclude.test(line);
+}
+
+export function receiptPriceCutoff(
+    boundary: { y0: number; y1: number } | undefined,
+    prices: { bbox: { y0: number; y1: number } }[],
+) {
+    if (!boundary) return;
+    const overlapping = prices.find(({ bbox }) => bbox.y1 > boundary.y0 && bbox.y0 < boundary.y1);
+    return Math.min(boundary.y0, overlapping?.bbox.y0 ?? boundary.y0);
+}
+
 function findDate(lines: string[]) {
     for (const line of lines) {
         const match = line.match(/\b(\d{1,4})([.\-/])(\d{1,2})\2(\d{2}|\d{4})\b/);
@@ -55,7 +68,7 @@ function findTotal(lines: string[], currency: string) {
     const digits = precision(currency);
     const candidates = new Set<string>();
     for (const [index, line] of lines.entries()) {
-        if (!totalLabel.test(line) || exclude.test(line)) continue;
+        if (!isReceiptTotal(line)) continue;
         const tail = line.slice(line.search(totalLabel)).replace(totalLabel, '').replace(/^[\s:*]+/, '');
         const value = tail || lines[index + 1] || '';
         if (exclude.test(value)) continue;
@@ -89,7 +102,7 @@ function parseItems(lines: string[], digits: number) {
     const items: ReceiptItem[] = [];
     let pending = '';
     for (const line of lines) {
-        if (totalLabel.test(line) && !/summe in/i.test(line)) break;
+        if (isReceiptTotal(line)) break;
         if (exclude.test(line) || /kartenzahlung|barzahlung|zahlung|payment|\b(?:datum|date|tel)\b/i.test(line)) continue;
         const match = line.match(/(-?\s*\d{1,8}[.,]\s*\d{1,3})\s*(?:[€$£]|[A-Z]{3})?\s*[A-C]?$/i);
         const label = (match ? line.slice(0, match.index) : line).trim();

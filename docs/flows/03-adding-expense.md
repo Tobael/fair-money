@@ -54,7 +54,7 @@ The dashboard includes archived groups in totals. Archiving applies only on this
 
 Open **Manage group** below the expenses. The **Export** tab offers a preview, a PDF and a CSV. The PDF shows each person’s payments in green and shares in red. Both files are unencrypted. For device transfer use the [encrypted backup](../identity-backup.md).
 
-1. Choose **Import** and select a Splitwise CSV or an Excel (.xlsx) or UTF-8 CSV table from another app. Files can contain up to 2 MB, 100 people and 1,000 entries.
+1. Choose **Import** and select a Fair Money CSV, a Splitwise CSV or an Excel (.xlsx) or UTF-8 CSV table from another app. Files can contain up to 2 MB, 100 people and 1,000 entries. For Fair Money exports, the preview groups consecutive shares with the same date, description, category, currency and payer until a participant repeats. Check the grouping when two expenses share these details. The import includes completed payments and skips balances and suggestions.
 2. For tables, select the sheet, header row, description, amount and currency. With a payer column, select each person’s share or explicitly choose an equal split. Without a payer column, use net amounts as in Splitwise. Assign each person to a distinct slot.
 3. Compare amounts and payers with the original. The importer supports one payer per entry. Ambiguous or unbalanced rows stay disabled. Possible duplicates start unchecked.
 4. Confirm the selected rows. The app saves the batch locally in one transaction and syncs signed entries. Recognized payment rows appear as imported records affecting balances only. To fix an imported payment, remove it and review the corrected row again.

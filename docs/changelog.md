@@ -5,6 +5,11 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
+## December 28, 2026 — Unreleased
+
+- **Group import** — Fair Money CSV exports now open in the expense preview with grouped shares and completed payments.
+- **Receipt scanning** — The price column stops at the detected total or payment line.
+
 ## December 27, 2026 — Fair Money 1.1.0
 
 **Protocol v3** replaces the previous test version. Create a new identity and groups or import a v3 backup. Earlier invitations and backups belong to the retired protocol. The app uses a separate IndexedDB database and the relay has its own new database. [Cutover](https://github.com/Tobael/fair-money/issues/1) · [Changes](https://github.com/Tobael/fair-money/pull/2)

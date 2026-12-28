@@ -39,6 +39,21 @@ describe('Spreadsheet review', () => {
     });
 });
 
+describe('Fair Money CSV review', () => {
+    it('groups shares, preserves the payer’s own share and imports only completed payments', () => {
+        const data = parseSplitwise(`\uFEFF"Type","Date","Description","Category","Currency","From","To","Amount"
+"Expense share","2026-12-27","Dinner","","EUR","Alice","Alice",2.50
+"Expense share","2026-12-27","Dinner","","EUR","Bob","Alice",3.50
+"Payment","2026-12-28","","","EUR","Bob","Alice",1.00
+"Balance","","","","EUR","Alice","",2.50
+"Suggested","","","","EUR","Bob","Alice",2.50`);
+        const rows = previewSplitwise(data, [a, b], empty);
+        expect(rows).toHaveLength(2);
+        expect(rows[0].expense).toMatchObject({ paidBy: a, amountMinorUnits: 600, splits: { [a]: 250, [b]: 350 } });
+        expect(rows[1].expense).toMatchObject({ paidBy: b, importedPayment: true, splits: { [a]: 100, [b]: 0 } });
+    });
+});
+
 describe('Splitwise review', () => {
     it('parses quoted fields, in-file and prior duplicates and the summary footer', () => {
         const file = parseSplitwise('\uFEFF' + header + line + '\n' + line + '\n\n2024-03-01,Total balance,,,EUR,12,-12');

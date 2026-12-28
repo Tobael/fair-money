@@ -470,7 +470,7 @@ const en: Translations = {
         copyFailed: "Could not share. Select the text to copy it manually.",
         csvFailed: "Download failed.",
         splitwise: "Import expenses",
-        csvHelp: "Choose a Splitwise CSV or a spreadsheet from Splid or other apps in XLSX or UTF-8 CSV format. Up to 2 MB, 1,000 entries and 100 people. Your file stays on this device.",
+        csvHelp: "Choose a Fair Money CSV, a Splitwise CSV or a spreadsheet from Splid or other apps in XLSX or UTF-8 CSV format. Up to 2 MB, 1,000 entries and 100 people. Your file stays on this device.",
         csvError: "Cannot read this group export. Check the header, format and file size.",
         mapping: "Assign each CSV column to a different participant. Only the group creator can add new slots.",
         assign: "Select a person",

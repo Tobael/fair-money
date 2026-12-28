@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemAmount, parseReceipt } from './receipt';
+import { itemAmount, parseReceipt, receiptPriceCutoff } from './receipt';
 
 describe('receipt suggestions', () => {
     it('recognizes a merchant and total without using sales tax, tendered cash or change', () => {
@@ -37,6 +37,13 @@ Kartenzahlung EUR 58,21`, 'USD');
         expect(receipt.amount).toBe('58.21');
         expect(receipt.items?.map(item => itemAmount(item.amount, 2))).toEqual([-2966, 298, 111, 150]);
         expect(receipt.items?.[2].label).toBe('1 x Sellerie lose');
+    });
+
+    it('cuts the price column before a partially recognized total and the payment below it', () => {
+        const prices = [10, 30, 50, 70].map(y0 => ({ bbox: { y0, y1: y0 + 10 } }));
+        expect(receiptPriceCutoff({ y0: 53, y1: 63 }, prices)).toBe(50);
+        expect(receiptPriceCutoff({ y0: 53, y1: 63 }, prices.slice(0, 2))).toBe(53);
+        expect(parseReceipt('Brot 2,00\nMilch 1,00\nSumme 3,00\nBar 3,00', 'EUR').items).toHaveLength(2);
     });
 
     it('accepts price-only rows and rejects excess precision', () => {

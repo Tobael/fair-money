@@ -1,5 +1,5 @@
 import type { Line, Page, PSM, Worker } from 'tesseract.js';
-import { parseReceipt, type ReceiptItem } from '../utils/receipt';
+import { isReceiptTotal, parseReceipt, receiptPriceCutoff, type ReceiptItem } from '../utils/receipt';
 import { receiptColumns, receiptImage } from './receiptImage';
 
 const maxBytes = 15 * 1024 * 1024;
@@ -52,7 +52,7 @@ export async function readReceipt(file: File, signal: AbortSignal, currency: str
         const receipt = parseReceipt(result.data.text, currency);
         const page = lines(result.data);
         const header = page.find(line => /(?:artikel|items?|description|menge|summe in)/i.test(line.text));
-        const end = page.find(line => /(?:zu bez[aä]hlen|kartenzahlung|grand total|gesamtbetrag|amount due)/i.test(line.text));
+        const end = page.find(line => isReceiptTotal(line.text) || /kartenzahlung|barzahlung|payment/i.test(line.text));
         const top = header && (!end || header.bbox.y0 < end.bbox.y0) ? header.bbox.y0 : 0;
         const bottom = end ? Math.min(image.page.height, end.bbox.y1 + (end.bbox.y1 - end.bbox.y0) * 2) : image.page.height;
         const columns = receiptColumns(image, top, bottom);
@@ -68,8 +68,11 @@ export async function readReceipt(file: File, signal: AbortSignal, currency: str
         if (header && receipt.description && /(?:leergut|artikel|summe|menge|^[-+]?\d)/i.test(receipt.description)) {
             receipt.description = undefined;
         }
-        const total = end && prices.find(line => line.bbox.y1 >= end.bbox.y0 && /^[\dS]{1,8}[.,]\d{2}$/.test(line.text.trim()));
-        const positions = prices.filter(line => !total || line.bbox.y0 < total.bbox.y0);
+        const boundary = end ?? descriptions.find(line => isReceiptTotal(line.text));
+        const total = boundary && isReceiptTotal(boundary.text) && prices.find(line =>
+            line.bbox.y1 > boundary.bbox.y0 && line.bbox.y0 < boundary.bbox.y1 && /^[\dS]{1,8}[.,]\d{2}$/.test(line.text.trim()));
+        const cutoff = receiptPriceCutoff(boundary?.bbox, prices);
+        const positions = prices.filter(line => cutoff === undefined || line.bbox.y1 <= cutoff);
         if (total) {
             const { y0, y1 } = total.bbox;
             await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: '0123456789,.' });
@@ -83,7 +86,7 @@ export async function readReceipt(file: File, signal: AbortSignal, currency: str
             await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
         }
         stage = 84;
-        const items = await columnItems(positions, descriptions, page, columns, total?.bbox.y0, worker, signal, PSM.SINGLE_LINE, value => {
+        const items = await columnItems(positions, descriptions, page, columns, cutoff, worker, signal, PSM.SINGLE_LINE, value => {
             stage = 100;
             progress(92 + Math.round(7 * value));
         });

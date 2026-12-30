@@ -5,6 +5,10 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
+## December 30, 2026 — Unreleased
+
+- **Onboarding** — The welcome screen links to the documentation in the selected language.
+
 ## December 28, 2026 — Unreleased
 
 - **Group import** — Fair Money CSV exports now open in the expense preview with grouped shares and completed payments.

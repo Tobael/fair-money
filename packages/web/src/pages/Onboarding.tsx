@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n } from '../i18n';
+import { documentationUrl } from '../lib/project';
 import { Footer } from '../components/Footer';
 import { postAuthRoute } from '../utils/post-auth-route';
 import { BrandLogo } from '../components/Logo';
@@ -17,7 +18,7 @@ import { inviteTokenFromUrl } from '../platform/LinkReceiver';
 
 export function Onboarding() {
     const { createIdentity, protectStorage, persistenceWarning } = useApp();
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const navigate = useNavigate();
     const { pathname, search, hash } = useLocation();
     const [name, setName] = useState('');
@@ -77,9 +78,16 @@ export function Onboarding() {
                         </CardHeader>
                         <CardContent className="space-y-5">
                             {inviteLink && guidance}
-                            <Button ref={startButton} size="lg" className="w-full" onClick={() => setStep('name')}>
-                                {t.onboarding.getStarted}
-                            </Button>
+                            <div className="flex flex-wrap gap-3">
+                                <Button ref={startButton} size="lg" className="flex-1 whitespace-nowrap px-3" onClick={() => setStep('name')}>
+                                    {t.onboarding.getStarted}
+                                </Button>
+                                <Button asChild size="lg" variant="secondary" className="flex-1 whitespace-nowrap px-3">
+                                    <a href={documentationUrl(locale)} target="_blank" rel="noreferrer">
+                                        {t.onboarding.howItWorks}
+                                    </a>
+                                </Button>
+                            </div>
                             <p className="text-sm text-muted">{t.pwa.existingIdentityHint}</p>
                             <Button ref={importButton} variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4 shrink-0" />{t.settings.importButton}</Button>
                             <Button asChild variant="ghost" className="w-full">

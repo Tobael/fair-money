@@ -25,6 +25,7 @@ const de: Translations = {
     onboarding: {
         tagline: 'Teilt Kosten offline. Der Verlauf bleibt auf euren Geräten und ist Ende-zu-Ende-verschlüsselt.',
         getStarted: "Los geht\u2019s",
+        howItWorks: "So Funktioniert's",
         nameSubtitle: 'Diesen Namen sieht deine Gruppe.',
         createIdentityFailed: 'Prüfe die Speicherrechte im Browser und versuche es erneut.',
         createIdentity: 'Identität erstellen',

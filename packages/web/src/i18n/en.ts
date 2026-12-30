@@ -23,6 +23,7 @@ export interface Translations {
     onboarding: {
         tagline: string;
         getStarted: string;
+        howItWorks: string;
         nameSubtitle: string;
         createIdentityFailed: string;
         createIdentity: string;
@@ -392,6 +393,7 @@ const en: Translations = {
     onboarding: {
         tagline: 'Split bills offline. Your devices keep the end-to-end encrypted history.',
         getStarted: 'Get Started',
+        howItWorks: "How it works",
         nameSubtitle: 'Group members see this name.',
         createIdentityFailed: 'Couldn’t create your identity. Check browser storage and retry.',
         createIdentity: 'Create Identity',

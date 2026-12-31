@@ -42,7 +42,7 @@ jobs:
         run: npm ci --ignore-scripts
         working-directory: website
       - name: Audit documentation dependencies
-        run: npm audit --audit-level=high
+        run: node scripts/audit-dependencies.mjs
         working-directory: website
       - name: Build documentation
         run: npm run docs:build

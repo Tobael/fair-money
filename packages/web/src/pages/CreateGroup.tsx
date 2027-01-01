@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -18,14 +19,15 @@ export function CreateGroup() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (isCreating || !name.trim()) return;
 
         setIsCreating(true);
         try {
             const groupId = await createGroup(name.trim());
+            toast.success(t.feedback.groupCreated);
             navigate(`/group/${groupId}`);
         } catch {
-            console.error('Failed to create group');
+            toast.error(t.feedback.createFailed);
             setIsCreating(false);
         }
     };

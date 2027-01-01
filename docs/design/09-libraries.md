@@ -7,6 +7,9 @@ Dependencies are implementation tools, not protocol definitions. Signed bytes an
 | Area | Choice | Reason |
 |---|---|---|
 | Shared UI | React, React Router, Vite, shadcn/ui, Tailwind CSS | Reusable accessible primitives and one responsive frontend for browser and installed PWA |
+| Quick actions | cmdk and Base UI Drawer | Shared search for keyboard and touch navigation |
+| Feedback | Sonner | Short messages can be dismissed. Storage and missing history warnings remain on the page. |
+| Amounts | NumberFlow for React | Fall back to static text if converting to a JavaScript number would change the formatted amount. |
 | Language | TypeScript | Shared browser, core, and relay implementation |
 | Validation | Zod | Strict runtime validation at trust boundaries |
 | Cryptography | Noble packages and Web Crypto | ML-DSA-65 signatures, ML-KEM-768 key agreement, AES-GCM and platform randomness |

@@ -39,3 +39,12 @@ export function localDate(value = Date.now()) {
     if (Number.isNaN(date.getTime())) return '';
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
+
+// NumberFlow takes a JS number. Only animate if Intl renders the exact minor units.
+export function moneyDisplay(amount: bigint, currency: string, locale: string) {
+    const exact = formatMoney(amount, currency, locale);
+    // Long amounts need to wrap in narrow columns. Animated digits stay on one line.
+    if (exact.length > 15) return exact;
+    const value = Number(amount) / 10 ** precision(currency);
+    return formatter(currency, locale).format(value) === exact ? value : exact;
+}

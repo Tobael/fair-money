@@ -1,14 +1,12 @@
-import { lazy, useState, useLayoutEffect, Suspense, type ReactNode } from 'react';
+import { lazy, useLayoutEffect, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { I18nProvider, useI18n } from './i18n';
 import { applicationRouteChanged } from './platform/BrowserPwa';
 import { Layout } from './components/Layout';
 import { Footer } from './components/Footer';
-import { Alert } from './components/ui/alert';
-import { browserPreferences, savePreference } from './platform/BrowserPreferences';
-import { Button } from './components/ui/button';
-import { X, Loader2 } from 'lucide-react';
+import { Toaster } from 'sonner';
+import { Loader2 } from 'lucide-react';
 
 const Onboarding = lazy(() => import('./pages/Onboarding').then(({ Onboarding }) => ({ default: Onboarding })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard }) => ({ default: Dashboard })));
@@ -27,33 +25,6 @@ const PublicLayout = ({ children }: { children: ReactNode }) => (
     <Footer />
   </div>
 );
-
-function CutoverNotice() {
-  const { locale } = useI18n();
-  const key = 'fair-money:cutover-v3-dismissed';
-  const [dismissed, setDismissed] = useState(() => {
-    try { return browserPreferences.getItem(key) === 'true'; }
-    catch { return false; }
-  });
-  if (dismissed) return null;
-  return (
-    <Alert role="status">
-      <Button type="button" className="float-right" variant="ghost" size="icon"
-        aria-label={locale === 'de' ? 'Hinweis schließen' : 'Dismiss protocol notice'}
-        onClick={() => {
-          savePreference(browserPreferences, key, 'true');
-          setDismissed(true);
-        }}>
-        <X aria-hidden="true" />
-      </Button>
-      <strong>{locale === 'de' ? 'Fair Money verwendet jetzt Protokoll v3.' : 'Fair Money now uses protocol v3.'}</strong>{' '}
-      {locale === 'de'
-        ? 'Bisherige Identitäten, Gruppen und Einladungen gehören zum abgelösten Protokoll. Erstelle eine neue Identität oder importiere eine v3-Sicherung.'
-        : 'Previous identities, groups and invitations belong to the retired protocol. Create a new identity or import a v3 backup.'}{' '}
-      <a className="font-medium underline" href="https://github.com/Tobael/fair-money/issues/1">{locale === 'de' ? 'Details zur Umstellung' : 'Cutover details'}</a>
-    </Alert>
-  );
-}
 
 function AppRoutes() {
   const { pathname } = useLocation();
@@ -79,7 +50,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/impressum" element={<PublicLayout><Impressum /></PublicLayout>} />
         <Route path="/privacy" element={<PublicLayout><PrivacyPolicy /></PublicLayout>} />
-        <Route path="*" element={<><CutoverNotice /><Onboarding /></>} />
+        <Route path="*" element={<Onboarding />} />
       </Routes>
       </Suspense>
     );
@@ -106,6 +77,14 @@ function AppRoutes() {
   );
 }
 
+function Notifications() {
+  const { t } = useI18n();
+  return <Toaster position="bottom-right" richColors closeButton
+    containerAriaLabel={t.feedback.title} toastOptions={{ closeButtonAriaLabel: t.nav.close }}
+    swipeDirections={['left', 'right', 'bottom']}
+    mobileOffset={{ bottom: 'calc(16px + env(safe-area-inset-bottom))', left: 20, right: 20 }} />;
+}
+
 function RouteLoading() {
   const { t } = useI18n();
   return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted"><Loader2 className="size-5 animate-spin" />{t.common.loading}</div>;
@@ -117,6 +96,7 @@ export default function App() {
       <I18nProvider>
         <AppProvider>
           <AppRoutes />
+          <Notifications />
         </AppProvider>
       </I18nProvider>
     </BrowserRouter>

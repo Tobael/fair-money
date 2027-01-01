@@ -5,6 +5,12 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
+## January 1, 2027 — Unreleased
+
+- **[Quick actions](flows/01-group-creation.md)** — Search groups and open actions with the magnifying glass, Ctrl+K or ⌘K. On phones the menu opens from the bottom.
+- **Groups and expenses** — Collapse the member list and open group management beside the add expense button. The app confirms saved expenses and reports failures when creating or deleting a group.
+- **Presentation** — Choose a language on the welcome screen. Balance and share updates animate when motion preferences allow it and the displayed amount stays exact.
+
 ## December 30, 2026 — Unreleased
 
 - **Onboarding** — The welcome screen links to the documentation in the selected language.

@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -78,6 +79,7 @@ function ExpenseForm({ group, edit, initial, originalDate }: {
         try {
             if (edit) await correctExpenseV3(groupId, edit, expense, reason.trim() || labels.correctionReason);
             else await createExpenseV3(groupId, expense);
+            toast.success(t.feedback.expenseSaved);
             navigate(`/group/${groupId}`);
         } catch {
             setFailed(true);

@@ -1,3 +1,5 @@
+import { Count, Money } from './Money';
+import { toast } from 'sonner';
 import { useId, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { MAX_AMOUNT_MINOR_UNITS_V3, type GroupId, type GroupStateV3 } from '@fair-money/core';
@@ -35,7 +37,7 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
                     aria-invalid={!valid} disabled={busy} />
             </div>
             {!valid && <p role="alert" className="text-xs text-red-700">{text.paymentLimit}</p>}
-            {valid && amount < maximum && <p className="text-xs">{text.remainingPayment} · {formatMoney(BigInt(maximum - amount), currency, locale)}</p>}
+            {valid && amount < maximum && <p className="text-xs">{text.remainingPayment} · <Money amount={maximum - amount} currency={currency} /></p>}
             <ConfirmationAction description={`${text.confirmSettleUp} ${recipient} · ${formatted}`}
                 onConfirm={() => { if (valid && !busy) return onRecord(amount); }}>
                 <Button variant="secondary" size="sm" className="w-full" disabled={busy || !valid}>{text.markAsPaid}</Button>
@@ -45,7 +47,7 @@ function PaymentEntry({ maximum, currency, recipient, busy, onRecord }: {
 }
 
 export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: string }) {
-    const { t: { groupDetail: text }, locale } = useI18n();
+    const { t: { groupDetail: text, feedback }, locale } = useI18n();
     const { createSettlementV3, applyChanges } = useApp();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -53,11 +55,12 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: s
     const concurrent = payments.some(payment => payment.concurrent);
     const currencies = paymentPlans(state).filter(plan => plan.entries.length);
     const name = (id: string) => state.participants[id]?.displayName ?? id;
-    const run = async (action: () => Promise<void>) => {
+    const run = async (action: () => Promise<void>, message = feedback.saved) => {
         setBusy(true);
         setFailed(false);
         try {
             await action();
+            toast.success(message);
         } catch {
             setFailed(true);
         } finally {
@@ -66,7 +69,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: s
     };
 
     return (
-        <Card>
+        <Card id="balances" tabIndex={-1} className="scroll-mt-20">
             <CardHeader><CardTitle>{text.balancesTitle}</CardTitle></CardHeader>
             <CardContent className="space-y-4 text-sm">
                 {myId === state.creatorParticipantId && Object.values(state.participants).filter(person => person.status === 'disabled').map(person => (
@@ -83,19 +86,19 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: s
                             {entries.map(([id, amount]) => (
                                 <div key={id} className="flex flex-wrap justify-between gap-2">
                                     <span className="break-all">{name(id)}</span>
-                                    <span className="font-medium">{formatMoney(BigInt(amount), currency, locale)}</span>
+                                    <span className={`font-semibold ${amount < 0 ? 'text-red-700' : 'text-green-700'}`}><Money amount={amount} currency={currency} /></span>
                                     {state.participants[id]?.status === 'disabled' && <Alert>{text.disabledBalance}</Alert>}
                                 </div>
                             ))}
                             {suggestions.map(({ from, to, amount }) => (
-                                <div key={`${from}:${to}:${amount}`} className="rounded-lg bg-sage p-3">
+                                <div key={`${from}:${to}`} className="rounded-lg bg-sage p-3">
                                     <div className="flex flex-wrap items-center gap-1 break-all">
                                         {name(from)}<ArrowRight className="size-4" />{name(to)}
-                                        <strong className="ml-auto">{formatMoney(BigInt(amount), currency, locale)}</strong>
+                                        <strong className="ml-auto"><Money amount={amount} currency={currency} /></strong>
                                     </div>
                                     {from === myId ? (
-                                        <PaymentEntry maximum={amount} currency={currency} recipient={name(to)} busy={busy}
-                                            onRecord={value => run(() => createSettlementV3(state.groupId as GroupId, from, to, value, currency))} />
+                                        <PaymentEntry key={amount} maximum={amount} currency={currency} recipient={name(to)} busy={busy}
+                                            onRecord={value => run(() => createSettlementV3(state.groupId as GroupId, from, to, value, currency), feedback.paymentSaved)} />
                                     ) : <p className="mt-1 text-xs text-muted">
                                         {state.participants[from]?.status === 'unclaimed' ? text.invitePayer : text.payerMustSettle}
                                     </p>}
@@ -114,7 +117,7 @@ export function SettlementPanel({ state, myId }: { state: GroupStateV3; myId?: s
                 {failed && <Alert>{text.settlementFailed}</Alert>}
                 {payments.length > 0 && (
                     <details open={concurrent}>
-                        <summary className="cursor-pointer font-semibold">{text.paymentHistory} ({payments.length})</summary>
+                        <summary className="cursor-pointer font-semibold">{text.paymentHistory} (<Count value={payments.length} />)</summary>
                         {payments.map(payment => (
                             <div key={payment.settlementId} className="mt-2 border-t pt-2">
                                 <div className="flex flex-wrap items-center gap-1 break-all">

@@ -15,6 +15,8 @@ Du kannst alle Mitreisenden eintragen und Ausgaben erfassen, bevor jemand die Ei
 2. Wähle **Neue Gruppe**, gib einen Namen ein und speichere. Die Währung wählst du bei jeder Ausgabe.
 3. Öffne die Gruppe und trage über **Teilnehmer hinzufügen** die anderen Personen ein.
 
+In Gruppen mit Ausgaben öffnest du die Mitgliederliste über die Mitgliederzahl. Zum Gruppenwechsel tippe auf die Lupe oder drücke **Strg+K** bzw. **⌘K** und suche nach dem Gruppennamen. In der Gruppe findest du dort auch **Ausgabe hinzufügen** und **Gruppenverwaltung**. Auf dem Handy kannst du das Menü nach unten wegwischen.
+
 Dein Platz ist bereits belegt. Alle anderen kannst du sofort bei Ausgaben und Salden berücksichtigen. Beim späteren Beitritt bleiben ihre bisherigen Anteile erhalten.
 
 ## Was intern passiert

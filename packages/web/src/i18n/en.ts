@@ -1,6 +1,19 @@
 // ─── English Translations ───
 
 export interface Translations {
+    feedback: {
+        title: string;
+        saved: string;
+        groupCreated: string;
+        createFailed: string;
+        groupDeleted: string;
+        deleteFailed: string;
+        archived: string;
+        restored: string;
+        expenseSaved: string;
+        expenseDeleted: string;
+        paymentSaved: string;
+    };
     common: {
         cancel: string;
         back: string;
@@ -21,6 +34,7 @@ export interface Translations {
         member: string;
     };
     onboarding: {
+        headline: string;
         tagline: string;
         getStarted: string;
         howItWorks: string;
@@ -144,7 +158,6 @@ export interface Translations {
         invite: string;
         addExpense: string;
         inviteLinkTitle: string;
-        membersTitle: string;
         balancesTitle: string;
         allSettled: string;
         expensesTitle: string;
@@ -351,6 +364,10 @@ export interface Translations {
         deleteConfirm: string;
     };
     nav: {
+        actions: string;
+        search: string;
+        empty: string;
+        close: string;
         groups: string;
     };
     connection: {
@@ -371,12 +388,25 @@ export interface Translations {
 }
 
 const en: Translations = {
+    feedback: {
+        title: 'Notifications',
+        saved: 'Changes saved',
+        groupCreated: 'Group created',
+        createFailed: 'Could not create group.',
+        groupDeleted: 'Group removed from this device',
+        deleteFailed: 'Could not delete group.',
+        archived: 'Group archived',
+        restored: 'Group restored',
+        expenseSaved: 'Expense saved',
+        expenseDeleted: 'Expense deleted',
+        paymentSaved: 'Payment recorded',
+    },
     common: {
         cancel: 'Cancel',
         back: 'Back',
         save: 'Save',
         copy: 'Copy to Clipboard',
-        copied: '✓ Copied!',
+        copied: 'Copied',
         loading: 'Loading…',
         loadingIdentity: 'Loading secure identity storage…',
         confirmTitle: 'Please confirm',
@@ -391,7 +421,8 @@ const en: Translations = {
         member: 'member',
     },
     onboarding: {
-        tagline: 'Split bills offline. Your devices keep the end-to-end encrypted history.',
+        headline: 'Who owes what to whom?',
+        tagline: 'Split expenses even when offline. Your history stays on your devices, encrypted end to end.',
         getStarted: 'Get Started',
         howItWorks: "How it works",
         nameSubtitle: 'Group members see this name.',
@@ -514,7 +545,6 @@ const en: Translations = {
         invite: 'Invite',
         addExpense: 'Add expense',
         inviteLinkTitle: 'Invite Link',
-        membersTitle: 'Members',
         balancesTitle: 'Balances',
         allSettled: 'All settled up',
         expensesTitle: 'Expenses',
@@ -722,6 +752,10 @@ const en: Translations = {
         deleteConfirm: 'Are you absolutely sure? This will delete all your local keys and data irreversibly.',
     },
     nav: {
+        actions: 'Quick actions',
+        search: 'Groups & actions',
+        empty: 'No matches',
+        close: 'Close',
         groups: 'Groups',
     },
     connection: {

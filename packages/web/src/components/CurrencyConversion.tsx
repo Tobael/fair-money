@@ -3,7 +3,7 @@ import { useI18n } from '../i18n';
 import { cachedRates, loadRates } from '../platform/BrowserExchangeRates';
 import { browserPreferences, savePreference } from '../platform/BrowserPreferences';
 import { convertAmounts, type CurrencyAmount } from '../utils/exchangeRates';
-import { formatMoney } from '../utils/money';
+import { Money } from './Money';
 import { Select } from './ui/input';
 
 const targetKey = 'fair-money:display-currency';
@@ -69,7 +69,7 @@ export function CurrencyConversion({ rows }: {
                             <dt className="break-all">{label}</dt>
                             <dd className="font-semibold tabular-nums">{value === null
                                 ? (de ? 'Kurs fehlt' : 'Rate unavailable')
-                                : '≈ ' + formatMoney(value, display, locale)}</dd>
+                                : <>≈ <Money amount={value} currency={display} /></>}</dd>
                         </div>;
                     })}
                 </dl>

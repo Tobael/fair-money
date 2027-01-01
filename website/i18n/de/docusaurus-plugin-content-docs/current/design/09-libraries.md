@@ -7,6 +7,9 @@ Die Spezifikation definiert signierte Bytes und Prüfregeln unabhängig von Bibl
 | Bereich | Wahl | Grund |
 |---|---|---|
 | Oberfläche | React, React Router, Vite, shadcn/ui, Tailwind CSS | Wiederverwendbare, zugängliche Komponenten für Browser und PWA |
+| Schnellzugriff | cmdk und Base UI Drawer | Gemeinsame Suche für Tastatur und Touchscreen |
+| Rückmeldungen | Sonner | Kurze Meldungen lassen sich wegwischen. Hinweise zu Speicher und fehlendem Verlauf bleiben auf der Seite sichtbar. |
+| Geldbeträge | NumberFlow für React | Die Anzeige wechselt zu statischem Text, falls die Umwandlung in eine JavaScript-Zahl den formatierten Betrag ändern würde. |
 | Sprache | TypeScript | Gemeinsame Sprache für Client, Kern und Relay |
 | Prüfung | Zod | Strikte Laufzeitprüfung an Vertrauensgrenzen |
 | Kryptografie | Noble und Web Crypto | ML-DSA-65, ML-KEM-768, AES-GCM und Zufallswerte des Browsers |

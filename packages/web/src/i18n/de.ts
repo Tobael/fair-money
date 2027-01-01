@@ -3,12 +3,25 @@
 import type { Translations } from './en';
 
 const de: Translations = {
+    feedback: {
+        title: 'Benachrichtigungen',
+        saved: 'Änderungen gespeichert',
+        groupCreated: 'Gruppe erstellt',
+        createFailed: 'Gruppe konnte nicht erstellt werden.',
+        groupDeleted: 'Gruppe auf diesem Gerät gelöscht',
+        deleteFailed: 'Gruppe konnte nicht gelöscht werden.',
+        archived: 'Gruppe archiviert',
+        restored: 'Gruppe wiederhergestellt',
+        expenseSaved: 'Ausgabe gespeichert',
+        expenseDeleted: 'Ausgabe gelöscht',
+        paymentSaved: 'Zahlung erfasst',
+    },
     common: {
         cancel: 'Abbrechen',
         back: 'Zurück',
         save: 'Speichern',
         copy: 'In Zwischenablage kopieren',
-        copied: '✓ Kopiert!',
+        copied: 'Kopiert',
         loading: 'Wird geladen…',
         loadingIdentity: 'Sicherer Identitätsspeicher wird geladen…',
         confirmTitle: 'Bitte bestätigen',
@@ -23,9 +36,10 @@ const de: Translations = {
         member: 'Mitglied',
     },
     onboarding: {
-        tagline: 'Teilt Kosten offline. Der Verlauf bleibt auf euren Geräten und ist Ende-zu-Ende-verschlüsselt.',
+        headline: 'Wer schuldet wem wie viel?',
+        tagline: 'Teilt Ausgaben auch offline. Euer Verlauf bleibt Ende-zu-Ende-verschlüsselt auf euren Geräten.',
         getStarted: "Los geht\u2019s",
-        howItWorks: "So Funktioniert's",
+        howItWorks: "So funktioniert’s",
         nameSubtitle: 'Diesen Namen sieht deine Gruppe.',
         createIdentityFailed: 'Prüfe die Speicherrechte im Browser und versuche es erneut.',
         createIdentity: 'Identität erstellen',
@@ -146,7 +160,6 @@ const de: Translations = {
         invite: 'Einladen',
         addExpense: 'Ausgabe hinzufügen',
         inviteLinkTitle: 'Einladungslink',
-        membersTitle: 'Mitglieder',
         balancesTitle: 'Salden',
         allSettled: 'Alles ausgeglichen',
         expensesTitle: 'Ausgaben',
@@ -353,6 +366,10 @@ const de: Translations = {
         deleteConfirm: 'Bist du dir absolut sicher? Dies wird alle deine lokalen Schlüssel und Daten unwiderruflich löschen.',
     },
     nav: {
+        actions: 'Schnellzugriff',
+        search: 'Gruppen & Aktionen',
+        empty: 'Keine Treffer',
+        close: 'Schließen',
         groups: 'Gruppen',
     },
     connection: {

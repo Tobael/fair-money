@@ -1,5 +1,6 @@
+import { toast } from 'sonner';
 import { AppVersion } from '../components/AppVersion';
-import { type ReactNode, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useI18n, supportedLocales, localeLabels } from '../i18n';
@@ -9,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert } from '@/components/ui/alert';
 import { KeyRound, Languages, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { ConfirmationAction } from '../components/ConfirmationAction';
 import { BrowserGuidance } from '../components/BrowserGuidance';
@@ -30,10 +30,9 @@ export function Settings() {
     const { hash } = useLocation();
     const [isEditingName, setIsEditingName] = useState(false);
     const [editNameValue, setEditNameValue] = useState(identity?.displayName ?? '');
-    const [status, setStatus] = useState<{ type: 'success' | 'error'; msg: ReactNode } | null>(null);
     const [busy, setBusy] = useState(false);
     const [relayUrl, setRelayUrl] = useState(preferredRelayUrl);
-    const [relayStatus, setRelayStatus] = useState<'relaySaved' | 'relayInvalid' | 'relayTemporary' | null>(null);
+    const [relayStatus, setRelayStatus] = useState<'relayInvalid' | 'relayTemporary' | null>(null);
     const [authorizedDevices, setAuthorizedDevices] = useState<Map<string, { name: string; groups: GroupId[] }>>(new Map());
 
     useEffect(() => {
@@ -51,13 +50,12 @@ export function Settings() {
 
     const handleRevoke = async (deviceKey: string) => {
         setBusy(true);
-        setStatus(null);
         try {
             await revokeDeviceV3(deviceKey);
             setAuthorizedDevices(await getAuthorizedDevicesV3());
-            setStatus({ type: 'success', msg: t.settings.deviceRevoked });
+            toast.success(t.settings.deviceRevoked);
         } catch {
-            setStatus({ type: 'error', msg: t.settings.revokeFailed });
+            toast.error(t.settings.revokeFailed);
         } finally {
             setBusy(false);
         }
@@ -73,25 +71,26 @@ export function Settings() {
         if (!newName) return;
 
         setBusy(true);
-        setStatus(null);
         try {
             // Update personal identity
             const newIdentity = { ...identity, displayName: newName };
             await updateIdentity(newIdentity);
 
-            setStatus({ type: 'success', msg: t.settings.renameSuccess || 'Name updated' });
+            toast.success(t.settings.renameSuccess);
             setIsEditingName(false);
         } catch {
-            setStatus({ type: 'error', msg: t.settings.renameFailed });
+            toast.error(t.settings.renameFailed);
         } finally {
             setBusy(false);
         }
     };
 
     const handleSaveRelay = () => {
-        setStatus(null);
         try {
-            setRelayStatus(setPreferredRelayUrl(relayUrl) ? 'relaySaved' : 'relayTemporary');
+            if (setPreferredRelayUrl(relayUrl)) {
+                setRelayStatus(null);
+                toast.success(t.settings.relaySaved);
+            } else setRelayStatus('relayTemporary');
         } catch {
             setRelayStatus('relayInvalid');
         }
@@ -104,13 +103,6 @@ export function Settings() {
                 <p className="mt-1 text-sm text-muted">{t.settings.subtitle}</p>
                 <AppVersion />
             </div>
-
-            {/* Status banner */}
-            {status && (
-                <Alert className={status.type === 'success' ? 'rounded-lg border border-green-700/15 bg-green-50 text-green-950' : 'rounded-lg border border-red-700/15 bg-red-50 text-red-950'}>
-                    {status.msg}
-                </Alert>
-            )}
 
             <Card>
                 <CardHeader><CardTitle>{t.pwa.storageTitle}</CardTitle></CardHeader>

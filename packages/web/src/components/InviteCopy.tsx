@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { useId, useState } from 'react';
+import { Copy } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { BrowserTextSharing } from '../platform/BrowserTextSharing';
 import { Button } from './ui/button';
@@ -17,25 +18,19 @@ type InviteCopyProps = {
 export function InviteCopy({ link, field, primary = false }: InviteCopyProps) {
     const id = useId();
     const { t } = useI18n();
-    const [result, setResult] = useState<{ link: string; status: 'copied' | 'failed' } | null>(null);
-    const status = result?.link === link ? result.status : 'idle';
-    const label = status === 'copied' ? t.joinGroup.copied : t.groupDetail.copyInvite;
-    const Icon = status === 'copied' ? Check : Copy;
+    const [failedLink, setFailedLink] = useState<string>();
+    const failed = failedLink === link;
+    const label = t.groupDetail.copyInvite;
     const variant = primary ? 'default' : field === 'on-error' ? 'secondary' : 'ghost';
-    const showField = field === 'always' || (field === 'on-error' && status === 'failed');
-
-    useEffect(() => {
-        if (result?.status !== 'copied') return;
-        const timer = setTimeout(() => setResult(null), 2500);
-        return () => clearTimeout(timer);
-    }, [result]);
+    const showField = field === 'always' || (field === 'on-error' && failed);
 
     const copy = async () => {
         try {
             await sharing.copy(link);
-            setResult({ link, status: 'copied' });
+            setFailedLink(undefined);
+            toast.success(t.joinGroup.copied);
         } catch {
-            setResult({ link, status: 'failed' });
+            setFailedLink(link);
         }
     };
 
@@ -50,11 +45,11 @@ export function InviteCopy({ link, field, primary = false }: InviteCopyProps) {
                 <Button type="button" variant={variant} size={showField ? 'icon' : 'default'}
                     className={primary && !showField ? 'w-full' : 'shrink-0'} title={label} aria-label={label}
                     onClick={() => void copy()}>
-                    <Icon className="size-4" />
-                    <span aria-live="polite" className={showField ? 'sr-only' : undefined}>{label}</span>
+                    <Copy className="size-4" />
+                    <span className={showField ? 'sr-only' : undefined}>{label}</span>
                 </Button>
             </div>
-            {status === 'failed' && <p role="alert" className="text-xs text-red-700">{t.joinGroup.copyFailed}</p>}
+            {failed && <p role="alert" className="text-xs text-red-700">{t.joinGroup.copyFailed}</p>}
         </div>
     );
 }

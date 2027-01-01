@@ -1,3 +1,4 @@
+import { Count, Money } from './Money';
 import { useState } from 'react';
 import { MAX_AMOUNT_MINOR_UNITS_V3 } from '@fair-money/core';
 import { Check, ChevronDown, Plus, Trash2, Users } from 'lucide-react';
@@ -80,7 +81,7 @@ export function ReceiptItems({ receipt, currency, members, apply }: {
     const total = sum(rows);
     const subtotal = sum(selected);
     const scanned = itemAmount(receipt.amount ?? '', digits);
-    const money = (value: number) => Number.isSafeInteger(value) ? formatMoney(BigInt(value), unit, locale) : '–';
+    const money = (value: number) => Number.isSafeInteger(value) ? <Money amount={value} currency={unit} /> : '–';
     const ids = members.map(member => member.participantId);
     const assigned = selected.some(row => row.plan);
     const splits = assigned && Number.isSafeInteger(subtotal) && ids.length ? allocate(selected, ids, digits) : undefined;
@@ -91,7 +92,7 @@ export function ReceiptItems({ receipt, currency, members, apply }: {
     const missing = rows.filter(row => !Number.isFinite(itemAmount(row.amount, digits))).length;
     return <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 px-3 pt-2">
-            <strong className="tabular-nums">{rows.length} {de ? 'Positionen' : 'items'} · {money(total)}</strong>
+            <strong className="tabular-nums"><Count value={rows.length} /> {de ? 'Positionen' : 'items'} · {money(total)}</strong>
             <Button type="button" size="sm" variant="ghost" onClick={() => setRows(rows.map(row => ({ ...row, selected: !all })))}>
                 {all ? (de ? 'Keine' : 'None') : (de ? 'Alle' : 'All')}
             </Button>
@@ -155,7 +156,7 @@ export function ReceiptItems({ receipt, currency, members, apply }: {
         </div>
         <div className="space-y-2 px-3 pt-1">
             <div className="flex items-center justify-between gap-2" aria-live="polite">
-                <span className="text-xs text-muted">{selected.length} {de ? 'ausgewählt' : 'selected'}</span>
+                <span className="text-xs text-muted"><Count value={selected.length} /> {de ? 'ausgewählt' : 'selected'}</span>
                 <strong className="text-lg tabular-nums">{money(subtotal)}</strong>
             </div>
             {invalid && Number.isFinite(subtotal) && <Alert>{de ? 'Gutschriften so zuweisen, dass kein Anteil negativ ist.' : 'Assign credits so no share is negative.'}</Alert>}

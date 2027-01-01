@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Count, Money } from './Money';
+import { toast } from 'sonner';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import type { ExpenseDataV3, GroupStateV3, GroupId } from '@fair-money/core';
@@ -90,8 +92,10 @@ export function ExpenseList({ group }: { group: GroupStateV3 }) {
     );
     const remove = async (id: string) => {
         setFailed(false);
-        try { await voidExpenseV3(group.groupId as GroupId, id, text.voidExpenseReason); }
-        catch { setFailed(true); }
+        try {
+            await voidExpenseV3(group.groupId as GroupId, id, text.voidExpenseReason);
+            toast.success(t.feedback.expenseDeleted);
+        } catch { setFailed(true); }
     };
 
     return (
@@ -122,7 +126,12 @@ export function ExpenseList({ group }: { group: GroupStateV3 }) {
                         </div>
                     </details>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span>{filtered.length} / {all.length} · {text.expenseTotal} <strong>{[...totals].map(([code, value]) => formatMoney(value, code, locale)).join(' · ') || '0'}</strong></span>
+                        <span>
+                            <Count value={filtered.length} /> / <Count value={all.length} /> · {text.expenseTotal}{' '}
+                            <strong>{totals.size ? [...totals].map(([currency, value], index) => (
+                                <Fragment key={currency}>{index > 0 && ' · '}<Money amount={value} currency={currency} /></Fragment>
+                            )) : '0'}</strong>
+                        </span>
                         {activeFilters > 0 && <Button size="sm" variant="ghost" onClick={() => setFilters(initial)}>{text.clear}</Button>}
                     </div>
                 </>}
@@ -153,7 +162,7 @@ export function ExpenseList({ group }: { group: GroupStateV3 }) {
                     </div>
                 ))}
                 {removed.length > 0 && <details>
-                    <summary className="cursor-pointer font-semibold">{text.deleted} ({removed.length})</summary>
+                    <summary className="cursor-pointer font-semibold">{text.deleted} (<Count value={removed.length} />)</summary>
                     {removed.map(entry => <History key={entry.expenseId} group={group} id={entry.expenseId} />)}
                 </details>}
             </CardContent>

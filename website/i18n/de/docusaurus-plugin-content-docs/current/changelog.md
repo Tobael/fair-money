@@ -5,6 +5,12 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
+## 1. Januar 2027 – Unveröffentlicht
+
+- **[Schnellzugriff](flows/01-group-creation.md)** – Über die Lupe oder Strg+K bzw. ⌘K lassen sich Gruppen suchen und Aktionen öffnen. Auf dem Handy erscheint das Menü am unteren Bildschirmrand.
+- **Gruppen und Ausgaben** – Die Mitgliederliste lässt sich einklappen. Die Gruppenverwaltung steht neben der Schaltfläche für neue Ausgaben. Die App bestätigt gespeicherte Ausgaben und meldet Fehler beim Erstellen oder Löschen von Gruppen.
+- **Darstellung** – Die Startseite bietet eine Sprachwahl. Änderungen an Salden und Anteilen werden animiert, sofern das Gerät Bewegung zulässt und der angezeigte Betrag exakt bleibt.
+
 ## 27. Dezember 2026 – Fair Money 1.1.0
 
 **Protokoll v3** ersetzt die bisherige Testversion. Lege eine neue Identität und neue Gruppen an oder importiere eine v3-Sicherung. Frühere Einladungen und Sicherungen gehören zum abgelösten Protokoll. Die App verwendet eine eigene IndexedDB und das Relay eine separate Datenbank. [Umstellung](https://github.com/Tobael/fair-money/issues/1) · [Änderungen](https://github.com/Tobael/fair-money/pull/2)

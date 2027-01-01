@@ -15,6 +15,8 @@ Start a group for the people who will share expenses, such as friends on a weeke
 2. Select **New Group**, enter a group name and save. Choose a currency for each expense.
 3. Open the group and use **Add participant** to enter the other people's names.
 
+In groups with expenses, select the member count to expand the list. To switch groups, select the magnifying glass or press **Ctrl+K** or **⌘K** and search by name. Within a group, the menu also offers **Add expense** and **Manage group**. On a phone, swipe down to close it.
+
 Your own participant is already claimed. The other participants can be included in expenses and balances immediately. When someone joins later, their existing expenses stay associated with their participant slot.
 
 ## What happens internally

@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useApp } from '../context/AppContext';
-import { useI18n, supportedLocales, localeLabels } from '../i18n';
+import { useI18n } from '../i18n';
 
 import { BrandLogo } from './Logo';
 import { Footer } from './Footer';
@@ -9,10 +9,13 @@ import { ConnectionStatus } from './ConnectionStatus';
 import { Alert } from '@/components/ui/alert';
 import { Settings, UsersRound } from 'lucide-react';
 import { BrowserConnectivity } from '../platform/BrowserConnectivity';
+import { LanguageSelect } from './LanguageSelect';
+
+const QuickActions = lazy(() => import('./QuickActions'));
 
 export function Layout({ children }: { children: ReactNode }) {
     const { isOnboarded, identity, persistenceWarning, syncStatus } = useApp();
-    const { t, locale, setLocale } = useI18n();
+    const { t } = useI18n();
     const location = useLocation();
     const connectivity = useMemo(() => new BrowserConnectivity(), []);
     const [online, setOnline] = useState(() => connectivity.isOnline());
@@ -52,10 +55,11 @@ export function Layout({ children }: { children: ReactNode }) {
                         </div>
                     </div>
                     <div className="flex items-center gap-1">
+                        <Suspense fallback={<div className="w-10" />}><QuickActions key={location.key} /></Suspense>
                         <Link
                             to="/dashboard"
                             aria-label={t.nav.groups}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
+                            className={`flex h-11 items-center gap-2 rounded-lg px-3 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/dashboard') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <UsersRound className="size-4" /><span className="hidden md:inline">{t.nav.groups}</span>
                         </Link>
@@ -63,23 +67,11 @@ export function Layout({ children }: { children: ReactNode }) {
                             to="/settings"
                             aria-label={t.settings.title}
                             title={identity?.displayName ?? t.settings.title}
-                            className={`flex h-9 items-center gap-2 rounded-lg px-2 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
+                            className={`flex h-11 items-center gap-2 rounded-lg px-3 sm:px-2.5 text-sm font-medium transition-colors ${isActive('/settings') ? 'bg-limewash text-ink' : 'text-muted hover:bg-sage'}`}
                         >
                             <Settings className="size-4" /><span className="hidden max-w-48 truncate lg:inline">{identity?.displayName ?? t.settings.title}</span>
                         </Link>
-                        {/* Compact language switcher in nav */}
-                        <select
-                            aria-label={t.settings.languageTitle}
-                            value={locale}
-                            onChange={e => setLocale(e.target.value as typeof locale)}
-                            className="h-9 cursor-pointer rounded-lg border border-rule bg-transparent px-2 text-xs text-muted outline-none focus:ring-2 focus:ring-pine/75"
-                        >
-                            {supportedLocales.map(l => (
-                                <option key={l} value={l}>
-                                    {localeLabels[l]}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="hidden sm:block"><LanguageSelect /></div>
                     </div>
                 </div>
             </nav >

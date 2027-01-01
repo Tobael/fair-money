@@ -1,13 +1,14 @@
+import { Money } from './Money';
 import { Check, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { useExpenseSplit } from '../hooks/useExpenseSplit';
-import { decimal, formatMoney } from '../utils/money';
+import { decimal } from '../utils/money';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
 export function ExpenseSplitFields({ split }: { split: ReturnType<typeof useExpenseSplit> }) {
-    const { locale, t } = useI18n();
+    const { t } = useI18n();
     const labels = t.addExpense;
     const { members, currency, amount, digits, mode, eligible, excluded, total, splits, inputs, validParts, sum, percent,
         switchMode, toggle, setValue } = split;
@@ -34,7 +35,7 @@ export function ExpenseSplitFields({ split }: { split: ReturnType<typeof useExpe
                                 setValue(id, event.target.value);
                             }} />{percent && '%'}
                     </label>}
-                    {splits && mode !== 'custom' && <strong>{formatMoney(BigInt(splits[id]), currency, locale)}</strong>}
+                    {splits && mode !== 'custom' && <strong><Money amount={splits[id]} currency={currency} /></strong>}
                 </div>
             ))}
             {amount && !splits && <Alert>{!(total > 0) || !validParts ? labels.invalidAmount : percent ? labels.percentHint

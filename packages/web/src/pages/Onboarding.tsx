@@ -6,7 +6,12 @@ import { documentationUrl } from '../lib/project';
 import { Footer } from '../components/Footer';
 import { postAuthRoute } from '../utils/post-auth-route';
 import { BrandLogo } from '../components/Logo';
-import { Loader2, Upload } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { browserPreferences, savePreference } from '../platform/BrowserPreferences';
+import { LanguageSelect } from '../components/LanguageSelect';
+import { ReceiptArtwork } from '../components/ReceiptArtwork';
+import { DotPattern } from '@/components/ui/dot-pattern';
+import { ArrowRight, ArrowUpRight, Loader2, QrCode, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -15,6 +20,33 @@ import { IdentityFileImport } from '../components/IdentityFileImport';
 import { BrowserGuidance } from '../components/BrowserGuidance';
 import { applicationHomeUrl, reloadApplication } from '../platform/BrowserPwa';
 import { inviteTokenFromUrl } from '../platform/LinkReceiver';
+
+function CutoverNotice() {
+  const { locale } = useI18n();
+  const key = 'fair-money:cutover-v3-dismissed';
+  const [dismissed, setDismissed] = useState(() => {
+    try { return browserPreferences.getItem(key) === 'true'; }
+    catch { return false; }
+  });
+  if (dismissed) return null;
+  return (
+    <Alert role="status" className="mx-auto max-w-3xl rounded-xl border border-rule bg-surface px-4 text-left text-xs leading-relaxed text-muted">
+      <Button type="button" className="float-right" variant="ghost" size="icon"
+        aria-label={locale === 'de' ? 'Hinweis schließen' : 'Dismiss protocol notice'}
+        onClick={() => {
+          savePreference(browserPreferences, key, 'true');
+          setDismissed(true);
+        }}>
+        <X aria-hidden="true" />
+      </Button>
+      <strong>{locale === 'de' ? 'Fair Money verwendet jetzt Protokoll v3.' : 'Fair Money now uses protocol v3.'}</strong>{' '}
+      {locale === 'de'
+        ? 'Bisherige Identitäten, Gruppen und Einladungen gehören zum abgelösten Protokoll. Erstelle eine neue Identität oder importiere eine v3-Sicherung.'
+        : 'Previous identities, groups and invitations belong to the retired protocol. Create a new identity or import a v3 backup.'}{' '}
+      <a className="font-medium underline" href="https://github.com/Tobael/fair-money/issues/1">{locale === 'de' ? 'Details zur Umstellung' : 'Cutover details'}</a>
+    </Alert>
+  );
+}
 
 export function Onboarding() {
     const { createIdentity, protectStorage, persistenceWarning } = useApp();
@@ -58,8 +90,12 @@ export function Onboarding() {
     };
 
     return (
-        <div className="flex min-h-dvh flex-col bg-linear-to-b from-sage via-paper to-paper">
-            <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-8 sm:px-6">
+        <div className="flex min-h-dvh flex-col">
+            <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+                <div className="flex items-center gap-2 font-bold"><BrandLogo size={36} />Fair Money</div>
+                <LanguageSelect />
+            </header>
+            <main className={`mx-auto flex w-full flex-1 items-center px-4 py-3 sm:px-6 sm:py-8 ${step === 'welcome' && !persistenceWarning ? 'max-w-5xl' : 'max-w-lg'}`}>
             <div className="w-full min-w-0 motion-safe:animate-slide-up">
                 {persistenceWarning ? (
                     <Card>
@@ -70,29 +106,32 @@ export function Onboarding() {
                         </CardContent>
                     </Card>
                 ) : step === 'welcome' && (
-                    <Card>
-                        <CardHeader className="items-center text-center">
-                            <BrandLogo size={64} />
-                            <h1 className="text-3xl font-semibold tracking-tight text-ink">Fair Money</h1>
-                            <CardDescription className="max-w-sm">{t.onboarding.tagline}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-5">
+                    <Card className="overflow-hidden rounded-3xl p-0 shadow-xl shadow-ink/8 sm:p-0 md:grid md:grid-cols-2">
+                        <div className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-br from-forest to-ink p-6 text-white sm:p-9 lg:p-12">
+                            <DotPattern />
+                            <ReceiptArtwork className="relative mx-auto mb-2 w-36 motion-safe:animate-slide-up sm:w-48 md:mb-6 md:w-72" />
+                            <h1 className="relative text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">{t.onboarding.headline}</h1>
+                            <p className="relative mt-3 max-w-sm text-sm leading-relaxed text-limewash sm:text-base">{t.onboarding.tagline}</p>
+                        </div>
+                        <CardContent className="flex min-w-0 flex-col justify-center gap-5 p-5 sm:p-9 lg:p-12">
                             {inviteLink && guidance}
-                            <div className="flex flex-wrap gap-3">
-                                <Button ref={startButton} size="lg" className="flex-1 whitespace-nowrap px-3" onClick={() => setStep('name')}>
-                                    {t.onboarding.getStarted}
+                            <div className="space-y-2">
+                                <Button ref={startButton} size="lg" className="w-full" onClick={() => setStep('name')}>
+                                    {t.onboarding.getStarted}<ArrowRight className="size-5" />
                                 </Button>
-                                <Button asChild size="lg" variant="secondary" className="flex-1 whitespace-nowrap px-3">
+                                <Button asChild variant="ghost" className="w-full">
                                     <a href={documentationUrl(locale)} target="_blank" rel="noreferrer">
-                                        {t.onboarding.howItWorks}
+                                        {t.onboarding.howItWorks}<ArrowUpRight className="size-4" />
                                     </a>
                                 </Button>
                             </div>
-                            <p className="text-sm text-muted">{t.pwa.existingIdentityHint}</p>
-                            <Button ref={importButton} variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4 shrink-0" />{t.settings.importButton}</Button>
-                            <Button asChild variant="ghost" className="w-full">
-                                <Link to="/transfer">{t.settings.qrReceive}</Link>
-                            </Button>
+                            <div className="space-y-3 border-t border-rule pt-5">
+                                <p className="text-sm text-muted">{t.pwa.existingIdentityHint}</p>
+                                <Button ref={importButton} variant="secondary" className="w-full" onClick={() => setStep('importing')}><Upload className="size-4" />{t.settings.importButton}</Button>
+                                <Button asChild variant="ghost" className="w-full">
+                                    <Link to="/transfer"><QrCode className="size-4" />{t.settings.qrReceive}</Link>
+                                </Button>
+                            </div>
                             {!inviteLink && guidance}
                         </CardContent>
                     </Card>
@@ -148,6 +187,7 @@ export function Onboarding() {
                 {step === 'importing' && <IdentityFileImport onCancel={backToWelcome} onImported={finishOnboarding} />}
             </div>
             </main>
+            <div className="px-4 pb-5"><CutoverNotice /></div>
             <Footer />
         </div>
     );

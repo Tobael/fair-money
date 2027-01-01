@@ -1,3 +1,5 @@
+import { Count } from './Money';
+import { toast } from 'sonner';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, Share2, Trash2, Upload } from 'lucide-react';
 import type { GroupStateV3 } from '@fair-money/core';
@@ -24,27 +26,23 @@ import { ConfirmationAction } from './ConfirmationAction';
 function SharePanel({ group }: { group: GroupStateV3 }) {
     const { t, locale } = useI18n();
     const text = t.groupDetail;
-    const [message, setMessage] = useState('');
     const preview = statement(group, locale);
     const share = async () => {
-        setMessage('');
         try {
-            if (await new BrowserTextSharing().share(preview) === 'copied') setMessage(t.common.copied);
+            if (await new BrowserTextSharing().share(preview) === 'copied') toast.success(t.common.copied);
         } catch (error) {
-            if (!(error instanceof Error && error.name === 'AbortError')) setMessage(text.copyFailed);
+            if (!(error instanceof Error && error.name === 'AbortError')) toast.error(text.copyFailed);
         }
     };
     const downloadPdf = async () => {
-        setMessage('');
         try {
             const { downloadStatementPdf } = await import('../utils/statementPdf');
             await downloadStatementPdf(group, locale);
-        } catch { setMessage(text.csvFailed); }
+        } catch { toast.error(text.csvFailed); }
     };
     const download = () => {
-        setMessage('');
         try { new BrowserFileDownload().download('fair-money.csv', statementCsv(group), 'text/csv;charset=utf-8'); }
-        catch { setMessage(text.csvFailed); }
+        catch { toast.error(text.csvFailed); }
     };
     return (
         <>
@@ -58,7 +56,6 @@ function SharePanel({ group }: { group: GroupStateV3 }) {
                 </Button>
                 <Button variant="secondary" onClick={download}><Download className="size-4" />{text.downloadCsv}</Button>
             </div>
-            {message && <p role="status">{message}</p>}
         </>
     );
 }
@@ -120,7 +117,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
             await applyChanges(group, [...newPeople.filter(person => used.has(person.participantId)), ...selected.map(row => ({
                 type: 'ExpenseCreated' as const, expenseId: crypto.randomUUID(), expense: row.expense!,
             }))]);
-            setMessage(`${text.imported} · ${selected.length}`);
+            toast.success(`${text.imported} · ${selected.length}`);
             setReview(undefined);
             setSheets(undefined);
             if (fileInput.current) fileInput.current.value = '';
@@ -186,7 +183,7 @@ function ImportPanel({ group, isCreator }: { group: GroupStateV3; isCreator: boo
                             </label>
                         ))}
                     </div>
-                    <p>{text.selected} · {selected.length} / {rows.length}</p>
+                    <p>{text.selected} · <Count value={selected.length} /> / <Count value={rows.length} /></p>
                     <ConfirmationAction onConfirm={commit} description={text.importConfirm}>
                         <Button disabled={!selected.length || busy}><Upload className="size-4" />{text.importAction}</Button>
                     </ConfirmationAction>

@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -23,7 +24,6 @@ export function IdentityTransferPanel({ openExport }: { openExport: boolean }) {
     const [file, setFile] = useState<File | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<ReactNode>(null);
-    const [success, setSuccess] = useState('');
     const [qr, setQr] = useState<{ link: string; expires: number } | null>(null);
     const missing = missingPasswordCharacters(password);
 
@@ -40,7 +40,6 @@ export function IdentityTransferPanel({ openExport }: { openExport: boolean }) {
     function select(next: typeof mode) {
         setMode(next);
         setError(null);
-        setSuccess('');
         setPassword('');
         setFile(null);
         setQr(null);
@@ -55,12 +54,12 @@ export function IdentityTransferPanel({ openExport }: { openExport: boolean }) {
                 const json = await decryptIdentity(await readFileAsText(file), password);
                 await importIdentityFromJson(json);
                 select(null);
-                setSuccess(t.settings.importSuccess);
+                toast.success(t.settings.importSuccess);
             } else if (mode === 'export') {
                 const encrypted = await encryptIdentity(await exportIdentityBackup(), password);
                 new BrowserFileDownload().download('fair-money-identity.json', encrypted, 'application/json');
                 select(null);
-                setSuccess(t.settings.exportSuccess);
+                toast.success(t.settings.exportSuccess);
             } else if (mode === 'qr') {
                 const { fragment, expires } = await publishIdentityHandoff(await exportIdentityBackup(), preferredRelayUrl);
                 setQr({ link: new URL('/transfer' + fragment, applicationHomeUrl()).href, expires });
@@ -157,7 +156,6 @@ export function IdentityTransferPanel({ openExport }: { openExport: boolean }) {
                 )}
                 {qr && <Button variant="secondary" className="w-full" onClick={() => select(null)}>{t.settings.qrHide}</Button>}
                 {error && <Alert className="rounded-lg bg-red-50 text-red-950">{error}</Alert>}
-                {success && <Alert role="status" className="rounded-lg bg-green-50 text-green-950">{success}</Alert>}
             </CardContent>
         </Card>
     );

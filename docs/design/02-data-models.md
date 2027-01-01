@@ -51,7 +51,7 @@ interface ClaimCapability {
   displayExpiresAt?: number;
   secretCommitment: string;
   proofPublicKey: string;
-    status: 'active' | 'consumed' | 'revoked';
+  status: 'active' | 'consumed' | 'revoked';
 }
 ```
 

@@ -18,7 +18,7 @@ Die App speichert Identitäten in IndexedDB und beantragt dauerhaften Speicher. 
 
 ## Einladungen
 
-Die Beitrittsseite zeigt den vorgegebenen Namen oder freie Plätze zur Auswahl. Sie verlangt eine Bestätigung und meldet fehlende Schlüssel oder Verläufe getrennt. Hinweise auf Relay-Betreiber und unverbindliche Ablaufzeit sind geplant.
+Die Beitrittsseite zeigt den vorgegebenen Namen oder freie Plätze zur Auswahl. Sie verlangt eine Bestätigung und meldet fehlende Schlüssel oder Verläufe getrennt. Weicht das Relay der Einladung von der lokalen Voreinstellung ab, zeigt die Seite dessen Adresse an. Hinweise auf Relay-Betreiber und unverbindliche Ablaufzeit sind geplant.
 
 Die mobile Einrichtung empfiehlt die Installation und ermöglicht das Kopieren der vollständigen Einladung. Beim Beitritt siehst du die lokale Identität, kannst den Link kopieren oder eine verschlüsselte Identität importieren. Bestätigung und Übersicht zeigen die Hauptadresse. Nach dem ersten Beitritt genügt das App-Symbol. Die App nutzt den Installationsdialog des Browsers, falls verfügbar, und bietet sonst manuelle Schritte. Bei verbrauchten Links verweist sie auf die ursprüngliche Identität oder einen neuen Link.
 

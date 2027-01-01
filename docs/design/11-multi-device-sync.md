@@ -6,7 +6,7 @@ If you started the trip on your phone, you can continue with the same identity a
 
 ### From a computer to a phone
 
-1. On the computer, open **Settings → Account Transfer → Transfer to phone via QR code** and select **Show QR code**. Keep the screen private. Anyone with the code can import your identity.
+1. On the computer, open **Settings → Identity transfer → Transfer to phone via QR code** and select **Show QR code**. Keep the screen private. Anyone with the code can import your identity.
 2. Scan the code with the phone camera. If you use the installed app, copy the complete link into **Receive a transfer** there before importing. A browser tab can have separate storage.
 3. Check that you created the code, then choose **Import identity and groups** within five minutes. The transfer uses the sender’s preferred relay. Both devices need a connection for their respective steps. The computer can go offline once the code appears.
 
@@ -42,7 +42,7 @@ Import validates the root key pair, device ownership, all operation signatures a
 
 Group enumeration includes access-only records so missing history can be retried. A new export fails if required owned-group history or access is missing instead of silently exporting fewer groups. Unclaimed invitation previews are excluded from identity exports.
 
-Current limitations:
+### Current limitations
 
 - The offline file is a snapshot; subsequent discovery and updates require connectivity to the identity directory relay and the relevant group relay. When history is missing, another sufficiently complete member must come online.
 - Import replaces the receiving session's identity and local groups. Export a current backup from the receiving device first.

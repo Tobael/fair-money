@@ -15,6 +15,7 @@ Bestehende v3-Identitäten, Gruppen und Sicherungen bleiben gültig. [Änderunge
 - **Einstieg** – Die Startseite öffnet die [Dokumentation in der gewählten Sprache](https://github.com/Tobael/fair-money/commit/143d3955653f36887810088d4fd2b0672fcf109c).
 - **Import und Belege** – Die Importvorschau erkennt gruppierte Anteile und Zahlungen in Fair-Money-CSV-Dateien. Der Belegscan beendet die Preisspalte an der Summen- oder Zahlungszeile. [Korrekturen](https://github.com/Tobael/fair-money/commit/eb189dfd46025e5208ca2a7608b5a577136a3d59)
 - **Entwicklung** – Die [Abhängigkeitsprüfung](https://github.com/Tobael/fair-money/commit/dedd64c2fdd7ab50ac6345c2e53f763e7b38079d) meldet bekannte Warnungen zum HTML-Minimierer der Dokumentation. Die Lint-Abhängigkeiten wurden aktualisiert.
+- **Dokumentation und Sprache** – Die deutsche v3-Spezifikation und die Hinweise zu Relay-Betrieb, Gerätewechsel und Sicherungen wurden ergänzt. Datenschutz und Impressum folgen der gewählten Sprache. Die Datenschutzerklärung erläutert Browserspeicher, Offline-Cache und automatische Kursabfragen. Ein neuer Test vergleicht beide Dokumentationssprachen beim Build. Die Schaltflächen für Export und Löschung benennen jetzt die lokale Identität und die Gruppen.
 
 ## 27. Dezember 2026 – Fair Money 1.1.0
 

@@ -15,6 +15,7 @@ Existing v3 identities, groups and backups remain compatible. [Changes since 1.1
 - **Onboarding** — The welcome screen opens the [documentation in the selected language](https://github.com/Tobael/fair-money/commit/143d3955653f36887810088d4fd2b0672fcf109c).
 - **Imports and receipts** — The import preview recognizes grouped shares and completed payments in Fair Money CSV exports. Receipt scanning stops the price column at the total or payment line. [Fixes](https://github.com/Tobael/fair-money/commit/eb189dfd46025e5208ca2a7608b5a577136a3d59)
 - **Development** — The [dependency audit](https://github.com/Tobael/fair-money/commit/dedd64c2fdd7ab50ac6345c2e53f763e7b38079d) warns about known advisories in the documentation HTML minifier. Lint dependencies were updated.
+- **Documentation and language** – Expanded the German v3 specification and guidance on relay operations, device transfers and backups. The privacy policy and legal notice follow the selected language. The privacy policy explains browser storage, offline caching and automatic exchange rate requests. A new build check compares the documentation in both languages. The export and deletion labels now describe the local identity and groups.
 
 ## December 27, 2026 — Fair Money 1.1.0
 

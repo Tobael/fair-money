@@ -62,7 +62,7 @@ The initial creator-only administrative policy is:
 
 - Only the creator root or its authorized devices may create, rename, disable, or reset slots.
 - Only the creator may issue or revoke claim capabilities.
-- A slot claim requires an active capability proof and a claimant root signature. A `targeted` capability fixes one slot. A `any-unclaimed-slot-reusable` capability permits multiple distinct identities to select available slots until the creator revokes it.
+- A slot claim requires an active capability proof and a claimant root signature. A `targeted` capability fixes one slot. An `any-unclaimed-slot-reusable` capability permits multiple distinct identities to select available slots until the creator revokes it.
 - A reset removes the old key binding prospectively; it never changes historical expenses.
 - A reset invalidates all earlier claim capabilities for that slot; a replacement invite MUST use a capability issued after the reset.
 
@@ -142,6 +142,8 @@ The product default remains provisional, but each group's selected policy is sig
 - `SettlementVoided.paymentOperationId` references a causal payment. Both payer slot and original identity must match. A known void prevents a second void. Concurrent voids take effect once.
 - `ParticipantSlotRestored` starts a fresh slot epoch. Older invitations cannot claim that slot. History stays intact.
 
+Under security policy 1, new expense and payment amounts are limited to 1,000,000,000 minor units per operation. Split totals use integer arithmetic. A payment dispute removes the disputed payment’s effect from balances while preserving the original signed record.
+
 Settlements are evaluated in ascending `(lamportClock, operationId)` order using the outstanding balances at that point and the payment's causal history. A claim exceeding either open balance is retained with no financial effect. This applies to every group; `createdAt` never controls the cap. A later dispute or void reverses a counted claim without activating a previously uncounted claim. Causally excessive payments fail authorization. Concurrent claims that exceed the deterministic replay balance remain in history without financial effect.
 
 ## Device rules
@@ -155,7 +157,7 @@ Relay capabilities authorize access to an existing opaque namespace but do not p
 ## Relay envelope encryption
 
 
-New namespaces set `relayCipherVersion: 1` in group access. For this version, HKDF-SHA-256 uses the same salt, a 32-byte group secret as input key material, and UTF-8 info `fair-money:v3:relay-cipher:1:aes-256-gcm` to derive a 32-byte key. Each envelope contains one version byte (`0x01`), a fresh 12-byte nonce, the AES-256-GCM ciphertext, and a 16-byte authentication tag. Its AAD is the UTF-8 string `fair-money:v3:relay-cipher:1:<groupId>:<operationId>`.
+Initial group access sets `relayCipherVersion: 1`. For this version, HKDF-SHA-256 uses the UTF-8 group UUID as salt, a 32-byte group secret as input key material, and UTF-8 info `fair-money:v3:relay-cipher:1:aes-256-gcm` to derive a 32-byte key. Each envelope contains one version byte (`0x01`), a fresh 12-byte nonce, the AES-256-GCM ciphertext, and a 16-byte authentication tag. Its AAD is the UTF-8 string `fair-money:v3:relay-cipher:1:<groupId>:<operationId>`.
 
 The retained group access selects the cipher version. Clients MUST reject unknown or conflicting versions and MUST NOT try another cipher on authentication failure. Retained epochs use their signed version and namespace. The relay continues to treat the frame as opaque bytes.
 
@@ -206,7 +208,7 @@ Format 10 appends position 12 (16-byte relay namespace UUID), position 13 (posit
 
 Use network-order UUID and hash bytes, shortest CBOR integer and length encodings, and canonical unpadded base64url. Clients reject unsupported numeric prefixes and unversioned invitation tokens. Clients bound the encoded token to 16,384 characters.
 
-The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package also contains its participant ID; a generic package omits it. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. It also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
+The package contains the relay address and opaque relay-group capability, group encryption secret, capability scope and ID, claim secret, and issuing operation ID. A targeted package contains its participant ID. A generic package uses null in that position. `displayExpiresAt` remains advisory. After synchronization, the client MUST verify that the referenced issue operation matches the capability scope, optional target, ID, and SHA-256 commitment before publishing a claim. It also verifies the derived ML-DSA-65 public key against `proofPublicKey`. For a generic invite, the client presents currently unclaimed slots and includes the recipient's selection in the signed claim.
 
 Fragment removal by a messenger or copy operation makes the link unusable but does not reveal its contents. The landing page therefore also needs an explicit full-link/code copy fallback.
 
@@ -225,5 +227,3 @@ Fragment removal by a messenger or copy operation makes the link unusable but do
 - [Canonicalization and signature vectors](test-vectors.json)
 - [Compact invitation, relay cipher and ML-DSA interoperability vectors](crypto-agility-vectors.json)
 - [Projection and conflict vectors](projection-vectors.json)
-
-Under security policy 1, new expense and payment amounts are limited to 1,000,000,000 minor units per operation. Split totals use integer arithmetic. A payment dispute removes the disputed payment’s effect from balances while preserving the original signed record.

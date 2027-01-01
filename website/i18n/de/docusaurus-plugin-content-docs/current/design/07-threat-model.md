@@ -21,15 +21,17 @@ Der Schutz hängt von den Schlüsseln der Mitglieder, der Integrität ihrer Ger�
 | Angreifer auf Ressourcen | Verbindungen, Bereiche oder übergroße Nachrichten erzeugen |
 | Missbrauch als Speicher | Fremde Inhalte ablegen, die das Relay nicht klassifizieren kann |
 
-## Schutzziele und Grenzen
+## Schutzziele
 
 Ohne Gruppenschlüssel bleiben Inhalte auf dem Relay verschlüsselt. Clients lehnen ungültige Signaturen und unberechtigte Vorgänge ab. Änderungen am akzeptierten Verlauf sind erkennbar. Persönliche Einladungen gelten nur für die vorgesehene Gruppe und den vorgesehenen Platz. Ehrliche Clients mit gleichen gültigen Vorgängen erreichen denselben Zustand.
+
+## Grenzen
 
 - Bei Zensur oder Löschung muss ein Mitglied die fehlenden Daten über ein erreichbares, kooperierendes Relay erneut senden.
 - Zeiten, Datenmengen, Relay und Aktivitätsmuster können sichtbar sein.
 - Ein entsperrtes gestohlenes Gerät kann bis zum bekannten Widerruf handeln. Auch ein Einladungsgeheimnis kann vor Gebrauch gestohlen werden. Wer den vollständigen Link hat, kann einen zulässigen Platz übernehmen, solange der Link gültig ist.
-- Bei einem Ausschluss rotiert der Gruppenschlüssel nach Veröffentlichung der erforderlichen Geräteschlüssel. Verschlüsselte Daten früherer Epochen bleiben mit ihrem jeweiligen Epochenschlüssel lesbar.
-- Alle Identitäten nutzen ML-DSA-65. Identitätsweiter Schlüsselwechsel bleibt eine geplante Erweiterung.
+- Bei einem Ausschluss rotiert der Gruppenschlüssel nach Veröffentlichung der erforderlichen Geräteschlüssel. Offline-Geräte nutzen die neue Epoche erst, wenn sie den Wechsel erfahren. Verschlüsselte Daten früherer Epochen bleiben mit ihrem jeweiligen Epochenschlüssel lesbar.
+- Alle Identitäten nutzen ML-DSA-65. Der Wechsel des Stammschlüssels für die gesamte Identität ist noch nicht umgesetzt.
 - Browserspeicher bietet nicht dieselbe garantierte Isolation wie ein geschützter Betriebssystemspeicher. Eine externe Sicherheitsprüfung steht aus.
 - Gültige Nachrichtenformate beweisen keine Herkunft aus Fair Money. Ein öffentliches Relay muss mit beliebigen verschlüsselten Uploads rechnen.
 

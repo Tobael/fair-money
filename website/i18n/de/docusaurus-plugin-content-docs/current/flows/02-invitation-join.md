@@ -11,7 +11,7 @@ Wer die Gruppe erstellt hat, kann anderen Zugriff auf den gemeinsamen Verlauf ge
 ## Gruppe beitreten
 
 1. Öffne den Link oder füge ihn unter **Gruppe beitreten** in der installierten App oder im gewohnten Browser ein.
-2. Erstelle oder importiere bei Bedarf deine Identität. Wähle **Einladung laden**, um dich mit dem Gruppen-Relay zu verbinden. Die Adresse erscheint nur, wenn der Relay von deinem Standard abweicht. Die Gruppe nutzt diesen Relay auch dann, wenn du für neue Gruppen einen anderen eingestellt hast.
+2. Erstelle oder importiere bei Bedarf deine Identität. Wähle **Einladung laden**, um dich mit dem Gruppen-Relay zu verbinden. Die Adresse erscheint nur, wenn das Relay von deinem Standard abweicht. Die Gruppe nutzt dieses Relay auch dann, wenn du für neue Gruppen ein anderes eingestellt hast.
 3. Prüfe den Namen. Bei offenen Links wählst du deinen Namen aus den freien Plätzen.
 4. Wähle **Gruppe beitreten**. Mit einem gültigen Link trittst du sofort bei, auch wenn der Gruppenersteller offline ist. Die Gruppe zeigt die bisherigen Ausgaben und Salden deines Platzes.
 5. Öffne die Gruppe künftig über das App-Symbol oder die auf der Bestätigungsseite angezeigte Hauptadresse. Den Link brauchst du nur zum ersten Beitritt.
@@ -36,7 +36,7 @@ Erkennt Fair Money einen eingebetteten Browser, wähle **Einladung kopieren** un
 
 Siehst du eine falsche Identität oder die Begrüßung, kopiere den vollständigen Originallink und füge ihn unter **Gruppe beitreten** in deiner üblichen App ein. Alles nach `#` muss mit, denn dort steckt der Schlüssel. Falls das automatische Kopieren scheitert, markiere und kopiere den Link von Hand.
 
-Das authentifizierte CBOR-Format verkürzt Links. Siehe die [Regeln für Einladungen](../protocol/v3/README.md#einladungen-und-ihre-gültigkeit).
+Die [Regeln für Einladungen](../protocol/v3/README.md#einladungen-und-ihre-gültigkeit) beschreiben die Berechtigungen für einmalige und wiederverwendbare Links und die Auflösung gleichzeitiger Beitritte.
 
 ## Verlorene Einladung
 

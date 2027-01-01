@@ -74,7 +74,7 @@ npx wscat -c wss://relay.example.org/ws/v3
 | `PAGE_SIZE` | `500` | Maximum operations returned by one cursor page |
 | `OPERATION_RETENTION_DAYS` | `0` | `0` retains ciphertext indefinitely; a positive value enables permanent hourly pruning |
 
-`TRUST_PROXY=true` is safe only when the relay port is reachable exclusively through a trusted proxy that replaces or sanitizes `X-Forwarded-For`. Keep it false for direct exposure. If multiple proxies are involved, enforce connection limits at the edge instead of trusting an ambiguous forwarded chain.
+`TRUST_PROXY=true` is safe only when the relay port is reachable exclusively through a trusted proxy that verifies and replaces the selected header (`X-Forwarded-For` by default). Keep it false for direct exposure. If multiple proxies are involved, enforce connection limits at the edge instead of trusting an ambiguous forwarded chain.
 
 Capabilities prevent unauthorized access to an existing namespace, but anyone can invent a new UUID and capability. The relay cannot distinguish Fair Money ciphertext from unrelated opaque data. Storage, namespace, and per-IP rate limits bound disk consumption and slow a single source; they do not provide content moderation or stop a distributed attacker. Do not expose a relay as an unrestricted public service until an abuse-resistant namespace-admission mechanism is deployed. Monitor the SQLite database and its filesystem and alert well before the configured total ceiling is reached.
 

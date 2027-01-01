@@ -45,7 +45,7 @@ Failure at any stage rejects the operation without mutating the accepted set.
 
 ## Expense projection
 
-- Corrections and voids reference the signed creation operation ID. Concurrent creates using the same UUID remain separate.
+- `ExpenseCorrected` and `ExpenseVoided` reference the signed creation operation ID. Concurrent creates using the same UUID remain separate.
 - The correction with the greatest `(lamportClock, operationId)` is effective.
 - `ExpenseVoided` tombstones the stable original expense.
 - Corrections never mutate or delete earlier operations.

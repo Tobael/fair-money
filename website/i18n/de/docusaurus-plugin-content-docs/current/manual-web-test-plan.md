@@ -20,7 +20,7 @@ Prüfe die bereitgestellte HTTPS-App im Browser und als installierte PWA. Nutze 
 
 1. Erstelle auf A eine Gruppe mit benannten freien Plätzen.
 2. Erstelle für eine Person eine Einladung und öffne sie auf B.
-   Stelle auf B vor dem Öffnen des Links einen anderen Standard-Relay ein. Wähle **Einladung laden** und prüfe, ob die App ohne zusätzliche Bestätigung den Relay der Gruppe nutzt. Prüfe nach dem Beitritt, ob B für neue Gruppen weiterhin den eigenen Standard verwendet. Wiederhole den Test mit demselben Relay auf beiden Geräten. Die Adresse sollte ausgeblendet sein.
+   Stelle auf B vor dem Öffnen des Links ein anderes Standard-Relay ein. Wähle **Einladung laden** und prüfe, ob die App ohne zusätzliche Bestätigung das Relay der Gruppe nutzt. Prüfe nach dem Beitritt, ob B für neue Gruppen weiterhin den eigenen Standard verwendet. Wiederhole den Test mit demselben Relay auf beiden Geräten. Die Adresse sollte ausgeblendet sein.
 3. Nimm A offline, sobald das Relay die Einladung hat. Auf B darf nur der vorgesehene Platz erscheinen. Wähle einmal **Gruppe beitreten** und prüfe, ob die Gruppe geöffnet, das Gerät aufgenommen und die Gruppe in der Übersicht angezeigt wird.
 4. Öffne den Link in einem isolierten Profil. Die erneute Übernahme muss scheitern.
 5. Ersetze eine ungenutzte Einladung. Nur der neue Link darf funktionieren.

@@ -32,7 +32,7 @@ After the app finishes loading, the browser keeps the OCR engine and models avai
 
 ## Daily currency conversion
 
-Choose **Convert to** when entering an expense, viewing group balances or checking your dashboard. The approximate value uses the latest available [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), with the publication date shown beside the result. Weekends and holidays can mean an earlier date. Your device downloads the public rate table from [Frankfurter](https://frankfurter.dev/) without sending group data or amounts. The last saved table works offline. If a rate is missing, the app leaves the affected total blank.
+Choose **Convert to** when entering an expense, viewing group balances or checking your dashboard. The approximate value uses the latest available [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), with the publication date shown beside the result. Weekends and holidays can mean an earlier date. When amounts are shown, this view can automatically download the public rate table from [Frankfurter](https://frankfurter.dev/) even before you choose a different currency. Your device sends no group data, amounts or currency selections. The last saved table works offline. If a rate is missing, the app shows **Rate unavailable** for the affected total.
 
 The conversion is for reference. Expenses, shares and payments stay in their original currencies. The display currency is saved in this browser.
 

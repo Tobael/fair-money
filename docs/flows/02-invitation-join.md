@@ -26,7 +26,7 @@ Copy the full invitation before switching apps. Mobile browsers show installatio
 - **Android** — Tap **Install now** when available, or choose **Install app** or **Add to Home screen** from the browser menu.
 - **Desktop** — Use the browser’s own installation controls.
 
-Launch Fair Money from its icon and create or import your identity there. If you already have groups in a browser, export your identity and groups under **Account Transfer** in **Settings** before switching. Import that encrypted file if your groups are missing in the app.
+Launch Fair Money from its icon and create or import your identity there. If you already have groups in a browser, export your identity and groups under **Identity transfer** in **Settings** before switching. Import that encrypted file if your groups are missing in the app.
 
 ## Embedded-browser behavior
 

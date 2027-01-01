@@ -63,7 +63,7 @@ npx wscat -c wss://relay.example.org/ws/v3
 | `MAX_PUBLISHES_PER_IP_PER_MINUTE` | `3000` | Sendeversuche je Client-IP und Minute |
 | `MAX_UPLOAD_BYTES_PER_IP_PER_MINUTE` | `16777216` | Dekodierte Upload-Bytes je Client-IP und Minute |
 | `MAX_RATE_LIMIT_SOURCES` | `10000` | Gespeicherte IP-Zähler je Ratenbegrenzung |
-| `ADMISSION_DIFFICULTY_BITS` | `16` | Schwierigkeit des Arbeitsnachweises für neue Bereiche, `0` schaltet ihn ab |
+| `ADMISSION_DIFFICULTY_BITS` | `16` | Schwierigkeit des Arbeitsnachweises für neue Bereiche (höchstens 20 Bit), `0` schaltet ihn ab |
 | `MAX_CONNECTIONS` | `1024` | Gleichzeitige WebSockets insgesamt; weitere 256 TCP-Verbindungen für HTTP und Verbindungsaufbau |
 | `MAX_CONNECTIONS_PER_IP` | `10` | Gleichzeitige WebSockets je Client-IP beziehungsweise IPv6-/64-Netz |
 | `TRUST_PROXY` | `false` | Gewählten Proxy-Header zur Besucher-IP für Limits nutzen |
@@ -72,11 +72,11 @@ npx wscat -c wss://relay.example.org/ws/v3
 | `PAGE_SIZE` | `500` | Vorgänge pro Seite |
 | `OPERATION_RETENTION_DAYS` | `0` | Unbegrenzt bei `0`, sonst stündliches dauerhaftes Löschen nach Frist |
 
-Aktiviere `TRUST_PROXY` nur bei ausschließlicher Erreichbarkeit über einen vertrauenswürdigen Proxy, der den gewählten Header bereinigt oder ersetzt. Bei direkter Erreichbarkeit muss die Einstellung aus bleiben. Bei mehreren Proxys begrenze Verbindungen am äußeren Zugang. Als Quelle kannst du `x-forwarded-for` oder `cf-connecting-ip` wählen.
+Setze `TRUST_PROXY=true` nur bei ausschließlicher Erreichbarkeit über einen vertrauenswürdigen Proxy, der den gewählten Header (standardmäßig `X-Forwarded-For`) überprüft und ersetzt. Bei direkter Erreichbarkeit muss die Einstellung aus bleiben. Bei mehreren Proxys begrenze Verbindungen am äußeren Zugang. Als Quelle kannst du `x-forwarded-for` oder `cf-connecting-ip` wählen.
 
 Gültige Zugänge schützen bestehende Bereiche. Jeder kann eine eigene UUID und Berechtigung erfinden. Das Relay erkennt fremde Inhalte nicht. Speicher-, Bereichs- und IP-Limits begrenzen den Verbrauch einzelner Quellen. Öffne den Dienst erst mit wirksamer Zulassungskontrolle für die Allgemeinheit. Überwache SQLite und das Dateisystem und warne deutlich vor der Obergrenze.
 
-Ratenlimits gelten pro Prozess und beginnen nach einem Neustart von vorn. Bei mehreren Instanzen sind gemeinsame Grenzen am vertrauenswürdigen Zugang nötig.
+IPv6-Adressen teilen sich ein Limit je /64-Präfix. Leere Bereiche verfallen nach einem Tag. `TRUST_PROXY` bestimmt, ob die direkte Verbindungsadresse oder der konfigurierte Header zählt. Ratenlimits gelten pro Prozess und beginnen nach einem Neustart von vorn. Bei mehreren Instanzen sind gemeinsame Grenzen am vertrauenswürdigen Zugang nötig.
 
 Für neue Bereiche nennt das Relay die Schwierigkeit eines an UUID und Berechtigung gebundenen Arbeitsnachweises. Der Client liefert ihn beim erneuten Registrieren. Bestehende Bereiche benötigen keine Wiederholung. Dies verteuert anonyme Massennutzung ohne Konten oder zentrale Ausgabestelle. Gegen verteilte Angriffe bleiben zusätzliche Speicher-, Raten- und Proxy-Limits erforderlich.
 

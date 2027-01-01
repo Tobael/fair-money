@@ -94,6 +94,7 @@ Beträge sind positive, exakt darstellbare Ganzzahlen. Die Anteile sind nicht ne
 | `SettlementCreated` | Ausgleichszahlung erfassen |
 | `DeviceAuthorized` | Geräteschlüssel zulassen |
 | `DeviceRevoked` | Geräteschlüssel widerrufen |
+| `HistoryMerged` | Höchstens 32 direkte Vorgänger pro Vorgang einhalten, ohne den fachlichen Zustand zu ändern |
 | `GroupKeyDistribution` | Neu verschlüsselte Zugangsdaten pro berechtigtem Gerät |
 | `GroupKeyRotated` | Signierter Wechsel der Schlüsselepoche |
 | `SettlementDisputed` | Empfänger widerspricht einer Zahlung |

@@ -43,7 +43,7 @@ Bei jedem Fehler bleibt die akzeptierte Menge unverändert.
 
 ## Wirksame Ausgaben
 
-`ExpenseCorrected` und `ExpenseVoided` verweisen auf die signierte Erstellungs-ID. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
+`ExpenseCorrected` und `ExpenseVoided` verweisen auf die signierte Erstellungs-ID. Gleichzeitige Erstellungen mit derselben UUID bleiben getrennt. Die Korrektur mit dem größten Paar `(lamportClock, operationId)` gilt. `ExpenseVoided` hebt die ursprüngliche Ausgabe auf. Frühere Vorgänge bleiben unverändert. Nur wirksame Ausgaben zählen für die Salden.
 
 ## Gesamtprüfung
 

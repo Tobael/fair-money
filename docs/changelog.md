@@ -5,20 +5,16 @@ description: Development milestones reconstructed from the Fair Money Git histor
 
 # Changelog
 
-## January 1, 2027 — Unreleased
+## January 1, 2027 — Fair Money 1.1.1
+
+Existing v3 identities, groups and backups remain compatible. [Changes since 1.1.0](https://github.com/Tobael/fair-money/compare/v1.1.0...v1.1.1)
 
 - **[Quick actions](flows/01-group-creation.md)** — Search groups and open actions with the magnifying glass, Ctrl+K or ⌘K. On phones the menu opens from the bottom.
 - **Groups and expenses** — Collapse the member list and open group management beside the add expense button. The app confirms saved expenses and reports failures when creating or deleting a group.
-- **Presentation** — Choose a language on the welcome screen. Balance and share updates animate when motion preferences allow it and the displayed amount stays exact.
-
-## December 30, 2026 — Unreleased
-
-- **Onboarding** — The welcome screen links to the documentation in the selected language.
-
-## December 28, 2026 — Unreleased
-
-- **Group import** — Fair Money CSV exports now open in the expense preview with grouped shares and completed payments.
-- **Receipt scanning** — The price column stops at the detected total or payment line.
+- **Presentation** — Choose a language on the welcome screen. Balance and share updates animate when motion preferences allow it and the displayed amount stays exact. [Interface changes](https://github.com/Tobael/fair-money/commit/c6b2be398763b11243b18a56cb60c4bef53ca0d9)
+- **Onboarding** — The welcome screen opens the [documentation in the selected language](https://github.com/Tobael/fair-money/commit/143d3955653f36887810088d4fd2b0672fcf109c).
+- **Imports and receipts** — The import preview recognizes grouped shares and completed payments in Fair Money CSV exports. Receipt scanning stops the price column at the total or payment line. [Fixes](https://github.com/Tobael/fair-money/commit/eb189dfd46025e5208ca2a7608b5a577136a3d59)
+- **Development** — The [dependency audit](https://github.com/Tobael/fair-money/commit/dedd64c2fdd7ab50ac6345c2e53f763e7b38079d) warns about known advisories in the documentation HTML minifier. Lint dependencies were updated.
 
 ## December 27, 2026 — Fair Money 1.1.0
 

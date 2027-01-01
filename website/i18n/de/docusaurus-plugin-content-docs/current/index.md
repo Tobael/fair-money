@@ -51,6 +51,6 @@ Die [Entwurfsgrundsätze](design/00-overview.md) führen dich durch Architektur,
 
 ## Projektstand
 
-Mit [Fair Money 1.1.0](changelog.md) gilt seit dem 27. Dezember 2026 Protokoll v3. Du brauchst eine neue Identität und neue Gruppen. Hast du bereits eine v3-Sicherung, kannst du sie importieren.
+Mit [Fair Money 1.1.1](changelog.md) kannst du deine v3-Identität, Gruppen und Sicherungen weiterverwenden. Hast du die App zuletzt vor der Umstellung auf Protokoll v3 am 27. Dezember 2026 verwendet, erstelle eine neue Identität und neue Gruppen oder importiere eine v3-Sicherung.
 
 Fair Money läuft im Browser und als installierbare PWA unter iOS, Android und auf dem Desktop. Der lokale Verlauf bleibt offline verfügbar. Eine unabhängige Prüfung der Kryptografie und des Protokolls steht noch aus. Sieh dir an, [wie Fair Money eine Ausgabe schützt](security.mdx), oder lies die [Änderungsübersicht](changelog.md).

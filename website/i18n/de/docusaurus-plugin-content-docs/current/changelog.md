@@ -5,11 +5,16 @@ description: Entwicklungsmeilensteine aus dem Git-Verlauf von Fair Money.
 
 # Änderungsverlauf
 
-## 1. Januar 2027 – Unveröffentlicht
+## 1. Januar 2027 – Fair Money 1.1.1
+
+Bestehende v3-Identitäten, Gruppen und Sicherungen bleiben gültig. [Änderungen seit 1.1.0](https://github.com/Tobael/fair-money/compare/v1.1.0...v1.1.1)
 
 - **[Schnellzugriff](flows/01-group-creation.md)** – Über die Lupe oder Strg+K bzw. ⌘K lassen sich Gruppen suchen und Aktionen öffnen. Auf dem Handy erscheint das Menü am unteren Bildschirmrand.
 - **Gruppen und Ausgaben** – Die Mitgliederliste lässt sich einklappen. Die Gruppenverwaltung steht neben der Schaltfläche für neue Ausgaben. Die App bestätigt gespeicherte Ausgaben und meldet Fehler beim Erstellen oder Löschen von Gruppen.
-- **Darstellung** – Die Startseite bietet eine Sprachwahl. Änderungen an Salden und Anteilen werden animiert, sofern das Gerät Bewegung zulässt und der angezeigte Betrag exakt bleibt.
+- **Darstellung** – Die Startseite bietet eine Sprachwahl. Änderungen an Salden und Anteilen werden animiert, sofern das Gerät Bewegung zulässt und der angezeigte Betrag exakt bleibt. [Oberfläche](https://github.com/Tobael/fair-money/commit/c6b2be398763b11243b18a56cb60c4bef53ca0d9)
+- **Einstieg** – Die Startseite öffnet die [Dokumentation in der gewählten Sprache](https://github.com/Tobael/fair-money/commit/143d3955653f36887810088d4fd2b0672fcf109c).
+- **Import und Belege** – Die Importvorschau erkennt gruppierte Anteile und Zahlungen in Fair-Money-CSV-Dateien. Der Belegscan beendet die Preisspalte an der Summen- oder Zahlungszeile. [Korrekturen](https://github.com/Tobael/fair-money/commit/eb189dfd46025e5208ca2a7608b5a577136a3d59)
+- **Entwicklung** – Die [Abhängigkeitsprüfung](https://github.com/Tobael/fair-money/commit/dedd64c2fdd7ab50ac6345c2e53f763e7b38079d) meldet bekannte Warnungen zum HTML-Minimierer der Dokumentation. Die Lint-Abhängigkeiten wurden aktualisiert.
 
 ## 27. Dezember 2026 – Fair Money 1.1.0
 
